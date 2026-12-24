@@ -18,11 +18,21 @@ uint8_t plat_hz(void);          /* 50 or 60: the display's frames a second */
 #if defined(__ATARI5200__)
 #define NAME_WHEEL              /* no keyboard: the name from a letter wheel (menus.c) */
 #endif
+#ifdef __APPLE2__
+/* The title has keys of the machine's own (hi-res or double hi-res, the
+ * kind of screen): plat_title writes its lines, plat_title_key takes a
+ * key (1: it was one of them, and the title stays). */
+#define PLAT_TITLE
+void plat_title(void);
+uint8_t __fastcall__ plat_title_key(uint8_t key);
+#endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
 
 /* what HELLO says this machine is */
 #if defined(__ATARI5200__)
 #define PLAT_ID   PLAT_ATARI5200
+#elif defined(__APPLE2__)
+#define PLAT_ID   PLAT_APPLE2
 #else
 #define PLAT_ID   PLAT_ATARI
 #endif

@@ -1,0 +1,34 @@
+# an Apple II+ (A2MACHINE="Apple ][+" NODISK2=1 NOMOCK=1 MODE=hgr): PR#7 at
+# BASIC's prompt starts the FujiNet; then the waiting room, the tee, a
+# swing by hand on the machine with no clock. (35 and 55 are # and 7: the
+# script's # is a comment, and a lone digit a number.)
+wait 240
+snap i0-basic
+key P
+wait 6
+key R
+wait 6
+key 35
+wait 6
+key 55
+wait 6
+key 13
+wait 1200
+snap i1-wait
+peek @clk_mode 1
+peek @a2_flags 1
+key 32
+wait 700
+snap i2-tee
+peek @view_whole 1
+key 32
+wait 45
+snap i3-gauge
+key 32
+wait 30
+snap i4-falling
+wait 300
+snap i5-flight
+peek @net_resyncs 1
+peek @net_why 4
+peek @frame_count 2

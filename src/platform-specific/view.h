@@ -27,6 +27,36 @@
 #define GOLFER_H    40          /* the golfer's rows */
 #endif
 
+/* The Apple II: the picture is the screen's top 160 lines, four rows of
+ * words under it. Two programs (src/apple2): double hi-res (-DDHGR), 140
+ * pixels of any of sixteen colours; hi-res, 280 dots, where a byte's seven
+ * share a palette bit, so the server keeps the classes of its two halves
+ * out of one byte (FAM_PAL; a screen of one colour has no halves). */
+#ifdef __APPLE2__
+#include "a2tab.h"              /* gen/apple2: server/cmd/a2gen */
+#define VIEW_H      160
+#ifdef DHGR
+#define VIEW_W      140
+#define VIEW_PAR    117
+#define VIEW_FAMILY FAM_FREE
+#define VIEW_P1     0
+#define VIEW_P2     0
+#define VIEW_FG     0
+#else
+#define VIEW_W      280
+#define VIEW_PAR    58
+#define VIEW_FAMILY FAM_PAL
+#define VIEW_P1     7           /* a byte's dots */
+#define VIEW_P2     1
+extern uint8_t a2_flags;        /* (2: a screen of one colour) */
+#define VIEW_FG     ((a2_flags & 2) ? A2_ALL : A2_HALF_A)
+#define VIEW_FG2    ((a2_flags & 2) ? A2_ALL : A2_HALF_B)
+#endif
+#define VIEW_P3     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    40
+#endif
+
 /* The swing gauge, in rows of the picture. Its height is the square root of
  * the power: a tick every 10% is nearer the next the higher it is, so a soft
  * shot has as much of the gauge as a hard one. Above 100% is the overswing;

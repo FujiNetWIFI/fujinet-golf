@@ -9,3 +9,6 @@ r2r/
 server/golfd
 server/refview
 tools/atarisim/asim
+tools/a2rig/a2rig
+src/apple2/test/*/*.slots
+__pycache__/

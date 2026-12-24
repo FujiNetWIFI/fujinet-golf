@@ -1,0 +1,11 @@
+# the title's key for the other program (MODE=hgr: D, then H back): the
+# loader is run again and loads it
+wait 700
+snap w1-title
+peek @a2_flags 1
+key D
+wait 600
+snap w2-other
+key H
+wait 600
+snap w3-back

@@ -1,0 +1,14 @@
+# the first minute: the boot, the waiting room, the host starts, the tee
+wait 900
+snap 01-wait
+peek @frame_count 2
+peek @clk_mode 1
+peek @a2_flags 1
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap 02-tee
+peek @net_resyncs 1
+peek @net_why 4
+peek @view_whole 1

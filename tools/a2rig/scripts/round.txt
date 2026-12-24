@@ -1,0 +1,77 @@
+# a whole three-hole round: the waiting room, the tee, the map, the
+# scorecard, a swing by hand (the aim, the gauge), then the Apple's shots
+# played by the rig hook (the scorecards passed by a button): every screen
+# on the way
+wait 900
+snap 01-wait
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap 02-tee
+key M
+wait 400
+snap 03-map
+key M
+wait 400
+key S
+wait 60
+snap 04-card
+key S
+wait 60
+key 8
+wait 30
+key 8
+wait 30
+snap 05-aim
+btn 0 1
+wait 8
+btn 0 0
+wait 40
+snap 06-gauge-rising
+btn 0 1
+wait 8
+btn 0 0
+wait 16
+snap 07-gauge-mark-falling
+wait 150
+snap 08-flight
+poke @play_auto 1
+until @st 2 6000
+wait 60
+snap 09-card
+peek @net_resyncs 1
+peek @net_why 4
+wait 120
+btn 0 1
+wait 8
+btn 0 0
+untilne @st 2 2000
+wait 600
+snap 10-hole2
+until @st 2 9000
+wait 60
+btn 0 1
+wait 8
+btn 0 0
+untilne @st 2 2000
+until @st+14 4 6000
+peek @net_resyncs 1
+peek @net_why 4
+wait 240
+snap 11-green
+until @st 3 9000
+peek @net_resyncs 1
+peek @net_why 4
+wait 120
+snap 12-final
+btn 0 1
+wait 8
+btn 0 0
+until @st 0 4000
+wait 120
+snap 13-wait-again
+peek @st 16
+peek @net_resyncs 1
+peek @net_why 4
+peek @frame_count 2

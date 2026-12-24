@@ -87,9 +87,16 @@ void title(void)
     centre(16, "IN THE COURSE EDITOR.");
     scr_row(20, PAL_HILITE);
     centre(20, "PRESS FIRE");
+#ifdef PLAT_TITLE
+    plat_title();
+#endif
     scr_show();
     do {
         tick();
+#ifdef PLAT_TITLE
+        if (ev_key != KEY_NONE && plat_title_key(ev_key))
+            ev_key = KEY_NONE;
+#endif
     } while (!ev_btn && ev_key == KEY_NONE);
     snd_cue(UI_GO, 0);
 }
