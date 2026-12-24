@@ -48,6 +48,7 @@ extern const uint8_t gauge_tab[], golfer_art[];     /* gen/coco/tabN.asm */
 /* scr.c: a row of words in any two colours (the words round the picture) */
 void tx_hue(uint8_t row, uint8_t ink, uint8_t ground);  /* the row blank, in these */
 void tx_put(uint8_t row, uint8_t col, const char *s, uint8_t n);
+void scr_flush(void);           /* a row cleared and written again: what changed of it, drawn */
 
 /* view.c */
 extern uint8_t vw_words;        /* the screen is words, not the picture */

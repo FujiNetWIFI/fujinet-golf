@@ -187,12 +187,15 @@ func Get2(scr []byte, cols, x, y int) uint8 {
 }
 
 //go:embed font3.bin
-var font3 []byte // ASCII 32-95, eight rows each, a nibble a row: three pixels and a gap, bit 3 the left
+var font3 []byte // ASCII 32-95, eight rows each, a nibble a row: three pixels and a gap, bit 3 the left (^ and \\ are arrows up and down)
 
 // Glyph2 is the four pixels of character ch's row r as a mask (bit 3 the
 // leftmost): the CoCo 1/2's letters are three pixels wide in a cell of
 // four, so a row of the screen holds 32.
 func Glyph2(ch byte, r int) uint8 {
+	if ch >= 0x1C && ch < 0x20 { // the stick's and the wind's arrows: up, down, left, right
+		ch = "^\\<>"[ch-0x1C]
+	}
 	if ch >= 'a' && ch <= 'z' {
 		ch -= 0x20
 	}
@@ -400,6 +403,9 @@ var font8 []byte // ASCII 32-127, eight rows of eight pixels, bit 7 the left
 // Glyph3 is the eight pixels of character ch's row r, bit 7 the leftmost:
 // 40 letters a row.
 func Glyph3(ch byte, r int) uint8 {
+	if ch >= 0x1C && ch < 0x20 { // the arrows: drawn where the braces, the bar and the tilde were
+		ch += 0x7B - 0x1C
+	}
 	if ch < 0x20 || ch > 0x7F || r < 0 || r > 7 {
 		return 0
 	}

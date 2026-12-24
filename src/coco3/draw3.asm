@@ -144,7 +144,7 @@ _tx_run
 @x      lbsr    rom_back
         puls    y,u,pc
 
-arrows  fcc     "^V<>"
+arrows  fcb     $7B,$7C,$7D,$7E ; (drawn where the braces, the bar and the tilde were)
 
 * uint8_t tx_same(const uint8_t *cp, const char *s, uint8_t n)
 *   how many of s's first n characters the cells at cp hold already

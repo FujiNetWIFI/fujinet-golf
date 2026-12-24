@@ -122,7 +122,7 @@ func cocoWords(as, kind string, hole int, h *course.Hole) []string {
 	shot, dist, club, fall, help := "YOUR SHOT 1", fmt.Sprintf("%d YARDS  TEE", h.Yards()), "CLUB 1W  250 YARDS", "", "ARROWS:AIM,CLUB SPACE:SWING"
 	switch kind {
 	case "putt":
-		shot, dist, club, fall = "YOUR SHOT 3", "24 FEET  GREEN", "CLUB PT  THE BAR IS 30 FEET", "> 1.5"
+		shot, dist, club, fall = "YOUR SHOT 3", "24 FEET  GREEN", "CLUB PT  THE BAR IS 30 FEET", "\x1f  1.5"
 	case "map":
 		shot, dist, club, help = "THE HOLE FROM ABOVE", "", "", "M: BACK TO THE BALL"
 	}
@@ -134,7 +134,7 @@ func cocoWords(as, kind string, hole int, h *course.Hole) []string {
 			help = "ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
 		}
 		return []string{
-			fmt.Sprintf("%-26sWIND 8 ^>", fmt.Sprintf(" HOLE %d  PAR %d  %d YDS", hole, h.Par, h.Yards())),
+			fmt.Sprintf("%-26sWIND 8 \x1c\x1f", fmt.Sprintf(" HOLE %d  PAR %d  %d YDS", hole, h.Par, h.Yards())),
 			fmt.Sprintf(" %-19s%s", shot, dist),
 			" " + club,
 			" " + help,
@@ -144,7 +144,7 @@ func cocoWords(as, kind string, hole int, h *course.Hole) []string {
 		fall = "THE GREEN FALLS " + fall
 	}
 	return []string{
-		fmt.Sprintf("%-22sWIND 8 ^>", fmt.Sprintf("HOLE %d PAR %d %d YDS", hole, h.Par, h.Yards())),
+		fmt.Sprintf("%-22sWIND 8 \x1c\x1f", fmt.Sprintf("HOLE %d PAR %d %d YDS", hole, h.Par, h.Yards())),
 		" " + shot, " " + dist, " " + club, " " + fall, "", " " + help,
 	}
 }

@@ -5,7 +5,10 @@
  * ground. The CoCo 3 has 40 letters a row, eight pixels each, in the
  * palette's sixteen colours; the CoCo 1/2 has 32 of four pixels (three and
  * a gap) in PMODE 3's four. What each cell holds is kept, so only the cells
- * that change are drawn.
+ * that change are drawn. A row cleared is not drawn at once either: a
+ * screen that clears a row and writes it again every pass (the name) would
+ * blink, so what the row showed is kept and scr_flush (the next pass, from
+ * frame_wait) draws the cells that are no longer the same.
  *
  * The picture is on the same screen: scr_begin takes its place (view_lost)
  * and view_show draws it again. While a CoCo 3's screen is drawn its
@@ -105,10 +108,41 @@ static void cells(uint8_t row, uint8_t col, uint8_t n)
     }
 }
 
+/* a row cleared and not drawn since (0xFF: none), and what it showed */
+static uint8_t pend = 0xFF;
+static uint8_t was_ch[SCR_COLS], was_inv[INV_N];
+
+/* the cleared row as it is now: the cells that changed */
+void scr_flush(void)
+{
+    uint8_t row = pend, c = 0, from, i, x, *cp;
+    if (row == 0xFF)
+        return;
+    pend = 0xFF;
+    cp = scr_ch[row];
+    for (;;) {
+        c += tx_same(cp + c, (const char *)was_ch + c, SCR_COLS - c);
+        if (c >= SCR_COLS)
+            break;
+        from = c;
+        while (c < SCR_COLS && cp[c] != was_ch[c])
+            ++c;
+        cells(row, from, c - from);
+    }
+    for (i = 0; i < INV_N; ++i) {       /* ...and the cursor's */
+        x = inv[row][i] ^ was_inv[i];
+        for (c = i << 3; x; x >>= 1, ++c)
+            if (x & 1)
+                cells(row, c, 1);
+    }
+}
+
 /* n characters of s at (row, col): only the cells that change are drawn */
 void tx_put(uint8_t row, uint8_t col, const char *s, uint8_t n)
 {
     uint8_t *cp = scr_ch[row], k, from;
+    if (row == pend)
+        scr_flush();
     if (col >= SCR_COLS)
         return;
     if (n > SCR_COLS - col)
@@ -135,6 +169,8 @@ static void blank_row(uint8_t row)
 
 void tx_hue(uint8_t row, uint8_t ink, uint8_t ground)
 {
+    if (row == pend)
+        pend = 0xFF;
     rink[row] = ink;
     rground[row] = ground;
     blank_row(row);
@@ -167,6 +203,7 @@ void scr_init(void)
 void scr_begin(void)
 {
     uint8_t r;
+    pend = 0xFF;
     view_lost();
     video_light(0);
     sc_fill(0, TX_ROWS * 8, PX_ALL(GROUND));
@@ -180,6 +217,8 @@ void scr_begin(void)
 void scr_row(uint8_t row, uint8_t p)
 {
     uint8_t ink = rink[row], ground = rground[row];
+    if (row == pend)
+        scr_flush();
     set_pal(row, p);
     if (ink != rink[row] || ground != rground[row])
         cells(row, 0, SCR_COLS);        /* (the cells cover the row) */
@@ -187,7 +226,16 @@ void scr_row(uint8_t row, uint8_t p)
 
 void scr_text(uint8_t row, uint8_t col, const char *s)
 {
-    tx_put(row, col, s, (uint8_t)strlen(s));
+    uint8_t n = (uint8_t)strlen(s);
+    if (row != pend) {
+        tx_put(row, col, s, n);
+        return;
+    }
+    if (col >= SCR_COLS)                /* a cleared row: drawn by scr_flush */
+        return;
+    if (n > SCR_COLS - col)
+        n = SCR_COLS - col;
+    memcpy(scr_ch[row] + col, s, n);
 }
 
 void scr_inverse(uint8_t row, uint8_t col, uint8_t n)
@@ -195,19 +243,25 @@ void scr_inverse(uint8_t row, uint8_t col, uint8_t n)
     uint8_t c = col, k = n;
     for (; k && c < SCR_COLS; --k, ++c)
         inv[row][c >> 3] ^= bit8[c & 7];
-    if (c != col)
+    if (c != col && row != pend)
         cells(row, col, c - col);
 }
 
 void scr_clear_row(uint8_t row)
 {
-    blank_row(row);
+    scr_flush();
+    memcpy(was_ch, scr_ch[row], SCR_COLS);
+    memcpy(was_inv, inv[row], INV_N);
+    memset(scr_ch[row], ' ', SCR_COLS);
+    memset(inv[row], 0, INV_N);
+    pend = row;
 }
 
 /* rows row..row+n-1 move a row: each shows what its neighbour held */
 void scr_scroll(uint8_t row, uint8_t n, uint8_t up)
 {
     uint8_t i, last, from;
+    scr_flush();
     if (n < 2)
         return;
     last = row + n - 1;
@@ -223,6 +277,7 @@ void scr_scroll(uint8_t row, uint8_t n, uint8_t up)
 
 void scr_show(void)
 {
+    scr_flush();
     frame_wait();
     video_border(GROUND);
     video_light(1);

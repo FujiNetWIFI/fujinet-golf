@@ -56,7 +56,7 @@ _sc_fill
 * void tx_run(uint8_t row, uint8_t col, const uint8_t *chars, uint8_t n,
 *             const uint8_t *tab)
 *   n cells of text row `row` from column col, their characters at chars
-*   (32-95; lower case as upper, the stick's arrows as ^ V < >, anything
+*   (32-95; lower case as upper, the stick's arrows, anything
 *   else a space); tab: a glyph row's nibble -> a byte (three pixels and a
 *   gap, each the ink or the ground). A cell is a byte by 8 lines.
 *   (After pshs u,y: 7,s row, 9,s col, 10,s chars, 13,s n, 14,s tab.)
@@ -110,7 +110,7 @@ _tx_run
         bne     @cell
 @x      puls    y,u,pc
 
-arrows  fcc     "^V<>"
+arrows  fcb     $5E,$5C,$3C,$3E ; ^ and \ are drawn as arrows up and down; < and >
 
 * uint8_t tx_same(const uint8_t *cp, const char *s, uint8_t n)
 *   how many of s's first n characters the cells at cp hold already

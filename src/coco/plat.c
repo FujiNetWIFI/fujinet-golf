@@ -269,6 +269,7 @@ void frame_wait(void)
         d = 1;
     }
     seed += frame_count;
+    scr_flush();                /* a row of words written again: what changed */
     ov_flush();                 /* what moved on the picture: drawn */
     snd_tick();
     if (d >= 2 && skipped < MAX_SKIP) {

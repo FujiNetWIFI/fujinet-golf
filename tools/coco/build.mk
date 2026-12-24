@@ -4,6 +4,7 @@
 #
 #   make -f tools/coco/build.mk             r2r/coco/golf.dsk
 #   ... TEST=1                              r2r/coco-test/golf.dsk: with the offline test scenes
+#                                           (and no waiting room or scorecard: no room for both)
 #   ... VIDEO_CARD=1                        a test card on the screen, and a halt
 #
 # Each machine's program is a low core (the CoCo 1/2's at $2800, the CoCo
@@ -41,6 +42,11 @@ HDRS := $(wildcard src/*.h src/platform-specific/*.h src/coco/*.h src/coco2/*.h 
 	src/coco2/test/*.h src/coco3/test/*.h src/coco/include/*.h) gen/config.h gen/coco/cocotab.h
 
 SHARED := src/main.c src/menus.c src/appkey.c src/net.c src/cat.c src/play.c src/room.c src/test.c
+ifeq ($(TEST),1)
+  # (the fixture's scenes take the waiting room's and the scorecard's place:
+  # an offline scene shows neither)
+  SHARED := $(subst src/room.c,src/coco/norooms.c,$(SHARED))
+endif
 COMMON := src/coco/bank.c src/coco/plat.c src/coco/input.c src/coco/nstrans.c src/coco/nsta.asm \
 	src/coco/hibss.asm src/coco/fixed.asm src/coco/sound.c src/coco/scr.c src/coco/view.c
 
@@ -84,6 +90,13 @@ $(B)/golf2/src/cat.o: export GF_SECT = art
 $(B)/golf2/src/coco2/video.o: export GF_SECT = hi
 # (...and the CoCo 3's, with its bigger scenes)
 $(B)/golf3/src/coco/input.o: export GF_SECT = hi
+ifeq ($(TEST),1)
+# (a TEST build: the scenes are test.c's own data. The CoCo 1/2's go where
+# the rooms were; the CoCo 3's are too big for that, and stay low with the
+# words' code moved up instead)
+$(B)/golf2/src/test.o: export GF_SECT = hi
+$(B)/golf3/src/coco/scr.o: export GF_SECT = hi
+endif
 
 # the sounds: the Atari's, in each machine's measure
 gen/coco/sfx2.asm: tools/coco/mksfx.py tools/apple2/mksfx.py src/atari/sound.c
