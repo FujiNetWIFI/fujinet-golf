@@ -45,6 +45,7 @@
  *   vbi SYM                  the host writes the frame count (16 bits, little-endian) at SYM
  *                             at every frame boundary: a program with no interrupt counts frames
  *   guard                     print the VDP timing guard's count and first faults
+ *   guard reset               ...or start its count again (after another program: CONFIG)
  *   echo TEXT                 printed
  *
  * The VDP timing guard (always on): while the display is on (R1 bit 6) and
@@ -585,7 +586,10 @@ int main(int argc, char **argv)
             vbi_at = addr_of(a);
             vbi_last = ~0ULL;
         } else if (!strcmp(cmd, "guard")) {
-            guard_report();
+            if (k > 1 && !strcmp(a, "reset"))   /* (what ran before us is not ours to answer for) */
+                g_faults = g_checked = 0;
+            else
+                guard_report();
         } else if (!strcmp(cmd, "echo")) {
             printf("%s", line + 5);
         } else {
