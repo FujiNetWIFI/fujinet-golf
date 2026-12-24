@@ -32,7 +32,8 @@ func CHeader(w io.Writer) {
 	group("capabilities", "CAP_EXACT", CapExact, "CAP_PLAIN", CapPlain)
 	group("platforms", "PLAT_TEST", PlatTest, "PLAT_ATARI", PlatAtari, "PLAT_ATARI5200", PlatAtari5200,
 		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco, "PLAT_APPLE2", PlatApple2,
-		"PLAT_COCO", PlatCoco, "PLAT_COCO3", PlatCoco3)
+		"PLAT_COCO", PlatCoco, "PLAT_COCO3", PlatCoco3,
+		"PLAT_MSDOS", PlatMsdos, "PLAT_MSDOS_JR", PlatMsdosJr, "PLAT_MSDOS_VGA", PlatMsdosVga)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)

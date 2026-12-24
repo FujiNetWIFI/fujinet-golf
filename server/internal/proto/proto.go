@@ -104,6 +104,10 @@ const (
 const (
 	PlatCoco  = 6 // the CoCo 1 and 2
 	PlatCoco3 = 7 // the CoCo 3
+	// the IBM PC's three programs (src/msdos)
+	PlatMsdos    = 8  // CGA: four colours
+	PlatMsdosJr  = 9  // the PCjr and the Tandy 1000: their sixteen
+	PlatMsdosVga = 10 // VGA and MCGA: mode 13h
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

@@ -61,6 +61,9 @@
 #define PLAT_APPLE2        5
 #define PLAT_COCO          6
 #define PLAT_COCO3         7
+#define PLAT_MSDOS         8
+#define PLAT_MSDOS_JR      9
+#define PLAT_MSDOS_VGA     10
 
 /* classes */
 #define C_SKY              0

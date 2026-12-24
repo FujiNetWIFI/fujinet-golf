@@ -16,13 +16,18 @@ func Apple(as string) bool { return as == "a2hgr" || as == "a2mono" || as == "a2
 // look, or for the Apple II the page bytes its client would hold
 // (internal/apple2) on a screen: apple2.Composite, apple2.RGB or
 // apple2.Mono; for the Color Computer its own (internal/coco), the CoCo 3
-// on an RGB monitor or a composite one (CocoComposite).
+// on an RGB monitor or a composite one (CocoComposite); for an IBM PC the
+// screen bytes of its client (internal/ibmpc), in the look called screen,
+// at half of five by six a pixel: its shape on a 4:3 tube.
 func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.RGBA {
 	if Apple(as) {
 		return AppleScreen(as, screen, s, nil, max(1, tall/3))
 	}
 	if Coco(as) {
 		return CocoScreen(as, screen, s, nil, max(1, tall/3))
+	}
+	if PC(as) {
+		return Half(PCScene(PCMode(as, screen), s).PictureImage(5, 6))
 	}
 	lk, ok := Looks[as]
 	if !ok {

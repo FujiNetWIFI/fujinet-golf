@@ -7,6 +7,7 @@
 //	refview -course ... -sheet out/      (every preset, a few holes)
 //	refview -course ... -as a2hgr -screen mono -o green-screen.png
 //	refview -course ... -as a2dhgr -words -o whole-screen.png
+//	refview -course ... -as cga -set cyan -words -golfer 0 -gauge 60 -o cga.png
 package main
 
 import (
@@ -41,8 +42,13 @@ func main() {
 	out := flag.String("o", "refview.png", "the PNG to write")
 	tall := flag.Int("tall", 0, "screen pixels a row (0: fit about 800 wide)")
 	screen := flag.String("screen", "", "an Apple II's screen: composite colour by default, rgb or mono; a CoCo 3's: cmp (a composite monitor); a CoCo 1/2's: artifact (PMODE 4, to compare)")
-	words := flag.Bool("words", false, "an Apple II's or a Color Computer's whole screen: the picture and the rows of words around it")
+	words := flag.Bool("words", false, "an Apple II's, a Color Computer's or a PC's whole screen: the picture and the rows of words around it")
 	golfer := flag.String("golfer", "../gfx/golfer.txt", "the golfer's body, for a Color Computer's whole screen")
+	set := flag.String("set", "", "a PC's look: cga's palette (blue, cyan, white), pcjr's fills (solid)")
+	pose := flag.Int("pose", -1, "a PC's whole screen: the golfer in this pose (0-4)")
+	gauge := flag.Int("gauge", -1, "a PC's whole screen: the swing gauge filled this many rows")
+	poses := flag.Bool("poses", false, "a PC's golfer: his five poses on the fairway")
+	mark := flag.Int("mark", -128, "a PC's whole screen: the gauge's falling mark, rows above the line")
 	sheet := flag.String("sheet", "", "write a sheet of pictures into this folder instead")
 	fix := flag.String("fixture", "", "write the test scenes for a client as a C header (and FILE.N.slots: what its picture memory should hold)")
 	flag.Parse()
@@ -55,7 +61,15 @@ func main() {
 		log.Fatal(err)
 	}
 	if *sheet != "" {
-		sheets(c, *sheet)
+		sheets(c, *sheet, *as)
+		return
+	}
+	if look.PC(*as) {
+		*screen = *set
+		pcPose, pcGauge, pcMark = *pose, *gauge, *mark
+	}
+	if *poses {
+		save(*out, look.PCPoses(look.PCMode(*as, *set)))
 		return
 	}
 	if *hole < 1 || *hole > len(c.Holes) {
@@ -149,6 +163,9 @@ func cocoWords(as, kind string, hole int, h *course.Hole) []string {
 	}
 }
 
+// a PC's whole screen (-words): the golfer's pose and the gauge's rows, -1 neither
+var pcPose, pcGauge, pcMark = -1, -1, -128
+
 func save(name string, img image.Image) {
 	f, err := os.Create(name)
 	if err != nil {
@@ -195,16 +212,30 @@ func shot(h *course.Hole, cp project.Caps, as, screen, kind string, ball course.
 	if words != nil && look.Coco(as) {
 		return look.CocoScreen(as, screen, sc, words, max(1, tall/3)), info
 	}
+	if look.PC(as) {
+		m := look.PCMode(as, screen)
+		if words != nil { // the whole screen, in its shape on a 4:3 tube
+			return look.PCWhole(m, sc, words, pcPose, pcGauge, pcMark).Image(5, 6), info
+		}
+		img := look.PCScene(m, sc).PictureImage(5, 6)
+		if tall < 0 { // a sheet's: half the size
+			img = look.Half(img)
+		}
+		return img, info
+	}
 	return look.Paint(as, screen, sc, cp, tall), info
 }
 
 // sheets writes, for a few holes, every preset's tee view, a mid-hole
 // view, a putt and the map, side by side.
-func sheets(c *course.Course, dir string) {
+// only: that preset alone ("atari", the flag's default: every one).
+func sheets(c *course.Course, dir, only string) {
 	os.MkdirAll(dir, 0o755)
 	var names []string
 	for n := range project.Presets {
-		names = append(names, n)
+		if only == "atari" || n == only {
+			names = append(names, n)
+		}
 	}
 	sort.Strings(names)
 	for _, hn := range []int{2, 3, 5} {
@@ -238,6 +269,14 @@ func sheets(c *course.Course, dir string) {
 			case "coco3":
 				todo = append(todo, sheet{n, look.CocoComposite})
 			}
+			if look.PC(n) { // a PC's are a sheet for each of its looks
+				for _, set := range look.PCSets(n)[1:] {
+					todo = append(todo, sheet{n, set})
+				}
+				if n == "cga" {
+					todo[len(todo)-len(look.PCSets(n))].screen = look.PCSets(n)[0]
+				}
+			}
 		}
 		for _, sh := range todo {
 			n := sh.n
@@ -247,7 +286,11 @@ func sheets(c *course.Course, dir string) {
 				kind string
 				ball course.Pt
 			}{{"view", h.Tee}, {"view", mid}, {"putt", h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(7))}, {"map", h.Tee}} {
-				img, info := shot(h, cp, n, sh.screen, k.kind, k.ball, 0, max(1, int(math.Round(420/(float64(cp.W)*float64(cp.Par)/64)))), nil)
+				tall := max(1, int(math.Round(420/(float64(cp.W)*float64(cp.Par)/64))))
+				if look.PC(n) {
+					tall = -1
+				}
+				img, info := shot(h, cp, n, sh.screen, k.kind, k.ball, 0, tall, nil)
 				fmt.Printf("hole %d %s\n", hn, info)
 				row = append(row, img)
 			}
@@ -298,13 +341,22 @@ func shortRows(b []byte, w, dots int) int {
 	return hits
 }
 
+// the gauge a PC's rig leaves on the picture (tools/dossim/refcheck.py):
+// filled this many rows, its falling mark this many above the line
+const (
+	pcTestGauge = 30
+	pcTestMark  = 20
+	pcTestPose  = 2 // ...and the pose it stops at on the way through all five
+)
+
 // fixture writes the offline test scenes for a client of shape cp: four
 // scenes of hole h (the tee, the fairway, a putt, the map) and a drive's
 // script, as C arrays, and beside it what each scene's pixels are (a byte
 // a pixel: the ink slot for a FamLine client, else the class). For an Apple
 // II or a Color Computer, FILE.N.page as well: the bytes its picture
 // memory should hold (and for hi-res FILE.N.mono.page: the same with its
-// other fills).
+// other fills). For a PC, FILE.N.cga, .jr and .vga: each program's screen
+// bytes, and beside each the same with what moves on it.
 func fixture(h *course.Hole, cp project.Caps, as, name string) {
 	head := h.Tee.Heading(h.Pin)
 	mid := h.Tee.Add(h.Pin.Sub(h.Tee).Mul(0.55))
@@ -315,14 +367,18 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 		project.Putt(cp, green, h.Pin),
 		project.Map(cp, h),
 	}
-	if look.Apple(as) {
-		// A fifth scene for the Apple II, whose rows are kept to be drawn
+	if look.Apple(as) || look.PC(as) {
+		// A fifth scene for the Apple II (and the PC, whose fills change
+		// down the rows too), whose rows are kept to be drawn
 		// again when one repeats: the view, of those around the approach,
 		// with the most rows that begin with less than a byte of dots and
 		// are then repeated (the fairway's edge running down the picture).
 		dots := 4 // double hi-res: four dots a pixel
 		if cp.Family == proto.FamPal {
 			dots = 1
+		}
+		if look.PC(as) { // CGA: four pixels a byte
+			dots = 2
 		}
 		var best *project.Camera
 		most := -1
@@ -387,6 +443,35 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 			page := look.CocoPage(as, fit.Pix, cp.W, cp.H, cam.Kind == proto.SkMap)
 			if err := os.WriteFile(fmt.Sprintf("%s.%d.page", name, i+1), page, 0o644); err != nil {
 				log.Fatal(err)
+			}
+		}
+		if look.PC(as) {
+			// what each of the three programs' screens should hold: the
+			// picture's rows as that screen packs them (FILE.N.cga, .jr, .vga)
+			sc, err := view.Decode(b, cp)
+			if err != nil {
+				log.Fatal(err)
+			}
+			for _, v := range []string{"cga", "pcjr", "vga"} {
+				m := look.PCMode(v, "")
+				if err := os.WriteFile(fmt.Sprintf("%s.%d.%s", name, i+1, m.Ver), look.PCBytes(m, sc.Pix, sc.Horizon, sc.Kind), 0o644); err != nil {
+					log.Fatal(err)
+				}
+				// ...and with what moves on it, as the test build shows it:
+				// the things at rest, the golfer at the top of his swing,
+				// with the gauge, with the aim mark
+				for _, w := range []struct {
+					ext         string
+					pose        int
+					aim         bool
+					gauge, mark int
+				}{{"things", 0, false, -1, 0}, {"pose", pcTestPose, false, -1, 0},
+					{"bar", 0, false, pcTestGauge, pcTestMark}, {"aim", 0, true, -1, 0}} {
+					rows := look.PCRows(look.PCClient(m, sc, w.pose, w.aim, w.gauge, w.mark))
+					if err := os.WriteFile(fmt.Sprintf("%s.%d.%s.%s", name, i+1, m.Ver, w.ext), rows, 0o644); err != nil {
+						log.Fatal(err)
+					}
+				}
 			}
 		}
 		fmt.Printf("scene %d: %d bytes, %d bands\n", i+1, len(b), len(fit.Bands))

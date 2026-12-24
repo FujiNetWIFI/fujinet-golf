@@ -275,8 +275,9 @@ var presetLabels = map[string]string{
 	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)",
 	"atari": "Atari 8-bit / 5200", "mono": "Monochrome bitmap", "intv": "Intellivision (cards)",
 	"zx": "ZX Spectrum (2 inks a cell)", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
-	"lowres": "Low-res console", "vga": "16-colour bitmap",
-	"coco2": "Color Computer 1/2", "coco3": "Color Computer 3",
+	"lowres": "Low-res console",
+	"coco2":  "Color Computer 1/2", "coco3": "Color Computer 3",
+	"cga": "IBM PC (CGA)", "pcjr": "IBM PCjr / Tandy 1000", "vga": "IBM PC (VGA / MCGA)",
 }
 
 func presets() []Preset {

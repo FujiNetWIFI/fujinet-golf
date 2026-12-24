@@ -37,6 +37,7 @@ var platforms = []struct{ env, lobby string }{
 	{"ATARI", "atari"}, {"ATARI5200", "atari5200"}, {"ADAM", "adam"}, {"COLECO", "coleco"},
 	{"APPLE2", "apple2"},
 	{"COCO", "coco"},
+	{"MSDOS", "msdos"},
 }
 
 func main() {

@@ -11,6 +11,7 @@ import (
 	"fujigolf/internal/client"
 	"fujigolf/internal/game"
 	"fujigolf/internal/library"
+	"fujigolf/internal/look"
 	"fujigolf/internal/project"
 	"fujigolf/internal/proto"
 )
@@ -519,6 +520,69 @@ func TestCocoAgainstBots(t *testing.T) {
 			}
 		}
 		if swings < 6 || scenes < swings || biggest > 3200 {
+			t.Errorf("%s: %d swings, %d scenes, the biggest %d bytes", name, swings, scenes, biggest)
+		}
+		t.Logf("%s: %d swings, %d scenes, the biggest %d bytes, %d bytes in", name, swings, scenes, biggest, c.BytesIn)
+		c.Bye()
+	}
+}
+
+// TestMsdosAgainstBots: the IBM PC's three programs (CGA, the PCjr's and
+// the Tandy's sixteen colours, VGA: one picture shape, 320x168 free) each
+// play three holes against two bots. Every scene is one the server drew
+// and small enough for the client to keep (src/msdos/view.c keeps a
+// scene's bytes, to draw it again when a screen of words gives way); every
+// one becomes each program's screen bytes; and the three are sent the same
+// bytes, their shape being one.
+func TestMsdosAgainstBots(t *testing.T) {
+	r := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	if a, b, c := project.Presets["cga"], project.Presets["pcjr"], project.Presets["vga"]; a.Key() != b.Key() || b.Key() != c.Key() {
+		t.Fatalf("the three shapes differ: %s, %s, %s", a.Key(), b.Key(), c.Key())
+	}
+	for room, name := range map[string]string{"dev1": "cga", "dev2": "pcjr", "dev3": "vga"} {
+		cp := project.Presets[name]
+		m := look.PCMode(name, "")
+		c := r.dial(room, name, cp, false)
+		seq, _ := c.Act(proto.ActStart)
+		if err := c.Until(5*time.Second, func() bool { return c.Acked == seq }); err != nil || c.Phase() != proto.PhPlay {
+			t.Fatalf("%s: start: phase %d: %v", name, c.Phase(), err)
+		}
+		swings, scenes, checked, biggest := 0, 0, 0, 0
+		deadline := time.Now().Add(120 * time.Second)
+		for c.Phase() != proto.PhOver {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: still playing: phase %d hole %d", name, c.Phase(), c.State[proto.OHole])
+			}
+			if _, err := c.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+				t.Fatal(err)
+			}
+			if c.SceneErr != nil {
+				t.Fatalf("%s: scene: %v", name, c.SceneErr)
+			}
+			if c.Scene != nil && c.Scenes != checked {
+				checked = c.Scenes
+				scenes++
+				biggest = max(biggest, c.SceneLen)
+				if n := len(look.PCBytes(m, c.Scene.Pix, c.Scene.Horizon, c.Scene.Kind)); n != cp.H*m.Ver.RowBytes() {
+					t.Fatalf("%s: scene %d is %d screen bytes", name, c.SV, n)
+				}
+			}
+			if did, err := c.Auto(); err != nil {
+				t.Fatal(err)
+			} else if did == "swing" {
+				swings++
+			}
+			if c.Phase() == proto.PhCard {
+				c.Act(proto.ActDone)
+			}
+		}
+		for hole := 0; hole < 3; hole++ {
+			if n := c.State[proto.OCard+hole]; n < 1 || n > 12 {
+				t.Errorf("%s: card: hole %d: %d", name, hole+1, n)
+			}
+		}
+		// (4096: the client's kept scene)
+		if swings < 6 || scenes < swings || biggest > 4096 {
 			t.Errorf("%s: %d swings, %d scenes, the biggest %d bytes", name, swings, scenes, biggest)
 		}
 		t.Logf("%s: %d swings, %d scenes, the biggest %d bytes, %d bytes in", name, swings, scenes, biggest, c.BytesIn)

@@ -155,6 +155,12 @@ var Presets = map[string]Caps{
 	"vcs": {W: 40, H: 80, Par: 205, Hz: 60, Family: proto.FamLine, P1: 2, P2: 1, P3: 80, Buf: 128, Flags: proto.CapPlain},
 	// Fairchild Channel F: 102x58, a low-res console bitmap
 	"lowres": {W: 96, H: 48, Par: 72, Hz: 60, Family: proto.FamFree, Buf: 256, Flags: proto.CapPlain},
-	// a 320x200 16-colour bitmap
-	"vga": {W: 320, H: 168, Par: 53, Hz: 60, Family: proto.FamFree, Buf: 1024},
+	// The IBM PC's three programs (src/msdos): 320x200 with a row of words
+	// above the picture and three under it. One shape, so one fitting does
+	// for all: CGA's four colours (a class a dither of them), the PCjr's
+	// and the Tandy 1000's sixteen, VGA's and MCGA's 256 (mode 13h). The
+	// fills are internal/ibmpc's.
+	"cga":  {W: 320, H: 168, Par: 53, Hz: 60, Family: proto.FamFree, Buf: 1024, Flags: proto.CapExact, Plat: proto.PlatMsdos},
+	"pcjr": {W: 320, H: 168, Par: 53, Hz: 60, Family: proto.FamFree, Buf: 1024, Flags: proto.CapExact, Plat: proto.PlatMsdosJr},
+	"vga":  {W: 320, H: 168, Par: 53, Hz: 60, Family: proto.FamFree, Buf: 1024, Flags: proto.CapExact, Plat: proto.PlatMsdosVga},
 }
