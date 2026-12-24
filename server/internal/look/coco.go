@@ -22,54 +22,48 @@ const (
 // '#' set (gfx/golfer.txt). Nil: none is drawn.
 var Golfer []string
 
-// The gauge's rows (src/platform-specific/view.h, src/atari/view.c).
-const (
-	barG    = 90
-	barMax  = 99
-	barLow  = 30
-	barZero = 102
-)
-
-var barTicks = map[int]bool{28: true, 40: true, 49: true, 57: true, 64: true, 70: true, 75: true, 80: true, 85: true}
-
-// pens is what one screen draws its moving things and its words with.
+// pens is what one screen draws its moving things with: the inks' colours
+// (coco.Inks2, coco.Inks3) and how many of its pixels make one of the
+// Atari's. The shapes are the clients' own (src/coco/view.c).
 type pens struct {
-	put                    func(x, y int, v uint8)
-	ball, edge             uint8 // the ball's middle and its rim
-	pole, flag, trim       uint8 // (trim: the flag's top row)
-	rail, empty            uint8 // the gauge's frame and its inside
-	over, swing, under     uint8 // ...its zones
-	hat, skin, shirt, legs uint8 // the golfer
-	club                   uint8
-	wide                   int // pixels to one of the Atari's
+	put  func(x, y int, v uint8)
+	ink  *[coco.NInks]uint8
+	wide int
+}
+
+func (p *pens) dot(x, y int, ink uint8) {
+	if v := p.ink[ink]; v != coco.NoInk {
+		p.put(x, y, v)
+	}
 }
 
 // moving draws the pin and the ball of scene s, its rows starting at y0.
 func (p *pens) moving(s *view.Scene, y0 int) {
 	if s.PinH > 0 {
-		fh := max(2, s.PinH/3)
-		for j := 0; j < fh; j++ {
-			for i := 0; i < (fh-j)*p.wide+p.wide; i++ {
-				v := p.flag
-				if j == 0 {
-					v = p.trim
-				}
-				p.put(s.PinX+i, y0+s.PinY-s.PinH+1+j, v)
-			}
-		}
+		top := y0 + s.PinY - s.PinH + 1
 		for i := 0; i < s.PinH; i++ {
 			for k := 0; k < p.wide; k++ {
-				p.put(s.PinX+k, y0+s.PinY-i, p.pole)
+				p.dot(s.PinX+k, top+i, coco.InkPole)
+			}
+		}
+		fh := min(10, max(2, s.PinH/3))
+		for j := 0; j < fh; j++ {
+			ink := uint8(coco.InkFlag)
+			if j == 0 {
+				ink = coco.InkTrim
+			}
+			for i := 0; i < (fh-j)*p.wide; i++ {
+				p.dot(s.PinX+p.wide+i, top+j, ink)
 			}
 		}
 	}
 	if s.BallX >= 0 {
 		w := 2 * p.wide
 		for j := -1; j <= 0; j++ {
-			p.put(s.BallX-1, y0+s.BallY+j, p.edge)
-			p.put(s.BallX+w, y0+s.BallY+j, p.edge)
+			p.dot(s.BallX-1, y0+s.BallY+j, coco.InkEdge)
+			p.dot(s.BallX+w, y0+s.BallY+j, coco.InkEdge)
 			for k := 0; k < w; k++ {
-				p.put(s.BallX+k, y0+s.BallY+j, p.ball)
+				p.dot(s.BallX+k, y0+s.BallY+j, coco.InkBall)
 			}
 		}
 	}
@@ -78,91 +72,31 @@ func (p *pens) moving(s *view.Scene, y0 int) {
 // gauge draws the swing gauge at the picture's left edge, filled `level`
 // rows above the line.
 func (p *pens) gauge(y0, level int) {
-	w := 8 * p.wide
-	for h := -barLow; h <= barMax; h++ {
-		y := y0 + barZero - h
-		line := h == 0 || h == barG || h == barG+1 || h == 64 || h == 63
-		zone := p.swing
-		if h > barG {
-			zone = p.over
-		} else if h < 0 {
-			zone = p.under
-		}
-		for x := 0; x < w; x++ {
-			v := p.empty
-			in := x >= p.wide && x < w-p.wide
-			switch {
-			case !in || line:
-				v = p.rail
-			case h > 0 && h <= level:
-				v = zone
-				if barTicks[h] {
-					v = p.empty
-				}
-			case h > barG || h < 0: // the zones over and under: a hatch of their colour
-				if (x/p.wide+h)&1 == 0 {
-					v = zone
-				}
-			case barTicks[h] && x >= 2*p.wide && x < w-2*p.wide:
-				v = p.rail
-			}
-			p.put(x, y, v)
+	for h := -coco.BarLow; h <= coco.BarMax; h++ {
+		row := coco.GaugeRow(coco.GaugeAt(h, level))
+		for x := 0; x < coco.GaugeW*p.wide; x++ {
+			p.dot(x, y0+coco.BarZero-h, row[x/p.wide])
 		}
 	}
 }
 
-// golfer draws him at address, left of the ball at bx, by.
+// golfer draws him at address, left of the ball at bx, by: `rows` rows of
+// the screen for the art's 40.
 func (p *pens) golfer(bx, by, y0, rows int) {
 	if Golfer == nil {
 		return
 	}
-	g := make([][]uint8, 40)
-	for y := range g {
-		g[y] = make([]uint8, 16)
-		for x := 0; x < 16 && x < len(Golfer[y]); x++ {
-			if Golfer[y][x] == '#' {
-				switch {
-				case y < 4:
-					g[y][x] = p.hat
-				case y < 8:
-					g[y][x] = p.skin
-				case y < 22:
-					g[y][x] = p.shirt
-				default:
-					g[y][x] = p.legs
-				}
-			}
-		}
+	g := coco.Golfer(Golfer, 0)
+	left := bx - 15*p.wide
+	if p.wide == 2 {
+		left &^= 1 // (a pixel of the art is a byte of the CoCo 3's screen)
 	}
-	line := func(ax, ay, bx, by, thick int, v uint8) {
-		n := max(abs(bx-ax), abs(by-ay), 1)
-		for i := 0; i <= n; i++ {
-			x, y := ax+(bx-ax)*i/n, ay+(by-ay)*i/n
-			for d := 0; d < thick; d++ {
-				if x+d < 16 && y < 40 {
-					g[y][x+d] = v
-				}
-			}
-		}
-	}
-	line(8, 10, 11, 17, 2, p.skin) // the arms, to the hands
-	line(11, 17, 14, 26, 1, p.club)
-	g[26][14], g[26][15] = p.club, p.club
-	top := y0 + by + 3*rows/40 - rows
+	top := y0 + by + 3 - rows
 	for y := 0; y < rows; y++ {
-		for x := 0; x < 16*p.wide; x++ {
-			if v := g[y*40/rows][x/p.wide]; v != 0xFF && g[y*40/rows][x/p.wide] != 0 {
-				p.put(bx-15*p.wide+x, top+y, v)
-			}
+		for x := 0; x < coco.GolferW*p.wide; x++ {
+			p.dot(left+x, top+y, g[y*coco.GolferH/rows][x/p.wide])
 		}
 	}
-}
-
-func abs(v int) int {
-	if v < 0 {
-		return -v
-	}
-	return v
 }
 
 // CocoScreen is a Color Computer's screen with scene s on it. With words
@@ -178,10 +112,7 @@ func CocoScreen(as, screen string, s *view.Scene, words []string, scale int) *im
 			y0, h = 8, coco.Rows3
 		}
 		copy(scr[y0*coco.Cols3:], coco.Page3(s.Pix, s.W, s.H, onMap))
-		p := &pens{put: func(x, y int, v uint8) { coco.Put3(scr, coco.Cols3, x, y, v) },
-			ball: coco.P3White, edge: coco.P3Black, pole: coco.P3White, flag: coco.P3Red, trim: coco.P3Red,
-			rail: coco.P3White, empty: coco.P3Black, over: coco.P3Red, swing: coco.P3Fairway, under: coco.P3Water,
-			hat: coco.P3White, skin: coco.P3Skin, shirt: coco.P3Red, legs: coco.P3Navy, club: coco.P3Grey, wide: 2}
+		p := &pens{put: func(x, y int, v uint8) { coco.Put3(scr, coco.Cols3, x, y, v) }, ink: &coco.Inks3, wide: 2}
 		p.moving(s, y0)
 		border := 0
 		if words != nil {
@@ -206,15 +137,11 @@ func CocoScreen(as, screen string, s *view.Scene, words []string, scale int) *im
 		return coco.Picture3(scr[:h*coco.Cols3], coco.Cols3, h, screen == CocoComposite, border, scale)
 	}
 	fills, pal := &coco.PMode3, &coco.VDG
-	p := &pens{ball: coco.Red, edge: coco.Yellow, pole: coco.Red, flag: coco.Red, trim: coco.Yellow,
-		rail: coco.Yellow, empty: coco.Blue, over: coco.Red, swing: coco.Green, under: coco.Yellow,
-		hat: coco.Red, skin: coco.Yellow, shirt: coco.Red, legs: coco.Blue, club: coco.Yellow, wide: 1}
+	p := &pens{ink: &coco.Inks2, wide: 1}
 	ink, ground, dim, hink, hground := uint8(coco.Yellow), uint8(coco.Blue), uint8(coco.Green), uint8(coco.Yellow), uint8(coco.Red)
 	if screen == CocoArtifact {
 		fills, pal = &coco.PMode4, &coco.Artifact
-		p = &pens{ball: coco.AWhite, edge: coco.ABlack, pole: coco.AWhite, flag: coco.AOrange, trim: coco.AOrange,
-			rail: coco.AWhite, empty: coco.ABlack, over: coco.AOrange, swing: coco.AWhite, under: coco.ABlue,
-			hat: coco.AWhite, skin: coco.AWhite, shirt: coco.ABlue, legs: coco.ABlack, club: coco.AWhite, wide: 1}
+		p = &pens{ink: &artifactInks, wide: 1}
 		ink, ground, dim, hink, hground = coco.AWhite, coco.ABlack, coco.ABlue, coco.ABlack, coco.AWhite
 	}
 	scr, y0, h := make([]byte, coco.Cols2*coco.Rows2), 0, s.H
@@ -246,6 +173,15 @@ func CocoScreen(as, screen string, s *view.Scene, words []string, scale int) *im
 		}
 	}
 	return coco.Picture2(scr[:h*coco.Cols2], coco.Cols2, h, pal, border, scale)
+}
+
+// artifactInks is each ink in PMODE 4's artifact colours (the comparison).
+var artifactInks = [coco.NInks]uint8{
+	coco.InkNone: coco.NoInk, coco.InkHat: coco.AWhite, coco.InkSkin: coco.AWhite, coco.InkShirt: coco.ABlue,
+	coco.InkLegs: coco.ABlack, coco.InkClub: coco.AWhite, coco.InkRail: coco.AWhite, coco.InkEmpty: coco.ABlack,
+	coco.InkOver: coco.AOrange, coco.InkSwing: coco.AWhite, coco.InkUnder: coco.ABlue, coco.InkBall: coco.AWhite,
+	coco.InkEdge: coco.ABlack, coco.InkPole: coco.AWhite, coco.InkFlag: coco.AOrange, coco.InkTrim: coco.AOrange,
+	coco.InkAim: coco.AWhite, coco.InkAimEdge: coco.NoInk, coco.InkShadow: coco.ABlack,
 }
 
 // CocoPage is the bytes a Color Computer client's picture memory holds for

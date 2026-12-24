@@ -81,6 +81,17 @@ void video_init(void)
 #endif
 }
 
+/* (a CoCo 3's: this screen is never dark, and its border is the mode's green) */
+void video_light(uint8_t on)
+{
+    (void)on;
+}
+
+void video_border(uint8_t c)
+{
+    (void)c;
+}
+
 /* CLEAR: a CoCo 3's other monitor */
 void video_swap(void)
 {

@@ -42,11 +42,11 @@ HDRS := $(wildcard src/*.h src/platform-specific/*.h src/coco/*.h src/coco2/*.h 
 
 SHARED := src/main.c src/menus.c src/appkey.c src/net.c src/cat.c src/play.c src/room.c src/test.c
 COMMON := src/coco/bank.c src/coco/plat.c src/coco/input.c src/coco/nstrans.c src/coco/nsta.asm \
-	src/coco/hibss.asm src/coco/fixed.asm src/coco/sound.c src/coco/stub.c
+	src/coco/hibss.asm src/coco/fixed.asm src/coco/sound.c src/coco/scr.c src/coco/view.c
 
 PROGS := golf2 golf3
-golf2_SRC := $(SHARED) $(COMMON) src/coco2/video.c src/coco2/snd2a.asm gen/coco/tab2.asm gen/coco/sfx2.asm
-golf3_SRC := $(SHARED) $(COMMON) src/coco3/video.c src/coco3/snd3a.asm gen/coco/tab3.asm gen/coco/sfx3.asm
+golf2_SRC := $(SHARED) $(COMMON) src/coco2/video.c src/coco2/draw2.asm src/coco2/bufs2.asm src/coco2/snd2a.asm gen/coco/tab2.asm gen/coco/sfx2.asm
+golf3_SRC := $(SHARED) $(COMMON) src/coco3/video.c src/coco3/draw3.asm src/coco3/bufs3.asm src/coco3/snd3a.asm gen/coco/tab3.asm gen/coco/sfx3.asm
 golf2_FLAGS := -Isrc/coco2 -Isrc/coco2/test
 golf3_FLAGS := -DCOCO3 -Isrc/coco3 -Isrc/coco3/test
 golf2_LINK := coco2
@@ -76,8 +76,14 @@ $(foreach p,$(PROGS),$(eval $(call PROG_template,$(p))))
 # the rest) and all the C's variables
 $(foreach p,$(PROGS),$(B)/$(p)/src/play.o $(B)/$(p)/src/room.o $(B)/$(p)/src/menus.o): export GF_SECT = hi
 $(foreach p,$(PROGS),$(B)/$(p)/src/coco/sound.o): export GF_SECT = hi
-# (a TEST build's scenes are test.c's own data: beside the tables)
-$(foreach p,$(PROGS),$(B)/$(p)/src/test.o): export GF_SECT = art
+# (the picture: beside the tables it draws from. Nothing there calls the
+# bus: FujiDOS on a 512K CoCo 3 leaves another block in that slot)
+$(foreach p,$(PROGS),$(B)/$(p)/src/coco/view.o): export GF_SECT = art
+# (the CoCo 1/2's low core is the tight one, with a TEST build's scenes in it)
+$(B)/golf2/src/cat.o: export GF_SECT = art
+$(B)/golf2/src/coco2/video.o: export GF_SECT = hi
+# (...and the CoCo 3's, with its bigger scenes)
+$(B)/golf3/src/coco/input.o: export GF_SECT = hi
 
 # the sounds: the Atari's, in each machine's measure
 gen/coco/sfx2.asm: tools/coco/mksfx.py tools/apple2/mksfx.py src/atari/sound.c

@@ -17,6 +17,7 @@
 #include <string.h>
 #include "cocoplat.h"
 #include "cocotab.h"
+#include "cocodraw.h"
 #include "scr.h"
 #include "input.h"
 #include "plat.h"
@@ -26,13 +27,28 @@
 
 extern const uint8_t pal3_rgb[], pal3_cmp[], fill3[];   /* gen/coco/tab3.asm */
 
-/* the palette for the monitor chosen */
+static uint8_t lit, border;             /* the palette is up; the border's slot */
+
+/* the palette for the monitor chosen (all black while a screen is drawn) */
 void video_palette(void)
 {
     const uint8_t *p = coco_swap ? pal3_cmp : pal3_rgb;
     uint8_t i;
     for (i = 0; i < 16; ++i)
-        ((volatile uint8_t *)0xFFB0)[i] = p[i];
+        ((volatile uint8_t *)0xFFB0)[i] = lit ? p[i] : 0;
+    *(volatile uint8_t *)0xFF9A = lit ? p[border] : 0;
+}
+
+void video_light(uint8_t on)
+{
+    lit = on;
+    video_palette();
+}
+
+void video_border(uint8_t c)
+{
+    border = c;
+    video_palette();
 }
 
 void video_init(void)
@@ -45,6 +61,7 @@ void video_init(void)
     }
     MMU6 = ROM_BLOCK;
     asm { andcc #$EF }
+    lit = 1;
     video_palette();
     *(volatile uint8_t *)0xFF90 = 0x4C;     /* CoCo 3 mode, MMU on, constant page */
     *(volatile uint8_t *)0xFF98 = 0x80;     /* graphics, 1 line a row */

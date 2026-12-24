@@ -40,7 +40,16 @@ func head(o *out, exports string) {
 
 func main() {
 	dir := flag.String("o", "../gen/coco", "the folder to write into")
+	golfer := flag.String("golfer", "../gfx/golfer.txt", "the golfer's body")
 	flag.Parse()
+	text, err := os.ReadFile(*golfer)
+	if err != nil {
+		log.Fatal(err)
+	}
+	body := coco.GolferBody(string(text))
+	if body == nil {
+		log.Fatalf("%s: not %d rows", *golfer, coco.GolferH)
+	}
 	if err := os.MkdirAll(*dir, 0o755); err != nil {
 		log.Fatal(err)
 	}
@@ -50,15 +59,21 @@ func main() {
 		}
 	}
 
-	// the CoCo 1/2: each class's four rows; the class a class is on the
-	// map; the letters (64 of eight rows, a nibble a row); its colours as
-	// a CoCo 3's palette codes
+	// The CoCo 1/2: each class's four rows, in a view and on the map (16
+	// classes' worth: a nibble indexes them); the letters (64 of eight
+	// rows, a nibble a row); its colours as a CoCo 3's palette codes; the
+	// gauge's rows (two bytes each); the golfer's poses (a row four bytes
+	// of colour, then four of mask).
 	var two out
-	head(&two, "_fill2,_map2,_font2,_vdg3_rgb,_vdg3_cmp")
+	head(&two, "_fill2,_map2,_font2,_vdg3_rgb,_vdg3_cmp,_gauge_tab,_golfer_art")
 	var fills, maps, font []byte
-	for c := 0; c < proto.NClasses; c++ {
-		fills = append(fills, coco.PMode3[c][:]...)
-		maps = append(maps, coco.MapClass2(uint8(c)))
+	for c := 0; c < 16; c++ {
+		k := uint8(c)
+		if c >= proto.NClasses {
+			k = 0
+		}
+		fills = append(fills, coco.PMode3[k][:]...)
+		maps = append(maps, coco.PMode3[coco.MapClass2(k)][:]...)
 	}
 	for ch := 0x20; ch < 0x60; ch++ {
 		for r := 0; r < 8; r++ {
@@ -71,18 +86,54 @@ func main() {
 	vr, vc := coco.VDGCodes(false), coco.VDGCodes(true)
 	two.bytes("_vdg3_rgb", vr[:]) // the four colours on a CoCo 3, by its monitor
 	two.bytes("_vdg3_cmp", vc[:])
+	var gauge, art []byte
+	for z := 0; z < coco.GaugeZones; z++ {
+		for k := 0; k < coco.GaugeKinds; k++ {
+			row := coco.GaugeRow(z, k)
+			for i := 0; i < coco.GaugeW; i += 4 {
+				var b byte
+				for j := 0; j < 4; j++ {
+					b = b<<2 | coco.Inks2[row[i+j]]
+				}
+				gauge = append(gauge, b)
+			}
+		}
+	}
+	two.bytes("_gauge_tab", gauge)
+	for n := 0; n < coco.GolferPoses; n++ {
+		g := coco.Golfer(body, n)
+		for y := range g {
+			var col, mask [4]byte
+			for x, ink := range g[y] {
+				sh := uint(6 - 2*(x&3))
+				if ink != coco.InkNone {
+					col[x/4] |= coco.Inks2[ink] << sh
+					mask[x/4] |= 3 << sh
+				}
+			}
+			art = append(art, col[:]...)
+			art = append(art, mask[:]...)
+		}
+	}
+	two.bytes("_golfer_art", art)
 	write("tab2.asm", two.String())
 
-	// the CoCo 3: the palette for each monitor; each class's byte (its
+	// The CoCo 3: the palette for each monitor; each class's byte (its
 	// slot in both pixels), in a view and on the map; the letters (96 of
-	// eight rows of eight pixels)
+	// eight rows of eight pixels); the gauge's rows (eight bytes each);
+	// the golfer's poses (a row eight bytes, a slot a nibble, 0 where the
+	// picture shows through: no ink of his is slot 0).
 	var three out
-	head(&three, "_pal3_rgb,_pal3_cmp,_fill3,_map3,_font3")
+	head(&three, "_pal3_rgb,_pal3_cmp,_fill3,_map3,_font3,_gauge_tab,_golfer_art")
 	rgb, cmp := coco.Codes3(false), coco.Codes3(true)
-	fills, maps, font = nil, nil, nil
-	for c := 0; c < proto.NClasses; c++ {
-		fills = append(fills, coco.Class3[c]*17)
-		maps = append(maps, coco.Class3[coco.MapClass3(uint8(c))]*17)
+	fills, maps, font, gauge, art = nil, nil, nil, nil, nil
+	for c := 0; c < 16; c++ {
+		k := uint8(c)
+		if c >= proto.NClasses {
+			k = 0
+		}
+		fills = append(fills, coco.Class3[k]*17)
+		maps = append(maps, coco.Class3[coco.MapClass3(k)]*17)
 	}
 	for ch := 0x20; ch < 0x80; ch++ {
 		for r := 0; r < 8; r++ {
@@ -94,6 +145,33 @@ func main() {
 	three.bytes("_fill3", fills)
 	three.bytes("_map3", maps)
 	three.bytes("_font3", font)
+	for z := 0; z < coco.GaugeZones; z++ {
+		for k := 0; k < coco.GaugeKinds; k++ {
+			for _, ink := range coco.GaugeRow(z, k) {
+				gauge = append(gauge, coco.Inks3[ink]*17)
+			}
+		}
+	}
+	three.bytes("_gauge_tab", gauge)
+	for n := 0; n < coco.GolferPoses; n++ {
+		g := coco.Golfer(body, n)
+		for y := range g {
+			for x := 0; x < coco.GolferW; x += 2 {
+				var b byte
+				for j := 0; j < 2; j++ {
+					b <<= 4
+					if ink := g[y][x+j]; ink != coco.InkNone {
+						if coco.Inks3[ink] == 0 {
+							log.Fatal("the golfer has an ink in slot 0")
+						}
+						b |= coco.Inks3[ink]
+					}
+				}
+				art = append(art, b)
+			}
+		}
+	}
+	three.bytes("_golfer_art", art)
 	write("tab3.asm", three.String())
 
 	var h strings.Builder
@@ -108,6 +186,22 @@ func main() {
 		"WHITE", "RED", "SKIN", "NAVY", "GREY", "GOLD"} {
 		fmt.Fprintf(&h, "#define P3_%s %d\n", n, i)
 	}
+	fmt.Fprintf(&h, "\n/* what moves: each ink's colour (the CoCo 3's: a slot; the CoCo 1/2's: a pixel) */\n")
+	fmt.Fprintf(&h, "#ifdef COCO3\n")
+	for i := 1; i < coco.NInks; i++ {
+		fmt.Fprintf(&h, "#define INK_%-8s %d\n", coco.InkNames[i], coco.Inks3[i])
+	}
+	fmt.Fprintf(&h, "#else\n")
+	for i := 1; i < coco.NInks; i++ {
+		fmt.Fprintf(&h, "#define INK_%-8s %d\n", coco.InkNames[i], coco.Inks2[i])
+	}
+	fmt.Fprintf(&h, "#endif\n#define NO_INK 255\n")
+	fmt.Fprintf(&h, "\n/* the gauge's rows: gauge_tab[(zone * GK_KINDS + kind) * GAUGE_BYTES] */\n")
+	for i, n := range []string{"EMPTY", "FILL", "TICK", "LINE", "HATCH_A", "HATCH_B", "KINDS"} {
+		fmt.Fprintf(&h, "#define GK_%-8s %d\n", n, i)
+	}
+	fmt.Fprintf(&h, "#define GZ_OVER  %d\n#define GZ_SWING %d\n#define GZ_UNDER %d\n", coco.ZoneOver, coco.ZoneSwing, coco.ZoneUnder)
+	fmt.Fprintf(&h, "#define GOLFER_POSES %d\n", coco.GolferPoses)
 	fmt.Fprintf(&h, "\n#endif\n")
 	write("cocotab.h", h.String())
 }
