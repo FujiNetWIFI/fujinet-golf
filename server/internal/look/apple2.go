@@ -15,10 +15,14 @@ func Apple(as string) bool { return as == "a2hgr" || as == "a2mono" || as == "a2
 // Paint draws scene s as the machine called `as` shows it: Draw with its
 // look, or for the Apple II the page bytes its client would hold
 // (internal/apple2) on a screen: apple2.Composite, apple2.RGB or
-// apple2.Mono.
+// apple2.Mono; for the Color Computer its own (internal/coco), the CoCo 3
+// on an RGB monitor or a composite one (CocoComposite).
 func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.RGBA {
 	if Apple(as) {
 		return AppleScreen(as, screen, s, nil, max(1, tall/3))
+	}
+	if Coco(as) {
+		return CocoScreen(as, screen, s, nil, max(1, tall/3))
 	}
 	lk, ok := Looks[as]
 	if !ok {

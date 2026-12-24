@@ -99,6 +99,13 @@ const (
 	PlatApple2
 )
 
+// (Given as numbers, not by their place: ports made side by side each add
+// their own.)
+const (
+	PlatCoco  = 6 // the CoCo 1 and 2
+	PlatCoco3 = 7 // the CoCo 3
+)
+
 // Classes: what a pixel of a picture is. A client owns a fill for each.
 const (
 	CSky = iota
