@@ -21,8 +21,10 @@ static uint8_t hz = 60;
 uint16_t hz_n;                  /* (for the rig: the loop's count over a frame) */
 
 /* The field rate, 60 or 50 (a PAL machine): a loop counted from one frame
- * to the next. (At 3.58 MHz a frame is 59,736 T-states at 60 and 71,364 at
- * 50, the loop 26 T-states.) */
+ * to the next. At 3.58 MHz a frame is 59,736 T-states at 60 and 71,364 at
+ * 50; the loop is 25 T-states, 28 on a machine that holds the Z80 a clock
+ * in every opcode fetch (the ColecoVision does; src/coleco/golf.asm has the
+ * same loop and the counts). Over 2450 is 50 either way. */
 static void hz_measure(void)
 {
     __asm
@@ -39,7 +41,7 @@ static void hz_measure(void)
         jr      z,hz_b          ; 12 (26 a turn)
         ld      (_hz_n),bc
     __endasm;
-    hz = hz_n > 2600 ? 50 : 60;     /* (adamcore: 2373 at 60; about 2850 at 50) */
+    hz = hz_n > 2450 ? 50 : 60;     /* (adamcore: 2370 at 60; about 2830 at 50) */
     nmi_pal = hz == 50;
 }
 

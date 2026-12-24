@@ -92,8 +92,11 @@ w1a:    halt
         ret
 
 ; hzm: the field rate, 60 or 50 (a PAL console): a loop counted from one
-; frame to the next. (At 3.58 MHz a frame is 59,736 T-states at 60 and
-; 71,364 at 50; the loop is 26.) _nmi_pal is the clock's (src/tms9918/tms.asm).
+; frame to the next. At 3.58 MHz a frame is 59,736 T-states at 60 and 71,364
+; at 50. The loop is 25, and 28 on a real console, which holds the Z80 a
+; clock in every opcode fetch: MAME (which models that) counts 2113 at 60
+; and 2529 at 50, adamcore (which does not) 2369 at 60. Over 2450 is 50.
+; _nmi_pal is the clock's (src/tms9918/tms.asm).
 hzm:    ld      hl,_frame_count
         ld      a,(hl)
 hz_a:   cp      (hl)                    ; (a frame first)
@@ -104,7 +107,7 @@ hz_b:   inc     bc
         cp      (hl)
         jr      z,hz_b
         ld      (hz_n),bc
-        ld      hl,2600
+        ld      hl,2450
         or      a
         sbc     hl,bc
         ld      a,0
