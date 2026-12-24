@@ -102,6 +102,7 @@ every server has are in `server/courses/` (drafts made by
 
     server/golfd                         rooms on :9914
     server/golfd -web :9915 -data data   ...and the editor and the library
+    cd server && go run ./cmd/golfping HOST:9914   is it up: its rooms and courses
 
 `server/golfd.service` is a systemd unit for it (every setting is an
 environment variable: the stream's address, the editor's, the courses'
