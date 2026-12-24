@@ -72,6 +72,30 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 #define SCRIPT_BUF  512
 #define GOLFER_H    40
 #endif
+/* The Color Computer (src/coco): two programs. The CoCo 3's picture is the
+ * GIME's 320 pixels of sixteen colours, 21 of the screen's 25 rows of
+ * words; the CoCo 1/2's is PMODE 3's 128 pixels of four colours, 17 of its
+ * 24 rows. On both any pixel can be any class's fill (server/internal/coco). */
+#ifdef _COCO_BASIC_
+#ifdef COCO3
+#define VIEW_W      320
+#define VIEW_H      168
+#define VIEW_PAR    55
+#define GOLFER_H    48
+#else
+#define VIEW_W      128
+#define VIEW_H      136
+#define VIEW_PAR    109
+#define GOLFER_H    40
+#define HUD_ROWS    6           /* 32 letters a row: six rows of words under the picture */
+#endif
+#define VIEW_FAMILY FAM_FREE
+#define VIEW_P1     0
+#define VIEW_P2     0
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#endif
 #ifndef HUD_ROWS
 #define HUD_ROWS    3
 #endif

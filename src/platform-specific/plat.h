@@ -35,6 +35,10 @@ extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock
 #define PLAT_ID   PLAT_ADAM
 #elif defined(__APPLE2__)
 #define PLAT_ID   PLAT_APPLE2
+#elif defined(COCO3)
+#define PLAT_ID   PLAT_COCO3
+#elif defined(_COCO_BASIC_)
+#define PLAT_ID   PLAT_COCO
 #else
 #define PLAT_ID   PLAT_ATARI
 #endif

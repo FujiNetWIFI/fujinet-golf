@@ -10,6 +10,10 @@
 #                                  hi-res on a 128K //e, //c or IIgs; cc65 in defoogi)
 #   make apple2 TEST=1             r2r/apple2-test/golf.po: with the offline test scenes (tools/a2sim)
 #   make fixture-apple2            src/apple2/test/*/fixture.h: its test scenes
+#   make coco                      r2r/coco/golf.dsk (CoCo 1/2 with 64K and CoCo 3, one disk: the
+#                                  launcher picks; CMOC and lwtools on the host)
+#   make coco TEST=1               r2r/coco-test/golf.dsk: with the offline test scenes (tools/cocosim)
+#   make fixture-coco              src/coco2/test and src/coco3/test: its test scenes
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -23,7 +27,7 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 apple2 adam coleco gen gen-apple2 fixture fixture-apple2 editor-test FORCE
+.PHONY: server test proto atari atari5200 apple2 adam coleco coco gen gen-apple2 gen-coco fixture fixture-apple2 fixture-coco editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -93,6 +97,32 @@ _cache/apple2/PRODOS8-2.4.3.po:
 
 apple2: gen-apple2 _cache/fujinet-lib/$(FUJINET_LIB)-apple2/fujinet-apple2-$(FUJINET_LIB).lib _cache/apple2/PRODOS8-2.4.3.po
 	defoogi make -f tools/apple2/build.mk FUJINET_LIB=$(FUJINET_LIB) $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+
+# The Color Computer: two programs and a launcher on one disk
+# (tools/coco/build.mk), built on the host with CMOC and lwtools. Its tables
+# are written from the server's own (server/internal/coco), which the
+# reference pictures are drawn with. fujinet-lib is its main branch at
+# FNLIB_COCO (the appkeys, and DriveWire's calls for the link).
+FNLIB_COCO ?= 8dd5d3cc8080d5451ada6d731e30b899304606ad
+
+_cache/fujinet-lib/coco/fujinet-lib/r2r/coco/libfujinet.coco.a:
+	@mkdir -p _cache/fujinet-lib/coco
+	[ -d _cache/fujinet-lib/coco/fujinet-lib ] || git clone https://github.com/FujiNetWIFI/fujinet-lib.git _cache/fujinet-lib/coco/fujinet-lib
+	git -C _cache/fujinet-lib/coco/fujinet-lib checkout -q $(FNLIB_COCO)
+	env -u FUJINET_LIB MAKEFLAGS= $(MAKE) -C _cache/fujinet-lib/coco/fujinet-lib coco/r2r
+
+gen-coco: gen/config.h FORCE
+	cd server && go run ./cmd/cocogen -o ../gen/coco
+
+coco: gen-coco _cache/fujinet-lib/coco/fujinet-lib/r2r/coco/libfujinet.coco.a
+	$(MAKE) -f tools/coco/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(VIDEO_CARD),VIDEO_CARD=1) $(if $(TESTX),TESTX="$(TESTX)")
+
+# its test scenes: each machine's own picture
+fixture-coco:
+	cd server && for m in coco2 coco3; do \
+	  mkdir -p ../src/$$m/test; \
+	  go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as $$m -fixture ../src/$$m/test/fixture.h -o ../build/fixture-$$m.png; \
+	done
 
 # its test scenes: hi-res (and what its other fills make of them), double hi-res
 fixture-apple2:

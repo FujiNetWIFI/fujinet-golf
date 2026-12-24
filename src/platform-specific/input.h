@@ -32,6 +32,15 @@
 #define TXT_CARD   "S"
 #define TXT_RETURN "RETURN"
 #define TXT_AIM    " ARROWS:AIM  A,Z:CLUB  SPACE:SWING M:MAP"
+#elif defined(_COCO_BASIC_)     /* (its keys are BREAK and ENTER) */
+#define TXT_ESC    "BREAK"
+#define TXT_CARD   "S"
+#define TXT_RETURN "ENTER"
+#ifdef COCO3
+#define TXT_AIM    " ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
+#else                           /* (32 columns) */
+#define TXT_AIM    " ARROWS:AIM/CLUB SPACE:HIT M:MAP"
+#endif
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"
