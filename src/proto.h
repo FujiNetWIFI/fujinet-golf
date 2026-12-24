@@ -65,6 +65,7 @@
 #define PLAT_MSDOS_JR      9
 #define PLAT_MSDOS_VGA     10
 #define PLAT_INTV          11
+#define PLAT_H89           12
 
 /* classes */
 #define C_SKY              0

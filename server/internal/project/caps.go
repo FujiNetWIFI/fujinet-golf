@@ -18,10 +18,22 @@ type Caps struct {
 	Family     int
 	P1, P2, P3 int
 	Fg         int // FamCard: classes that may be a card's foreground (0: any)
-	Fg2        int // FamPal: the second palette half's classes (Fg: the first's)
+	Fg2        int // FamPal: the second palette half's classes (Fg: the first's); FamCard: see Paper
 	Buf        int // a script segment, bytes
 	Flags      int
 	Plat       int
+}
+
+// Paper is the classes that may be a card's background, when only some may
+// (0: any). A card is then a class of Fg on a class of Fg2 and nothing
+// else, and the classes of each mask look alike to the client: the H19's
+// block characters, white on black. It rides the long HELLO, as a palette
+// family's second half does.
+func (c Caps) Paper() int {
+	if c.Family == proto.FamCard {
+		return c.Fg2
+	}
+	return 0
 }
 
 func (c Caps) Plain() bool { return c.Flags&proto.CapPlain != 0 }
@@ -44,7 +56,7 @@ func (c Caps) Cards() int { return c.P3 }
 
 // HelloLen is how long this client's HELLO is.
 func (c Caps) HelloLen() int {
-	if c.Family == proto.FamPal {
+	if c.Family == proto.FamPal || (c.Family == proto.FamCard && c.Fg2 != 0) {
 		return proto.HelloLenPal
 	}
 	return proto.HelloLen

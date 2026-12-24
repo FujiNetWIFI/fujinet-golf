@@ -51,6 +51,7 @@
         defc    PLAT_MSDOS_JR = 9
         defc    PLAT_MSDOS_VGA = 10
         defc    PLAT_INTV = 11
+        defc    PLAT_H89 = 12
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

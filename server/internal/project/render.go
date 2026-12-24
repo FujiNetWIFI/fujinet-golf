@@ -254,20 +254,26 @@ func (p *Picture) renderTrees(h *course.Hole, cp Caps) {
 func (p *Picture) renderMap(h *course.Hole, cp Caps) {
 	cam := p.Cam
 	offs := [...]float64{0.5, 0.17, 0.83}
+	// what is not the hole is the dark; for a client whose cards are an ink
+	// on a paper (the H19), where the dark is the pines' white, the sky
+	outside := uint8(proto.CDark)
+	if cp.Paper() != 0 {
+		outside = proto.CSky
+	}
 	for y := 0; y < p.H; y++ {
 		for x := 0; x < p.W; x++ {
 			var count [proto.NClasses]int
-			best := uint8(proto.CDark)
+			best := outside
 			for i, oy := range offs {
 				for j, ox := range offs {
 					g, _ := cam.Ground(float64(x)+ox, float64(y)+oy)
-					c := uint8(proto.CDark)
+					class := outside
 					if k := h.At(g.X, g.Y); k != course.Out {
-						c = groundClass[k]
+						class = groundClass[k]
 					}
-					count[c]++
+					count[class]++
 					if i == 0 && j == 0 {
-						best = c
+						best = class
 					}
 				}
 			}

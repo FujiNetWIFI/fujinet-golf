@@ -50,6 +50,7 @@ func main() {
 	poses := flag.Bool("poses", false, "a PC's golfer: his five poses on the fairway")
 	mark := flag.Int("mark", -128, "a PC's whole screen: the gauge's falling mark, rows above the line")
 	sheet := flag.String("sheet", "", "write a sheet of pictures into this folder instead")
+	cost := flag.Bool("cost", false, "an H89's bytes down its terminal's line: every view of the built-in courses, new and after the view before")
 	fix := flag.String("fixture", "", "write the test scenes for a client as a C header (and FILE.N.slots: what its picture memory should hold)")
 	flag.Parse()
 	b, err := os.ReadFile(*file)
@@ -60,9 +61,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if look.H19(*as) && (*sheet != "" || *cost || *words) {
+		h19Main(c, *hole, *kind, *at, *turn, *out, *sheet, *set, *cost)
+		return
+	}
 	if *sheet != "" {
 		sheets(c, *sheet, *as)
 		return
+	}
+	if look.H19(*as) {
+		*screen = *set // (its look: green, fairway, trees)
 	}
 	if look.PC(*as) {
 		*screen = *set
@@ -90,6 +98,10 @@ func main() {
 		}
 	}
 	if *fix != "" {
+		if look.H19(*as) {
+			h19Fixture(h, cp, *as, *fix)
+			return
+		}
 		if look.Intv(*as) {
 			intvFixture(h, cp, *fix)
 			return

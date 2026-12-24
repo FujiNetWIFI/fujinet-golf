@@ -35,6 +35,12 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 			return img
 		}
 	}
+	if H19(as) {
+		// the terminal's own characters, in the look called screen
+		if img := h19Paint(screen, s, tall); img != nil {
+			return img
+		}
+	}
 	lk, ok := Looks[as]
 	if !ok {
 		lk = Looks["vga"]

@@ -323,6 +323,84 @@ func (f *Fitted) fitCells(cw, ch, few, fg int) {
 	}
 }
 
+// fitPairs is fitCells for a display whose cards are one of a few classes
+// (the ink: Caps.Fg) on one of a few others (the paper: Caps.Fg2), and
+// nothing else: the H19's block characters, which are white on black. The
+// classes of a mask look alike on such a display, so they are weighed as
+// one. A cell whose heaviest two are the ink and the paper keeps both, and
+// whatever else is in it becomes the nearer of them; any other cell is all
+// its heaviest class.
+func (f *Fitted) fitPairs(cw, ch int) {
+	ink, paper := f.Caps.Fg, f.Caps.Paper()
+	for cellTop := 0; cellTop < f.H; cellTop += ch {
+		for cellLeft := 0; cellLeft < f.W; cellLeft += cw {
+			var count [proto.NClasses]int
+			for row := cellTop; row < cellTop+ch; row++ {
+				for col := cellLeft; col < cellLeft+cw; col++ {
+					count[f.Pix[row*f.W+col]]++
+				}
+			}
+			// the ink's weight and its heaviest class, the paper's, and
+			// the heaviest class that is neither
+			var sum [2]float64
+			best := [3]int{-1, -1, -1}
+			var top [3]float64
+			seen := 0
+			for class, num := range count {
+				if num == 0 {
+					continue
+				}
+				seen++
+				heft, kind := float64(num)*weight[class], 2
+				switch {
+				case ink&(1<<class) != 0:
+					kind = 0
+					sum[0] += heft
+				case paper&(1<<class) != 0:
+					kind = 1
+					sum[1] += heft
+				}
+				if best[kind] < 0 || heft > top[kind] {
+					best[kind], top[kind] = class, heft
+				}
+			}
+			if seen < 2 {
+				continue
+			}
+			if best[0] >= 0 && best[1] >= 0 && top[2] <= min(sum[0], sum[1]) {
+				kept := 1<<best[0] | 1<<best[1]
+				for row := cellTop; row < cellTop+ch; row++ {
+					for col := cellLeft; col < cellLeft+cw; col++ {
+						class := f.Pix[row*f.W+col]
+						switch {
+						case ink&(1<<class) != 0:
+							class = uint8(best[0])
+						case paper&(1<<class) != 0:
+							class = uint8(best[1])
+						default:
+							class = stand(class, kept, &count)
+						}
+						f.Pix[row*f.W+col] = class
+					}
+				}
+				continue
+			}
+			all := best[2]
+			if all < 0 || sum[0] > top[2] || sum[1] > top[2] {
+				all = best[0]
+				if best[0] < 0 || (best[1] >= 0 && sum[1] > sum[0]) {
+					all = best[1]
+				}
+			}
+			for row := cellTop; row < cellTop+ch; row++ {
+				for col := cellLeft; col < cellLeft+cw; col++ {
+					f.Pix[row*f.W+col] = uint8(all)
+				}
+			}
+		}
+	}
+}
+
 // fitCards makes the picture out of cards: every cell one class, or one of
 // a few two-class patterns. Patterns are shared wherever two cells have the
 // same one; when there are still too many, the two most alike become one,
@@ -330,7 +408,11 @@ func (f *Fitted) fitCells(cw, ch, few, fg int) {
 func (f *Fitted) fitCards() {
 	cw, ch := f.Caps.CellW(), f.Caps.CellH()
 	fg := f.Caps.Fg
-	f.fitCells(cw, ch, 2, fg)
+	if f.Caps.Paper() != 0 {
+		f.fitPairs(cw, ch)
+	} else {
+		f.fitCells(cw, ch, 2, fg)
+	}
 	cols, rows := f.W/cw, f.H/ch
 	f.Cells = make([]Cell, cols*rows)
 	full := uint64(1)<<(cw*ch) - 1

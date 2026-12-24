@@ -109,6 +109,7 @@ const (
 	PlatMsdosJr  = 9  // the PCjr and the Tandy 1000: their sixteen
 	PlatMsdosVga = 10 // VGA and MCGA: mode 13h
 	PlatIntv     = 11 // the Intellivision
+	PlatH89      = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
