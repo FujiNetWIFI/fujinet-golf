@@ -147,10 +147,6 @@ var Presets = map[string]Caps{
 	"tms": {W: 256, H: 136, Par: 73, Hz: 60, Family: proto.FamCell, P1: 8, P2: 1, Buf: 512, Flags: proto.CapExact, Plat: proto.PlatAdam},
 	// ZX Spectrum: two inks in each 8x8 cell
 	"zx": {W: 256, H: 144, Par: 64, Hz: 50, Family: proto.FamCell, P1: 8, P2: 8, Buf: 512},
-	// Intellivision: 20x12 cards (here 20x10 with two text rows kept), 48
-	// definable; a card's foreground is one of the eight primaries
-	"intv": {W: 160, H: 80, Par: 80, Hz: 60, Family: proto.FamCard, P1: 8, P2: 8, P3: 48, Buf: 256, Flags: proto.CapPlain,
-		Fg: 1<<proto.CFairway | 1<<proto.CSand | 1<<proto.CWater | 1<<proto.CLeaf | 1<<proto.CDark | 1<<proto.CTrunk | 1<<proto.CCup},
 	// Atari 2600 playfield: 40 wide, two inks a row
 	"vcs": {W: 40, H: 80, Par: 205, Hz: 60, Family: proto.FamLine, P1: 2, P2: 1, P3: 80, Buf: 128, Flags: proto.CapPlain},
 	// Fairchild Channel F: 102x58, a low-res console bitmap

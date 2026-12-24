@@ -10,6 +10,7 @@ import (
 
 	"fujigolf/internal/client"
 	"fujigolf/internal/game"
+	"fujigolf/internal/intv"
 	"fujigolf/internal/library"
 	"fujigolf/internal/look"
 	"fujigolf/internal/project"
@@ -588,4 +589,75 @@ func TestMsdosAgainstBots(t *testing.T) {
 		t.Logf("%s: %d swings, %d scenes, the biggest %d bytes, %d bytes in", name, swings, scenes, biggest, c.BytesIn)
 		c.Bye()
 	}
+}
+
+// TestIntvAgainstBots: an Intellivision (twenty cards by ten, each one
+// class or one of forty two-class patterns whose set bits are a primary
+// colour's class) plays three holes against two bots. Every scene it is
+// sent is one the server drew, small enough for its link, within its GRAM,
+// and goes onto its screen as the display words its client would write.
+func TestIntvAgainstBots(t *testing.T) {
+	rigged := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	caps := project.Presets["intv"]
+	player := rigged.dial("dev1", "intv", caps, false)
+	seq, _ := player.Act(proto.ActStart)
+	if err := player.Until(5*time.Second, func() bool { return player.Acked == seq }); err != nil || player.Phase() != proto.PhPlay {
+		t.Fatalf("start: phase %d: %v", player.Phase(), err)
+	}
+	swings, scenes, checked, biggest, most := 0, 0, 0, 0, 0
+	deadline := time.Now().Add(120 * time.Second)
+	for player.Phase() != proto.PhOver {
+		if time.Now().After(deadline) {
+			t.Fatalf("still playing: phase %d hole %d", player.Phase(), player.State[proto.OHole])
+		}
+		if _, err := player.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+			t.Fatal(err)
+		}
+		if player.SceneErr != nil {
+			t.Fatalf("scene: %v", player.SceneErr)
+		}
+		if player.Scene != nil && player.Scenes != checked {
+			checked = player.Scenes
+			scenes++
+			biggest = max(biggest, player.SceneLen)
+			most = max(most, player.Scene.Cards)
+			if player.Scene.Cards > intv.PoolCards {
+				t.Fatalf("scene %d: %d patterns", player.SV, player.Scene.Cards)
+			}
+			for _, cell := range player.Scene.Cells {
+				if cell.Card != 0 && caps.Fg&(1<<cell.Fg) == 0 {
+					t.Fatalf("scene %d: a pattern's set bits are class %d", player.SV, cell.Fg)
+				}
+			}
+			scr, err := look.IntvScreen(player.Scene)
+			if err != nil {
+				t.Fatalf("scene %d: %v", player.SV, err)
+			}
+			scr.Mobs = [8]intv.Mob{} // (the cards alone: no pin, no ball)
+			pix := scr.Pixels(nil)
+			for spot, class := range player.Scene.Pix {
+				if got := pix[(spot/caps.W+intv.PicRow*8)*2*caps.W+spot%caps.W]; got != intv.Class[class] {
+					t.Fatalf("scene %d: pixel %d,%d is colour %d", player.SV, spot%caps.W, spot/caps.W, got)
+				}
+			}
+		}
+		if did, err := player.Auto(); err != nil {
+			t.Fatal(err)
+		} else if did == "swing" {
+			swings++
+		}
+		if player.Phase() == proto.PhCard {
+			player.Act(proto.ActDone)
+		}
+	}
+	for hole := 0; hole < 3; hole++ {
+		if strokes := player.State[proto.OCard+hole]; strokes < 1 || strokes > 12 {
+			t.Errorf("card: hole %d: %d", hole+1, strokes)
+		}
+	}
+	if swings < 6 || scenes < swings || biggest > 1000 {
+		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
+	}
+	t.Logf("%d swings, %d scenes, the biggest %d bytes, at most %d patterns, %d bytes in", swings, scenes, biggest, most, player.BytesIn)
+	player.Bye()
 }

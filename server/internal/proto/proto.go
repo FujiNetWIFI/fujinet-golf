@@ -108,6 +108,7 @@ const (
 	PlatMsdos    = 8  // CGA: four colours
 	PlatMsdosJr  = 9  // the PCjr and the Tandy 1000: their sixteen
 	PlatMsdosVga = 10 // VGA and MCGA: mode 13h
+	PlatIntv     = 11 // the Intellivision
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

@@ -38,6 +38,7 @@ var platforms = []struct{ env, lobby string }{
 	{"APPLE2", "apple2"},
 	{"COCO", "coco"},
 	{"MSDOS", "msdos"},
+	{"INTV", "intv"},
 }
 
 func main() {

@@ -29,6 +29,12 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 	if PC(as) {
 		return Half(PCScene(PCMode(as, screen), s).PictureImage(5, 6))
 	}
+	if Intv(as) {
+		// the STIC's own picture: its cards, its colours, the pin and the ball as MOBs
+		if img := intvPicture(s, tall); img != nil {
+			return img
+		}
+	}
 	lk, ok := Looks[as]
 	if !ok {
 		lk = Looks["vga"]

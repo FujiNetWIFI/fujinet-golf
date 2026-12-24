@@ -90,7 +90,17 @@ func main() {
 		}
 	}
 	if *fix != "" {
+		if look.Intv(*as) {
+			intvFixture(h, cp, *fix)
+			return
+		}
 		fixture(h, cp, *as, *fix)
+		return
+	}
+	if look.Intv(*as) && *words {
+		img, info := intvShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
 		return
 	}
 	var under []string

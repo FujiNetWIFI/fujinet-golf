@@ -24,7 +24,9 @@ type Scene struct {
 	Pix          []uint8 // a class a pixel
 	Slot         []uint8 // FamLine: the slot a pixel
 	Bands        []project.Band
-	Cards        int // FamCard: patterns sent
+	Cards        int            // FamCard: patterns sent
+	Pats         []byte         // ...their rows, a cell's height in bytes each
+	Cells        []project.Cell // ...and the cells
 }
 
 var errShort = errors.New("scene: short")
@@ -89,6 +91,7 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 		}
 		s.Cards = int(b[0])
 		pats := b[1 : 1+s.Cards*ch]
+		s.Pats = append([]byte(nil), pats...)
 		b = b[1+s.Cards*ch:]
 		cols, cells := cp.W/cw, cp.W/cw*(cp.H/ch)
 		for i := 0; i < cells; {
@@ -97,6 +100,9 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 			}
 			n, card, fg, bg := int(b[0]), int(b[1]), b[2]>>4, b[2]&15
 			b = b[3:]
+			for cell := 0; cell < n; cell++ {
+				s.Cells = append(s.Cells, project.Cell{Card: card, Fg: fg, Bg: bg})
+			}
 			for ; n > 0; n, i = n-1, i+1 {
 				cx, cy := i%cols*cw, i/cols*ch
 				for y := 0; y < ch; y++ {
