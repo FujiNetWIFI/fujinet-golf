@@ -1,0 +1,71 @@
+# by hand on the Adam (DEVSET=holes=0,bots=1,clock=0: all eighteen), as
+# tools/cvrig/scripts/hand.txt on the ColecoVision: the host starts; the aim
+# mark moved, a shorter club, the view turned (the keyboard's '.': on the
+# Adam the keypad's 6 is a digit), the scorecard's three pages (S, the
+# stick, S), then a swing on the gauge:
+# FIRE, 45 sixtieths up, FIRE, 45 down, FIRE on the line.
+until _net_heard 1 3000
+wait 200
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+peekw _aim
+joy 0x77 0x7F
+wait 40
+joy 0x7F 0x7F
+wait 20
+peekw _aim
+shot h03-aimed.ppm
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 20
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 20
+peek _club 1
+shot h04-club.ppm
+key 46
+wait 400
+shot h05-turned.ppm
+key 83
+wait 90
+shot h06-card1.ppm
+joy 0x7D 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 60
+shot h07-card2.ppm
+joy 0x7D 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 60
+shot h08-card3.ppm
+key 83
+wait 400
+shot h09-back.ppm
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+wait 41
+shot h10-gauge.ppm
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+peek _level 1
+wait 20
+shot h11-falling.ppm
+wait 21
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+wait 240
+shot h12-flight.ppm
+wait 400
+shot h13-after.ppm
+peek _st 16
+peek _net_resyncs 1
+peek _net_why 4
+guard
