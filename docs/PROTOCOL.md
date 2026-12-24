@@ -42,7 +42,7 @@ nothing for half a second either, it takes the client's count for its own.
 
 | type | payload | meaning |
 |---|---|---|
-| `H` | 33 bytes, below | hello: sit down in a room (or watch) |
+| `H` | 33 bytes, below (35 for a palette family) | hello: sit down in a room (or watch) |
 | `T` | (1: dev rooms too) | list the rooms |
 | `L` | first16 | list the courses, eight from that place in the list |
 | `A` | seq, act, args | an action (`ACT_*`); seq is never 0, a repeated seq is acknowledged and not applied again |
@@ -66,10 +66,11 @@ nothing for half a second either, it takes the client's count for its own.
 | 22 | frame rate: 50 or 60 |
 | 23 | display family (below) |
 | 24-26 | the family's three numbers |
-| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any) |
+| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show |
 | 29-30 | script buffer, bytes (64 or more) |
 | 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns) |
 | 32 | platform id (for the logs) |
+| 33-34 | palette family only: the classes the second half can show, a bit each |
 
 ### Display families
 
@@ -82,6 +83,7 @@ sending: classes that cannot be shown become their nearest that can.
 | `FAM_LINE` 1 | inks, gap, bands | at most `inks` classes on a row; the set changes at most every `gap` rows and `bands` times (ANTIC with display list interrupts; the 2600's playfield) |
 | `FAM_CELL` 2 | cell width, height | at most two classes in each cell (attribute screens) |
 | `FAM_CARD` 3 | cell width, height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged |
+| `FAM_PAL` 4 | cell width, height | a cell shows the classes of one palette half only (Apple II hi-res: a byte is seven dots and one palette bit, so blue and green cannot share it). HELLO names each half's classes; a class in both (black, white) sits beside either. Where a cell held classes of both halves, the half that weighs more keeps it and the other's pixels are an outline: the darkest class both halves show |
 
 ### Actions
 
@@ -167,7 +169,7 @@ Header (17 bytes):
 
 Body, by family:
 
-- **Free, cell:** rows of runs of classes.
+- **Free, cell, palette:** rows of runs of classes.
 - **Line:** a band table (count; then for each band its first row and one
   class for each ink slot), then rows of runs of slot numbers.
 - **Card:** a count and that many patterns (a cell's height in bytes each,

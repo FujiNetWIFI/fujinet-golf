@@ -83,7 +83,7 @@ func pad(s string, n int) []byte {
 
 // Hello sits down in a room (or watches it) as a client of shape cp.
 func (c *Client) Hello(room, name string, cp project.Caps, watch bool) error {
-	p := make([]byte, proto.HelloLen)
+	p := make([]byte, cp.HelloLen())
 	p[0] = proto.Version
 	if watch {
 		p[proto.HFlags] = proto.HelloWatch

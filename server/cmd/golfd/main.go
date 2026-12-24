@@ -35,6 +35,7 @@ func env(k, def string) string {
 // platforms the lobby can list a client image for (GOLF_CLIENT_<NAME>)
 var platforms = []struct{ env, lobby string }{
 	{"ATARI", "atari"}, {"ATARI5200", "atari5200"}, {"ADAM", "adam"}, {"COLECO", "coleco"},
+	{"APPLE2", "apple2"},
 }
 
 func main() {

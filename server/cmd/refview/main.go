@@ -5,6 +5,8 @@
 //	refview -course ... -hole 4 -as intv -at 120,300 -o mid.png
 //	refview -course ... -hole 3 -kind map -as mono -o map.png
 //	refview -course ... -sheet out/      (every preset, a few holes)
+//	refview -course ... -as a2hgr -screen mono -o green-screen.png
+//	refview -course ... -as a2dhgr -words -o whole-screen.png
 package main
 
 import (
@@ -18,10 +20,13 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
+	"fujigolf/internal/apple2"
 	"fujigolf/internal/course"
 	"fujigolf/internal/look"
 	"fujigolf/internal/project"
+	"fujigolf/internal/proto"
 	"fujigolf/internal/sim"
 	"fujigolf/internal/view"
 )
@@ -35,6 +40,8 @@ func main() {
 	turn := flag.Float64("turn", 0, "degrees right of the line to the pin")
 	out := flag.String("o", "refview.png", "the PNG to write")
 	tall := flag.Int("tall", 0, "screen pixels a row (0: fit about 800 wide)")
+	screen := flag.String("screen", "", "an Apple II's screen: composite colour by default, rgb or mono")
+	words := flag.Bool("words", false, "an Apple II's whole screen: the picture and the four rows of words under it")
 	sheet := flag.String("sheet", "", "write a sheet of pictures into this folder instead")
 	fix := flag.String("fixture", "", "write the test scenes for a client as a C header (and FILE.N.slots: what its picture memory should hold)")
 	flag.Parse()
@@ -68,10 +75,20 @@ func main() {
 		}
 	}
 	if *fix != "" {
-		fixture(h, cp, *fix)
+		fixture(h, cp, *as, *fix)
 		return
 	}
-	img, info := shot(h, cp, *as, *kind, ball, *turn, *tall)
+	var under []string
+	if *words {
+		// what the game writes under a tee shot (src/play.c), for the look of it
+		under = []string{
+			fmt.Sprintf("%-26sWIND 8 ^>", fmt.Sprintf(" HOLE %d  PAR %d  %d YDS", *hole, h.Par, h.Yards())),
+			fmt.Sprintf(" YOUR SHOT 1        %d YARDS  TEE", h.Yards()),
+			" CLUB DRIVER  230 YARDS",
+			" ARROWS: AIM, CLUB  SPACE: SWING  M: MAP",
+		}
+	}
+	img, info := shot(h, cp, *as, *screen, *kind, ball, *turn, *tall, under)
 	fmt.Println(info)
 	save(*out, img)
 }
@@ -89,7 +106,7 @@ func save(name string, img image.Image) {
 
 // shot renders one picture through the whole path a client's bytes take:
 // camera, picture, fit, SCENE bytes, decode, paint.
-func shot(h *course.Hole, cp project.Caps, as, kind string, ball course.Pt, turn float64, tall int) (*image.RGBA, string) {
+func shot(h *course.Hole, cp project.Caps, as, screen, kind string, ball course.Pt, turn float64, tall int, words []string) (*image.RGBA, string) {
 	var cam *project.Camera
 	head := ball.Heading(h.Pin) + turn*math.Pi/180
 	switch kind {
@@ -109,10 +126,6 @@ func shot(h *course.Hole, cp project.Caps, as, kind string, ball course.Pt, turn
 	if tall == 0 {
 		tall = max(1, int(math.Round(800/(float64(cp.W)*float64(cp.Par)/64))))
 	}
-	lk, ok := look.Looks[as]
-	if !ok {
-		lk = look.Looks["vga"]
-	}
 	info := fmt.Sprintf("%s %s: %dx%d, %d bytes", as, kind, cp.W, cp.H, len(bytes))
 	if len(fit.Bands) > 0 {
 		info += fmt.Sprintf(", %d bands", len(fit.Bands))
@@ -120,7 +133,10 @@ func shot(h *course.Hole, cp project.Caps, as, kind string, ball course.Pt, turn
 	if len(fit.Cells) > 0 {
 		info += fmt.Sprintf(", %d cards", len(fit.Cards))
 	}
-	return look.Draw(sc, cp, lk, tall), info
+	if words != nil && look.Apple(as) {
+		return look.AppleScreen(as, screen, sc, words, max(1, tall/3)), info
+	}
+	return look.Paint(as, screen, sc, cp, tall), info
 }
 
 // sheets writes, for a few holes, every preset's tee view, a mid-hole
@@ -148,14 +164,27 @@ func sheets(c *course.Course, dir string) {
 				}
 			}
 		}
+		// an Apple II's pictures are sheets for each screen it may be seen on
+		type sheet struct{ n, screen string }
+		var todo []sheet
 		for _, n := range names {
+			todo = append(todo, sheet{n, ""})
+			switch n {
+			case "a2hgr": // (a2mono is its fills for such a screen)
+				todo = append(todo, sheet{n, apple2.Mono})
+			case "a2dhgr":
+				todo = append(todo, sheet{n, apple2.RGB})
+			}
+		}
+		for _, sh := range todo {
+			n := sh.n
 			cp := project.Presets[n]
 			var row []*image.RGBA
 			for _, k := range []struct {
 				kind string
 				ball course.Pt
 			}{{"view", h.Tee}, {"view", mid}, {"putt", h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(7))}, {"map", h.Tee}} {
-				img, info := shot(h, cp, n, k.kind, k.ball, 0, max(1, int(math.Round(420/(float64(cp.W)*float64(cp.Par)/64)))))
+				img, info := shot(h, cp, n, sh.screen, k.kind, k.ball, 0, max(1, int(math.Round(420/(float64(cp.W)*float64(cp.Par)/64)))), nil)
 				fmt.Printf("hole %d %s\n", hn, info)
 				row = append(row, img)
 			}
@@ -171,16 +200,48 @@ func sheets(c *course.Course, dir string) {
 				draw.Draw(all, r.Bounds().Add(image.Pt(x, 0)), r, image.Point{}, draw.Src)
 				x += r.Bounds().Dx() + 8
 			}
+			if sh.screen != "" {
+				n += "-" + sh.screen
+			}
 			save(filepath.Join(dir, fmt.Sprintf("hole%d-%s.png", hn, n)), all)
 		}
 	}
 }
 
+// shortRows counts, in rows of runs, the rows whose first run is under seven
+// dots (a pixel is `dots` of them) and which the next byte repeats.
+func shortRows(b []byte, w, dots int) int {
+	hits, x, first, short := 0, 0, 0, false
+	for i := 0; i < len(b); i++ {
+		c := b[i]
+		if c&0xF0 == proto.RowRepeat {
+			if short {
+				hits++
+			}
+			continue
+		}
+		n := int(c & 15)
+		if n == 0 {
+			i++
+			n = int(b[i]) + 16
+		}
+		if x == 0 {
+			first = n
+		}
+		if x += n; x >= w {
+			x, short = 0, first*dots < 7
+		}
+	}
+	return hits
+}
+
 // fixture writes the offline test scenes for a client of shape cp: four
 // scenes of hole h (the tee, the fairway, a putt, the map) and a drive's
 // script, as C arrays, and beside it what each scene's pixels are (a byte
-// a pixel: the ink slot for a FamLine client, else the class).
-func fixture(h *course.Hole, cp project.Caps, name string) {
+// a pixel: the ink slot for a FamLine client, else the class). For an Apple
+// II, FILE.N.page as well: the page bytes its picture memory should hold
+// (and for hi-res FILE.N.mono.page: the same with its other fills).
+func fixture(h *course.Hole, cp project.Caps, as, name string) {
 	head := h.Tee.Heading(h.Pin)
 	mid := h.Tee.Add(h.Pin.Sub(h.Tee).Mul(0.55))
 	green := h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(6))
@@ -189,6 +250,30 @@ func fixture(h *course.Hole, cp project.Caps, name string) {
 		project.View(cp, mid, mid.Heading(h.Pin)),
 		project.Putt(cp, green, h.Pin),
 		project.Map(cp, h),
+	}
+	if look.Apple(as) {
+		// A fifth scene for the Apple II, whose rows are kept to be drawn
+		// again when one repeats: the view, of those around the approach,
+		// with the most rows that begin with less than a byte of dots and
+		// are then repeated (the fairway's edge running down the picture).
+		dots := 4 // double hi-res: four dots a pixel
+		if cp.Family == proto.FamPal {
+			dots = 1
+		}
+		var best *project.Camera
+		most := -1
+		for d := 30.0; d <= 200; d += 10 {
+			for turn := -0.3; turn <= 0.3; turn += 0.06 {
+				at := h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(d))
+				cam := project.View(cp, at, at.Heading(h.Pin)+turn)
+				b := project.Fit(project.Render(h, cam, cp, head), cp).Scene()
+				if n := shortRows(b[proto.SceneHdr:], cp.W, dots); n > most {
+					best, most = cam, n
+				}
+			}
+		}
+		fmt.Printf("scene 5: %d rows begin short and repeat\n", most)
+		cams = append(cams, best)
 	}
 	f, err := os.Create(name)
 	if err != nil {
@@ -222,12 +307,38 @@ func fixture(h *course.Hole, cp project.Caps, name string) {
 		if err := os.WriteFile(fmt.Sprintf("%s.%d.slots", name, i+1), px, 0o644); err != nil {
 			log.Fatal(err)
 		}
+		if look.Apple(as) {
+			page := look.ApplePage(as, fit.Pix, cp.W, cp.H, cam.Kind == proto.SkMap)
+			if err := os.WriteFile(fmt.Sprintf("%s.%d.page", name, i+1), page, 0o644); err != nil {
+				log.Fatal(err)
+			}
+			if as == "a2hgr" { // the same scene in the fills for a screen of one colour
+				page = look.ApplePage("a2mono", fit.Pix, cp.W, cp.H, cam.Kind == proto.SkMap)
+				if err := os.WriteFile(fmt.Sprintf("%s.%d.mono.page", name, i+1), page, 0o644); err != nil {
+					log.Fatal(err)
+				}
+			}
+		}
 		fmt.Printf("scene %d: %d bytes, %d bands\n", i+1, len(b), len(fit.Bands))
 	}
 	res := sim.Shot(h, h.Tee, sim.LieTee, sim.Swing{Club: 0, Heading: head, Power: 1}, sim.Cond{Seed: 1})
 	segs := project.Script(first, res, cp, false)
 	array("fx_script", segs[0])
+	// where the reference player leaves the ball when that segment is
+	// played: a client's rig holds its own to it
+	if fr, err := view.Play(segs[:1]); err == nil && len(fr) > 0 {
+		last := fr[len(fr)-1]
+		end := fmt.Sprintf("%d %d %d %d\n", last.X, last.Y, last.Size, len(fr))
+		if err := os.WriteFile(name+".end", []byte(end), 0o644); err != nil {
+			log.Fatal(err)
+		}
+	}
 	fmt.Fprintf(f, "#define FX_SCENES %d\n", len(cams))
-	fmt.Fprintf(f, "static const unsigned char *const fx_scenes[] = { fx_scene1, fx_scene2, fx_scene3, fx_scene4 };\n")
-	fmt.Fprintf(f, "static const unsigned int fx_lens[] = { sizeof(fx_scene1), sizeof(fx_scene2), sizeof(fx_scene3), sizeof(fx_scene4) };\n")
+	var names, sizes []string
+	for i := range cams {
+		names = append(names, fmt.Sprintf("fx_scene%d", i+1))
+		sizes = append(sizes, fmt.Sprintf("sizeof(fx_scene%d)", i+1))
+	}
+	fmt.Fprintf(f, "static const unsigned char *const fx_scenes[] = { %s };\n", strings.Join(names, ", "))
+	fmt.Fprintf(f, "static const unsigned int fx_lens[] = { %s };\n", strings.Join(sizes, ", "))
 }

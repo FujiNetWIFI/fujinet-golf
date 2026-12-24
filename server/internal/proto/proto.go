@@ -5,25 +5,26 @@
 package proto
 
 const (
-	Version    = 1
-	MaxFrame   = 128          // decoded frame, type and sum included
-	MaxPayload = MaxFrame - 3 // type + 2 sum bytes
-	Window     = 192          // encoded bytes in flight to one client
-	Port       = 9914
-	AppKey     = 0x14 // the FujiNet lobby's key for this game
-	NameLen    = 8
-	RoomLen    = 8
-	Seats      = 8
-	NoSeat     = 0xFF
-	MaxHoles   = 18
-	MaxW       = 640 // a client's picture, pixels
-	MaxH       = 240
-	MinW       = 32
-	MinH       = 24
-	RoomRec    = 24
-	HelloLen   = 33
-	CourseName = 16
-	AuthorLen  = 8
+	Version     = 1
+	MaxFrame    = 128          // decoded frame, type and sum included
+	MaxPayload  = MaxFrame - 3 // type + 2 sum bytes
+	Window      = 192          // encoded bytes in flight to one client
+	Port        = 9914
+	AppKey      = 0x14 // the FujiNet lobby's key for this game
+	NameLen     = 8
+	RoomLen     = 8
+	Seats       = 8
+	NoSeat      = 0xFF
+	MaxHoles    = 18
+	MaxW        = 640 // a client's picture, pixels
+	MaxH        = 240
+	MinW        = 32
+	MinH        = 24
+	RoomRec     = 24
+	HelloLen    = 33
+	HelloLenPal = 35 // a FamPal client's HELLO: two more bytes
+	CourseName  = 16
+	AuthorLen   = 8
 )
 
 // HELLO (client -> server), HelloLen bytes:
@@ -33,9 +34,11 @@ const (
 //	21 pixel aspect (width/height, 1/64ths: 64 square)
 //	22 frame rate (50/60)  23 display family (Fam*)
 //	24-26 the family's three numbers (below)
-//	27-28 the classes that may be a card's foreground (bit n: class n; 0 any)
+//	27-28 the classes that may be a card's foreground (bit n: class n; 0 any);
+//	      FamPal: the classes the first palette half can show
 //	29-30 buffer for a script segment (bytes, LE)
 //	31 capability flags (Cap*)  32 platform id (Plat*)
+//	33-34 FamPal only: the classes the second palette half can show
 const (
 	HFlags  = 1
 	HRoom   = 2
@@ -52,6 +55,7 @@ const (
 	HBuf    = 29
 	HCaps   = 31
 	HPlat   = 32
+	HFg2    = 33 // FamPal only: two more bytes (HelloLenPal in all)
 )
 
 // HELLO flags.
@@ -67,11 +71,16 @@ const HelloWatch = 1 // watch, never take a seat
 //	FamCell  cw, ch, -    at most two classes in a cell of cw x ch pixels
 //	FamCard  cw, ch, n    the picture is cells of cw x ch pixels: each is one
 //	                      class, or one of at most n two-class patterns
+//	FamPal   cw, ch, -    a cell of cw x ch pixels shows the classes of one
+//	                      palette half only (Apple II hi-res: a byte's seven
+//	                      dots share a palette bit). HELLO names each half's
+//	                      classes; a class in both is in neither's way
 const (
 	FamFree = iota
 	FamLine
 	FamCell
 	FamCard
+	FamPal
 )
 
 // Capability flags (HELLO byte 31).
@@ -87,6 +96,7 @@ const (
 	PlatAtari5200
 	PlatAdam
 	PlatColeco
+	PlatApple2
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
@@ -120,7 +130,7 @@ const (
 //	11-12 aim x at rest, quarter pixels
 //	13-14 the aim mark's range: lowest x, quarter pixels  15-16 highest
 //
-// FamFree and FamCell: rows of runs. FamLine: a band table, then rows of
+// FamFree, FamCell and FamPal: rows of runs. FamLine: a band table, then rows of
 // runs of slot numbers. FamCard: patterns, then the cells.
 //
 // Rows of runs: each byte is ink<<4 | n for a run of n pixels (1-15); n 0

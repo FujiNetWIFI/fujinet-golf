@@ -90,6 +90,8 @@ func Fit(pic *Picture, cp Caps) *Fitted {
 		f.fitCells(cp.CellW(), cp.CellH(), 0, 0)
 	case proto.FamCard:
 		f.fitCards()
+	case proto.FamPal:
+		f.fitPal()
 	}
 	return f
 }
