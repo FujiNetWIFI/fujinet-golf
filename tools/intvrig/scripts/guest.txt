@@ -1,0 +1,13 @@
+# A guest's waiting room (EXTRA: golfbot -wait 60, which is the host): the
+# seats, the settings to read, and no way to start.
+untilvar shown 1 1500
+wait 60
+snap 01-waiting-room-guest
+disc S 4
+disc S 4
+wait 10
+snap 02-guest-settings
+btn T
+wait 60
+text
+vars shown my_seat net_resyncs

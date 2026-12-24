@@ -1,0 +1,18 @@
+# A full room (DEVSET=holes=3,bots=7,clock=0): eight seats in the waiting
+# room, a hole of eight players, its scorecard.
+watch
+untilvar shown 1 1500
+wait 30
+snap 01-waiting-full
+setvar play_auto 2
+btn T
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 60
+snap 02-tee
+film 03-play 600 5
+untilvar shown 3 60000
+wait 60
+snap 04-card
+vars net_resyncs shown st_whole
+stack

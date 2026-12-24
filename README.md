@@ -11,8 +11,9 @@ rows of cards all see the same shot land in the same place.
   a published course gets a number, and any room's host can play it.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
-  the Color Computer 1, 2 and 3, and the IBM PC (CGA, the PCjr and Tandy
-  1000, VGA and MCGA). The rest are ports to come (docs/PORTING.md).
+  the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
+  VGA and MCGA) and the Intellivision. The rest are ports to come
+  (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -116,6 +117,22 @@ ENTER and ESC are as above, and ESC at the title goes back to the lobby. A
 joystick works too: its first button is FIRE, its second the map. `GOLF`
 and `GOLFVGA` play the sounds on the speaker.
 
+**On the Intellivision** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/intv/golf.rom`, your own build
+`r2r/intv/golf.rom`): the picture is twenty cards by ten, with the hole,
+its par and the wind over it and one row of words under it; the swing
+gauge is the picture's left edge. The disc aims, and its up and down pick
+the club and move down lists; a top button is FIRE; the lower left button
+is the map and the lower right one the scorecard; `4` and `6` turn the
+view; ENTER is RETURN and CLEAR is ESC; `0` turns the sound off and on. A
+name is picked from a wheel of letters: up and down turn it, FIRE takes
+the letter, CLEAR takes one back, ENTER is done. In the waiting room the
+host types a course's number on the keypad. With an ECS plugged in, its
+keyboard is the keyboard machines': the arrows, SPACE, `M`, `S`, the comma
+and the full stop for `<` and `>`, RTN and ESC, and a name is typed. A
+keypad overlay to print and cut out is in the fujinet-boxes repository
+(`intellivision/out/overlay-golf-print.pdf`).
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -176,6 +193,8 @@ every server has are in `server/courses/` (drafts made by
     make coco                    r2r/coco/golf.dsk (the CoCo 1/2's and the CoCo 3's programs and their
                                  launcher; CMOC, lwtools and toolshed's decb, on the host)
     make msdos                   r2r/msdos/golf.img (an IBM PC: three programs on one disk; Open Watcom in the defoogi container)
+    make intv                    r2r/intv/golf.rom (the FujiNet cartridge's image; IntyBASIC 1.5, built
+                                 from its source in ~/Workspace/IntyBASIC, and as1600, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -256,12 +275,31 @@ defaults to `us`.
   the link cut, the shot clock, the joystick, a guest, a late player and a
   full room. `tools/dosrig/86box.sh` times a `STATS=1` build in 86Box (a
   4.77 MHz 8088's speed: MAME's is too fast to time anything).
+- `make fixture-intv && make intv TEST=1 && tools/intvsim/refcheck.py`: the
+  Intellivision's screen (the display words of the picture's rows, GRAM's
+  cards, the eight MOBs' registers) against what the server's package says
+  it holds, word for word (0 is the gate), in jzIntv, and a drive's script
+  played to where the reference leaves the ball. `PAL=1` runs it on a PAL
+  console, `RANDRAM=1` with the cartridge's RAM as another program left it.
+- `tools/intvrig/rig.sh SCRIPT OUT`: the Intellivision live (the
+  FujiNet-patched jzIntv, a fujinet-pc on BoIP) against a private `golfd`.
+  The link goes through a tap (`server/cmd/intvtap`) that writes every
+  scene the server sends as the screen it should make, and a scenario's
+  `watch` holds the console's picture to it after every scene of a round.
+  `tools/intvrig/scripts/` has a round, a hole by hand, the menus, the
+  lists with the disc held, the link's faults (`VIA` and `EXTRA`: a proxy
+  of `tools/rigs`), the shot clock, a full room, a guest, a late player
+  and RESET. With `JZDISPLAY` the keys go through jzIntv's own window on a
+  private X display, so the ROM reads the controllers' ports and the ECS's
+  keyboard themselves and not the rigs' hook. `LOBBY=1` starts the client
+  as a player does, from the FujiNet Lobby's ROM.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
   `-as coco3 -words` (`-screen cmp`: a composite monitor) the Color
   Computer's; `-as cga`, `pcjr` and `vga` (with `-words -pose 0 -gauge 60`)
-  the PC's.
+  the PC's; `-as intv -words` the Intellivision's (`-with` says what is on
+  it: the golfer's pose, the gauge, a message).
 
 ## Layout
 
@@ -286,4 +324,6 @@ defaults to `us`.
 | `server/internal/coco` | the Color Computer's fills, palettes, letters, gauge and golfer: the clients' tables are written from it (`cmd/cocogen`) |
 | `src/msdos/` | the IBM PC: three programs from one tree (`cga`, `jr`, `vga`: each screen's runs, pixels and letters), layers kept and put back for what moves |
 | `server/internal/ibmpc` | the PC's fills, shading, golfer, gauge and screens: the clients' tables are written from it (`cmd/pcgen`) |
+| `src/intv/` | the Intellivision: the client again in IntyBASIC (there is no C for the CP1610), with the scene decoder, GRAM's loads, the link, input, sound and the words in assembler |
+| `server/internal/intv` | the Intellivision's colours, cards, MOBs, gauge, golfer and words: the client's tables are written from it (`cmd/intvgen`), and the rigs' expected screens |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

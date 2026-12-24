@@ -1,0 +1,13 @@
+# The link under a fault: a proxy of tools/rigs in front of the server
+# (rig.sh's VIA and EXTRA). Into the room, the round started and played by
+# the rigs' hook for a minute and a half; then what the link went through.
+# Every scene shown on the way is held to what the server sent.
+watch
+untilvar shown 1 2400
+setvar play_auto 2
+btn T
+untilvar shown 2 2400
+wait 5400
+text
+vars net_resyncs link joined st_whole view_whole shown
+stack

@@ -1,0 +1,37 @@
+# Every list with the disc held: how fast its cursor runs (a list that
+# cannot keep up with the repeat, fifteen steps a second, is a bug).
+# NAME= ROOM=: the name's letters first, then the waiting room's lines.
+until PRESS FIRE 900
+wait 30
+btn T
+until YOUR NAME 600
+wait 20
+vars ne_c
+set 04
+wait 120
+set 0
+wait 5
+vars ne_c
+key 1
+key E
+until ROOMS 1500
+wait 20
+set 01
+wait 60
+set 0
+wait 5
+vars rl_sel
+btn T
+untilvar shown 1 900
+wait 60
+vars wt_cur wt_top
+set 01
+trace 24 3 wt_cur wt_top
+set 0
+wait 10
+set 04
+prof pt_a pt_b 48 wt_cur
+set 0
+wait 10
+vars wt_cur wt_top
+text

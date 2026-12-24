@@ -1,0 +1,21 @@
+# Joining late (LATE=70, EXTRA: golfbot, which takes the first seat and
+# starts at once): a round is a hole or more along when we come into the
+# room. What we are shown as we come in, our seat, our shots when our turn
+# comes (the rigs' hook plays them), the scorecards, and the waiting room
+# when the round is over.
+watch
+untilvar shown 2 3000
+untilvar view_whole 1 1500
+wait 60
+snap 01-came-in
+vars my_seat net_resyncs
+setvar play_auto 2
+film 02-play 300 3
+untilvar shown 3 20000
+wait 60
+snap 03-card
+untilvar shown 1 60000
+wait 90
+snap 04-waiting-after
+vars my_seat net_resyncs shown
+stack

@@ -1,0 +1,77 @@
+# The hand controller as a player holds it: no ECS, jzIntv's own window on
+# a private X display (JZDISPLAY=:N NAME= ROOM=), the host's keys sent to
+# it (xkey: jzIntv's map 1), so the ROM reads the controllers' own ports
+# and not the rigs' hook: the title passed with a top button, a name
+# picked with the disc and ENTER, a room, the waiting room's lines, the
+# round started; on the hole the lower buttons (the map, the scorecard),
+# the keypad's 6 and 4 (the view turned), the disc (the aim, the club) and
+# a swing of three presses.
+watch
+until PRESS FIRE 900
+wait 30
+vars kb_on
+xkey Shift_R
+until YOUR NAME 600
+wait 10
+xkey Up
+xkey Up
+xkey Shift_R
+xkey Down
+xkey Shift_R
+wait 10
+snap 01-name-picked
+xkey KP_Enter
+until ROOMS 1500
+wait 20
+xkey Down
+xkey Up
+wait 10
+snap 02-rooms
+xkey Shift_R
+untilvar shown 1 900
+wait 30
+xkey Down
+xkey Down
+wait 10
+snap 03-waiting
+xkey Up
+xkey Up
+xkey Shift_R
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 90
+snap 04-tee
+xkey Alt_R
+wait 120
+snap 05-map
+xkey Alt_R
+wait 120
+snap 06-view
+xkey Control_R
+wait 60
+snap 07-card
+xkey Control_R
+wait 90
+snap 08-back
+xkey KP_6
+wait 150
+snap 09-turned
+xkey KP_4
+wait 150
+xkey Right 20
+wait 20
+xkey Up
+wait 20
+snap 10-aimed
+xkey Shift_R
+wait 40
+snap 11-gauge
+xkey Shift_R
+wait 39
+xkey Shift_R
+wait 20
+snap 12-swung
+vars level sw_snap late early
+film 13-flight 60 4
+vars net_resyncs kb_on shown
+stack

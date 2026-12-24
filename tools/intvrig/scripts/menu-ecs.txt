@@ -1,0 +1,25 @@
+# No lobby keys, an ECS attached (ECS=1 NAME= ROOM=): the name typed on its
+# keyboard, a letter taken back with the left arrow, RTN; the rooms with
+# its arrows and SPACE.
+until PRESS FIRE 900
+wait 30
+kbd SPACE
+until YOUR NAME 600
+wait 10
+type FUJIX
+kbd LEFT
+type 9
+snap 01-name-typed
+kbd RTN
+until ROOMS 1500
+wait 20
+kbd DOWN
+wait 10
+snap 02-rooms
+kbd SPACE
+untilvar shown 1 900
+wait 30
+snap 03-waiting
+kbd ESC
+until ROOMS 1500
+vars net_resyncs kb_on

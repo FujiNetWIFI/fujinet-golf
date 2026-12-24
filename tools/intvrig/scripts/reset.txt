@@ -1,0 +1,25 @@
+# RESET pressed in the middle of a hole: the program starts again with the
+# FujiNet as it was (its link up, in netstream), finds its room in the
+# lobby's key, gets its seat back, and the round goes on to the scorecard.
+watch
+untilvar shown 1 1500
+setvar play_auto 2
+btn T
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 300
+snap 01-before
+vars my_seat net_resyncs
+reset
+wait 30
+untilvar shown 2 3000
+untilvar view_whole 1 900
+wait 60
+snap 02-after
+vars my_seat net_resyncs
+setvar play_auto 2
+untilvar shown 3 12000
+wait 60
+snap 03-card
+vars net_resyncs my_seat shown
+stack

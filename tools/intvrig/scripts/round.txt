@@ -1,0 +1,34 @@
+# A whole round of three holes against a bot, live: the host starts it, and
+# the rigs' hook plays our shots (play_auto 2: the caddie's club along the
+# caddie's line, and the scorecards passed). Pictures on the way; at the
+# end the link's count of resyncs and the stack's high mark. Every scene
+# shown on the way is held to what the server sent (watch).
+watch
+untilvar shown 1 900
+wait 30
+snap 01-waiting
+setvar play_auto 2
+btn T
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 20
+snap 02-tee
+film 03-hole 240 6
+untilvar shown 3 9000
+wait 30
+snap 04-card
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 60
+snap 05-hole2
+film 06-hole 300 4
+untilvar shown 3 9000
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 60
+snap 07-hole3
+untilvar shown 3 9000
+wait 60
+snap 08-final
+vars net_resyncs shown st_whole
+stack

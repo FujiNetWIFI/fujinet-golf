@@ -1,0 +1,72 @@
+# A hole by hand, then the rest by the rigs' hook: the scorecard asked for
+# mid-hole, the map, the view turned, a swing on the gauge, a putt, the
+# scorecard between holes and the final one.
+untilvar shown 1 900
+wait 30
+disc S 4
+disc S 4
+disc S 4
+disc S 4
+disc S 4
+snap 01-waiting-settings
+btn T
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 90
+snap 02-tee
+btn R
+wait 30
+snap 03-card-mid-hole
+btn R
+wait 60
+snap 04-back
+btn L
+wait 120
+snap 05-map
+btn L
+untilvar want_map 0 600
+wait 90
+snap 06-view-again
+key 6
+wait 120
+snap 07-turned-right
+key 4
+wait 120
+disc W 30
+snap 08-aimed
+btn T
+wait 40
+snap 09-gauge
+btn T
+wait 39
+btn T
+wait 20
+snap 10-swung
+vars level sw_snap late early
+film 11-flight 40 6
+setvar play_auto 1
+untilvar hud_putt 1 9000
+wait 24
+snap 12-putt
+untilvar shown 3 9000
+wait 60
+snap 13-card
+prof pt_a pt_b 120
+btn T
+wait 30
+snap 14-card-done
+setvar play_auto 2
+untilvar shown 2 1200
+wait 600
+prof pt_a pt_b 300 playing
+untilvar shown 3 9000
+untilvar shown 2 1200
+setvar play_auto 1
+untilvar shown 3 12000
+wait 90
+snap 15-final
+btn T
+wait 90
+snap 16-after-final
+vars net_resyncs
+stack

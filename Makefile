@@ -21,6 +21,11 @@
 #   make msdos TEST=1              r2r/msdos-test/golf.img: with the offline test scenes
 #                                  (tools/dossim)
 #   make fixture-msdos             src/msdos/test/fixture.h: its test scenes
+#   make intv                      r2r/intv/golf.rom (Intellivision, the FujiNet cartridge;
+#                                  src/intv/Makefile: IntyBASIC and as1600, on this machine)
+#   make intv TEST=1               r2r/intv-test/golf.rom: with the offline test scenes (tools/intvsim)
+#   make fixture-intv              src/intv/test/fixture.bas: its test scenes, and what its screen
+#                                  should hold of each
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -34,8 +39,8 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos gen gen-apple2 gen-coco gen-msdos fixture \
-	fixture-apple2 fixture-coco fixture-msdos editor-test FORCE
+.PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv gen gen-apple2 gen-coco gen-msdos fixture \
+	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -194,6 +199,17 @@ gen/tms/art.asm: tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt
 gen/tms/snd.inc: tools/tms/mksnd.py src/atari/sound.c
 	@mkdir -p gen/tms
 	$(PYTHON) tools/tms/mksnd.py src/atari/sound.c $@
+
+# The Intellivision is not the shared C: IntyBASIC and CP1610 assembly
+# (src/intv/Makefile; its tables from server/internal/intv, as the Apple
+# II's). A TEST=1 build goes beside the release, in r2r/intv-test.
+intv:
+	$(MAKE) -C src/intv $(if $(SERVER),SERVER=$(SERVER)) \
+	    $(if $(TEST),TEST=1 B=$(CURDIR)/build/intv-test GEN=$(CURDIR)/gen/intv-test R2R=$(CURDIR)/r2r/intv-test)
+
+fixture-intv:
+	@mkdir -p src/intv/test
+	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as intv -fixture ../src/intv/test/fixture.bas
 
 fixture:
 	@mkdir -p src/test

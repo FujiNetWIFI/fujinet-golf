@@ -1,0 +1,316 @@
+# title.txt -- FujiNet Golf's title tune: C major, 112 BPM, sixteen bars that
+# go round. Original. ch1: a soft kick on the beat and a hat between, the
+# bass an oom-pah of the chord's root and another of its notes (C1, D1, E1,
+# F1 and A1 only: notes every port's bass voice holds in tune). ch2: the
+# tune, in eighths: bars 1-8 climb each chord and come home, bars 9-16
+# answer from the fourth.
+
+tempo 8                 # sixteenths at 112 BPM
+
+pattern a1
+    K C1    | t E5
+    .       | .
+    H       | t G5
+    .       | .
+    E1      | t C6
+    .       | .
+    H       | t G5
+    .       | .
+    K C1    | t E5
+    .       | .
+    H       | t G5
+    .       | .
+    E1      | t A5
+    .       | .
+    H       | t G5
+    .       | .
+end
+
+pattern a2
+    K F1    | t F5
+    .       | .
+    H       | t A5
+    .       | .
+    A1      | t C6
+    .       | .
+    H       | t A5
+    .       | .
+    K F1    | t F5
+    .       | .
+    H       | .
+    .       | .
+    A1      | .
+    .       | .
+    H       | -
+    .       | .
+end
+
+pattern a3
+    K C1    | t E5
+    .       | .
+    H       | t G5
+    .       | .
+    E1      | t C6
+    .       | .
+    H       | t G5
+    .       | .
+    K C1    | t E6
+    .       | .
+    H       | t D6
+    .       | .
+    E1      | t C6
+    .       | .
+    H       | t G5
+    .       | .
+end
+
+pattern a4
+    K D1    | t G5
+    .       | .
+    H       | .
+    .       | .
+    A1      | t D5
+    .       | .
+    H       | .
+    .       | .
+    K D1    | t B4
+    .       | .
+    H       | t D5
+    .       | .
+    A1      | t G5
+    .       | .
+    H       | .
+    .       | .
+end
+
+pattern a5
+    K A1    | t A5
+    .       | .
+    H       | t C6
+    .       | .
+    E1      | t E6
+    .       | .
+    H       | t C6
+    .       | .
+    K A1    | t A5
+    .       | .
+    H       | .
+    .       | .
+    E1      | t E5
+    .       | .
+    H       | .
+    .       | .
+end
+
+pattern a6
+    K F1    | t F5
+    .       | .
+    H       | t A5
+    .       | .
+    A1      | t C6
+    .       | .
+    H       | t A5
+    .       | .
+    K F1    | t F5
+    .       | .
+    H       | .
+    .       | .
+    A1      | t A5
+    .       | .
+    H       | .
+    .       | .
+end
+
+pattern a7
+    K D1    | t D5
+    .       | .
+    H       | t F5
+    .       | .
+    A1      | t A5
+    .       | .
+    H       | t F5
+    .       | .
+    K D1    | t G5
+    .       | .
+    H       | t B5
+    .       | .
+    A1      | t D6
+    .       | .
+    H       | t B5
+    .       | .
+end
+
+pattern a8
+    K C1    | t C6
+    .       | .
+    H       | .
+    .       | .
+    E1      | .
+    .       | .
+    H       | .
+    .       | .
+    K C1    | t G5
+    .       | .
+    H       | t E5
+    .       | .
+    E1      | t C5
+    .       | .
+    H       | -
+    .       | .
+end
+
+pattern b1
+    K F1    | t A5
+    .       | .
+    H       | .
+    .       | t C6
+    A1      | t A5
+    .       | .
+    H       | t F5
+    .       | .
+    K F1    | t A5
+    .       | .
+    H       | .
+    .       | .
+    A1      | .
+    .       | .
+    H       | -
+    .       | .
+end
+
+pattern b2
+    K C1    | t G5
+    .       | .
+    H       | .
+    .       | t C6
+    E1      | t G5
+    .       | .
+    H       | t E5
+    .       | .
+    K C1    | t G5
+    .       | .
+    H       | .
+    .       | .
+    E1      | .
+    .       | .
+    H       | -
+    .       | .
+end
+
+pattern b3
+    K F1    | t A5
+    .       | .
+    H       | t C6
+    .       | .
+    A1      | t F6
+    .       | .
+    H       | t C6
+    .       | .
+    K F1    | t A5
+    .       | .
+    H       | t C6
+    .       | .
+    A1      | t A5
+    .       | .
+    H       | t F5
+    .       | .
+end
+
+pattern b4
+    K D1    | t G5
+    .       | .
+    H       | .
+    .       | .
+    A1      | .
+    .       | .
+    H       | t D5
+    .       | .
+    K D1    | t G5
+    .       | .
+    H       | t A5
+    .       | .
+    A1      | t B5
+    .       | .
+    H       | t D6
+    .       | .
+end
+
+pattern b5
+    K A1    | t C6
+    .       | .
+    H       | t B5
+    .       | .
+    E1      | t A5
+    .       | .
+    H       | .
+    .       | .
+    K A1    | t E5
+    .       | .
+    H       | t A5
+    .       | .
+    E1      | t C6
+    .       | .
+    H       | .
+    .       | .
+end
+
+pattern b6
+    K D1    | t D6
+    .       | .
+    H       | t C6
+    .       | .
+    A1      | t A5
+    .       | .
+    H       | .
+    .       | .
+    K D1    | t F5
+    .       | .
+    H       | t A5
+    .       | .
+    A1      | t D6
+    .       | .
+    H       | .
+    .       | .
+end
+
+pattern b7
+    K D1    | t B5
+    .       | .
+    H       | t D6
+    .       | .
+    A1      | t B5
+    .       | .
+    H       | t G5
+    .       | .
+    K D1    | t A5
+    .       | .
+    H       | t B5
+    .       | .
+    A1      | t D6
+    .       | .
+    H       | t B5
+    .       | .
+end
+
+pattern b8
+    K C1    | t C6
+    .       | .
+    H       | .
+    .       | .
+    E1      | .
+    .       | .
+    H       | .
+    .       | .
+    K C1    | .
+    .       | .
+    H       | .
+    .       | .
+    E1      | -
+    .       | .
+    H       | .
+    .       | .
+end
+
+song a1 a2 a3 a4 a5 a6 a7 a8
+song b1 b2 b3 b4 b5 b6 b7 b8
+loop 0

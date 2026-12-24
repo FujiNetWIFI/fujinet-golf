@@ -1,0 +1,43 @@
+# No lobby keys (NAME= ROOM=): the title, a name picked with the disc, the
+# list of rooms, a room entered, left again with CLEAR.
+until PRESS FIRE 900
+wait 100
+snap 01-title
+wait 70
+snap 02-title-swing
+btn T
+until YOUR NAME 600
+wait 10
+snap 03-name
+disc N
+disc N
+disc N
+disc N
+disc N
+disc N
+btn T
+disc S
+disc S
+disc S
+disc S
+btn T
+key 7
+snap 04-name-picked
+key E
+until ROOMS 1500
+wait 20
+snap 05-rooms
+disc S
+disc S
+wait 10
+snap 06-rooms-third
+btn T
+untilvar shown 1 900
+wait 30
+snap 07-waiting
+key C
+until ROOMS 1500
+wait 20
+snap 08-rooms-again
+vars net_resyncs
+stack

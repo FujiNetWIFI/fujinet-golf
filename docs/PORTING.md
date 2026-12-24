@@ -84,7 +84,7 @@ These are starting points, not promises: each port begins with step 1.
 | ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
 | MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
 | ZX Spectrum | cell 8x8 | (or 8x2 with a multicolour engine) |
-| Intellivision | card 8x8 | 20x12 cards, 64 definable shared with sprites |
+| Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
 | Astrocade | free | 160 wide; 4K of RAM holds a short picture |
 | Channel F | free | 102x58, a palette a row |
@@ -458,3 +458,96 @@ once for a room of them.
   MAME's 8088 runs two to three times too fast: speed is measured in 86Box
   (`tools/dosrig/86box.sh` with a `STATS=1` build, `src/msdos/stats.c`:
   what each step costs by the PIT's own count, and a profile).
+
+## The Intellivision: forty cards, eight things that move, no C
+
+`src/intv` is the client written again: there is no C compiler for the
+CP1610, so the screens and the game's flow are IntyBASIC 1.5 and everything
+done every frame or every byte is assembler (the scene's decoder, GRAM's
+loads, the link, input, sound, the words). It began as FujiBarrage's
+Intellivision client. It runs from the FujiNet cartridge, whose RAM
+(`$8000`, asked for sixteen bits wide) holds the state, a byte a word, and
+everything else that is big.
+
+- **Foreground/background mode on every screen.** A card is two colours: a
+  primary in front, any of the sixteen behind. The sky, the rough and the
+  greens are pastels, so they can only be behind; HELLO's foreground mask
+  tells the server which classes may be in front, and its fitter gives a
+  card where two pastels meet to one of them. Those edges (the green
+  against the rough, the horizon) move a card at a time; every other edge
+  is drawn to the pixel. In this mode the GROM has its first 64 cards only:
+  capitals, digits and punctuation.
+- **The picture is twenty cards by ten** (160 by 80 pixels, a pixel a little taller
+  than it is wide: the preset says 54 to 64), under a row for the hole and
+  over one row of words. A scene is at most forty patterns and the cells in
+  runs: over the 189 views the two courses have, forty cards change three
+  pixels in a thousand from the picture with no limit (the worst view,
+  fifteen), and a scene is some 550 bytes.
+- **GRAM can be written only in the frame's blank**, some twenty cards of
+  it. Loads wait in a queue and the frame handler hands the next one or two
+  to IntyBASIC's own loader, twenty cards a frame at most. A new scene's
+  patterns go where the old one's are, so the picture cannot stay while
+  they load: it goes flat, every card its own class's colour, for the
+  second the scene takes to come, and is shown when its cards are in. The
+  display words are kept in the cartridge's RAM: that copy shows the
+  picture, and puts it back after a screen of words.
+- **What moves is the eight MOBs**: the ball and its shadow, the aim mark,
+  the flag and its pole, the golfer (two side by side, sixteen pixels
+  square, in the colour of the seat whose shot it is) and the gauge's
+  falling mark. The gauge is the picture's left column of cards, ten of
+  GRAM's kept for it: its fill is drawn into them a row at a time, and the
+  column's own cards come back from the copy. The cards that never change
+  and the pool are 24 and 40 of the 64. Each card's bits, each thing's
+  place and every colour come from `server/internal/intv` (`cmd/intvgen`
+  writes the client's tables), the package refview's screens and the rigs'
+  expected ones are made with.
+- **A row of words is made in a buffer and copied to the screen whole.**
+  Cleared and printed where it shows, the header was caught half made, once
+  a second while a shot clock runs: the STIC reads a row of cards as it
+  draws it, and the program's pass begins as the picture's top does. A
+  list's cursor is two rows given another background; a list that moves
+  copies its rows and prints the new line a pass later, so a pass is never
+  longer than a frame and a held disc runs at its fifteen lines a second.
+- **A controller is one byte** for its disc, its keypad and its buttons,
+  and they overlap: a table says which it was, after the byte has been the
+  same for two frames. A push of the disc is latched by the frame handler,
+  so a pass that took too long does not lose it.
+- **The ECS's keyboard is scanned here** (`KB_SCAN`): with the ECS's sound
+  chip's register 8 at `$78`, one of six lines is pulled low on `$FE` and
+  `$FF` reads its eight keys. The table that has gone round since the 1990s
+  (jzIntv's `doc/tech/ecs.html`) has this matrix on its side; jzIntv's own
+  `src/cfg/mapping.c` is the one the ECS's BASIC agrees with. The rigs'
+  test hook handed the scanner its lines and the controller its byte, and
+  so hid it, and would have hidden a mistake in reading the controllers
+  too: `JZDISPLAY` sends real keys through jzIntv's window to the ports
+  themselves, and both were played that way.
+- **IntyBASIC's limits are the machine's.** The console has 112 words of
+  16-bit RAM: IntyBASIC keeps 37, the stack is cut to 40 (its high mark
+  over every run is 26) and the program's 16-bit variables are the 35 left,
+  all used; anything else of 16 bits is in the cartridge's RAM. An `AND` is
+  of bits (`IF a AND b` with two counts is false when no bit is shared); a
+  `FOR` over an 8-bit variable cannot pass 255; `mode` and other words are
+  IntyBASIC's own. In the assembler only R0 to R3 shift, there is no OR,
+  and a `CALL` uses R5.
+- **The ROM** is MAP 2's windows, cut to what a console can map: nothing at
+  `$7000` (the EXEC runs what it finds there), nothing over the ECS's ROM
+  or GRAM's mirrors, and the hook at `$4800` that switches the ECS's ROMs
+  off. `tools/intv/checkcfg.py` fails a build that lands elsewhere. 21.5K
+  words of 26.5K are used. A TEST build puts its scenes where the ECS's ROM
+  would be, and is only ever run in jzIntv.
+- **Sound** is the console's own PSG: the cues on voice B, the title's tune
+  (`music/title.txt`, ours) on A and C, and none of it on the ECS's chip.
+  The clock is the frame handler's count; on a PAL console every fifth
+  frame counts twice, for the game's sixtieths, and the scripts run by
+  frames.
+- **The rigs**: `tools/intvsim/intvsim.py` drives jzIntv's debugger from a
+  scenario (a breakpoint on the frame handler is a frame; presses through
+  the test hook or the window; the screen as text and as a picture; the
+  stack's high mark; each pass timed). `refcheck.py` holds the STIC's
+  memory to the server's. `tools/intvrig/rig.sh` is the live one, and puts
+  a tap between the FujiNet and `golfd` (`server/cmd/intvtap`): every scene
+  sent is written as the screen it should make, and the scenario's `watch`
+  compares the console's with it once the scene is shown, through whole
+  rounds, on PAL, under the link's faults, in a full room and after RESET.
+  `LOBBY=1` boots the FujiNet Lobby's own ROM against a private lobby and
+  lets it start ours: the machine as another cartridge left it.

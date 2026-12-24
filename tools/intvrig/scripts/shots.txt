@@ -1,0 +1,89 @@
+# The screens of a round, for docs/shots/intv: a hole by hand (the map, the
+# scorecard asked for, the view turned, the gauge rising and its mark
+# falling, the flight, another player's turn, the green and a putt on the
+# gauge), then the rigs' hook plays on to the scorecard, the next hole and
+# the final card. Every scene is held to the server's on the way.
+watch
+untilvar shown 1 900
+wait 30
+snap 01-waiting-room
+disc S 4
+disc S 4
+disc S 4
+disc S 4
+disc S 4
+disc S 4
+wait 10
+snap 01-waiting-room-settings
+disc N 4
+disc N 4
+disc N 4
+disc N 4
+disc N 4
+disc N 4
+btn T
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 90
+snap 02-tee
+btn L
+wait 120
+snap 03-map
+btn L
+untilvar want_map 0 600
+wait 90
+btn R
+wait 30
+snap 04-scorecard-during-play
+btn R
+wait 60
+key 6
+wait 120
+snap 05-view-turned
+key 4
+wait 120
+disc W 30
+btn T
+wait 40
+snap 06-gauge-rising
+btn T
+wait 20
+snap 07-gauge-mark-falling
+wait 19
+btn T
+wait 20
+vars level sw_snap late early
+film 08-flight 30 6
+untilvar mine 0 1500
+untilvar view_whole 1 900
+wait 40
+snap 09-their-turn
+setvar play_auto 3
+untilvar hud_putt 1 12000
+wait 60
+snap 10-green
+btn T
+wait 22
+snap 11-green-gauge
+btn T
+wait 30
+btn T
+wait 30
+setvar play_auto 1
+untilvar shown 3 9000
+wait 60
+snap 12-scorecard
+btn T
+setvar play_auto 2
+untilvar shown 2 1200
+untilvar view_whole 1 600
+wait 60
+snap 13-hole2
+untilvar shown 3 9000
+untilvar shown 2 1200
+setvar play_auto 1
+untilvar shown 3 12000
+wait 90
+snap 14-final
+vars net_resyncs
+stack

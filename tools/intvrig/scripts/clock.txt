@@ -1,0 +1,17 @@
+# The shot clock (DEVSET=holes=3,bots=1,clock=1: thirty seconds): our turn
+# left alone while it counts (the header and the words looked at every
+# frame: neither is ever seen half made), until it runs out, and what the
+# round does then.
+watch
+untilvar shown 1 1500
+btn T
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 120
+snap 01-our-turn
+seen 0 600
+seen 11 300
+film 02-clock 300 6
+text
+vars net_resyncs shown st_whole view_whole
+stack

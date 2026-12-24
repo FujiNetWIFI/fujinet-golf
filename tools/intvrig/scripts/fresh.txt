@@ -1,0 +1,32 @@
+# The ROM that ships, with no lobby keys (ROM=r2r/intv/golf.rom
+# ALIAS=fujinet.online NAME= ROOM=): it asks its own default server for
+# the rooms, a name is picked, the first room joined, the round started
+# and a hole played by the rigs' hook.
+until PRESS FIRE 900
+wait 60
+btn T
+until YOUR NAME 600
+wait 10
+disc N
+btn T
+disc N
+btn T
+key E
+until ROOMS 1500
+wait 20
+snap 01-rooms-from-the-default-server
+btn T
+untilvar shown 1 900
+wait 30
+snap 02-waiting
+setvar play_auto 2
+btn T
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 60
+snap 03-tee
+untilvar shown 3 20000
+wait 60
+snap 04-card
+vars net_resyncs shown
+stack

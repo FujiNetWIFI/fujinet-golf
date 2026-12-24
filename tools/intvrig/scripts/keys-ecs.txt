@@ -1,0 +1,74 @@
+# The ECS's keyboard as a player types on it: an ECS attached and jzIntv's
+# own window on a private X display (ECS=1 JZDISPLAY=:N NAME= ROOM=), the
+# host's keys sent to it (xtype, xkey), so the ROM's scan of the ECS's
+# ports reads them: the title passed with SPACE, the name typed and a
+# letter taken back, the rooms with the arrows, the waiting room's lines,
+# the round started, and on the hole the arrows, M, S, the view turned
+# with , and . and a swing with SPACE held.
+watch
+until PRESS FIRE 900
+wait 30
+vars kb_on
+xkey space
+until YOUR NAME 600
+wait 10
+xtype GOLFX
+xkey Left
+xtype 7
+wait 10
+snap 01-name-typed
+xkey Return
+until ROOMS 1500
+wait 20
+xkey Down
+xkey Up
+wait 10
+snap 02-rooms
+xkey space
+untilvar shown 1 900
+wait 30
+xkey Down
+xkey Down
+wait 10
+snap 03-waiting
+xkey Up
+xkey Up
+xkey Return
+untilvar shown 2 1500
+untilvar view_whole 1 900
+wait 90
+snap 04-tee
+xkey m
+wait 120
+snap 05-map
+xkey m
+wait 120
+snap 06-view
+xkey s
+wait 60
+snap 07-card
+xkey Escape
+wait 90
+snap 08-back
+xkey period
+wait 150
+snap 09-turned
+xkey comma
+wait 150
+xkey Right 20
+wait 20
+xkey Up
+wait 20
+snap 10-aimed
+xkey space
+wait 40
+snap 11-gauge
+xkey space
+wait 39
+xkey space
+wait 20
+snap 12-swung
+vars level sw_snap late early
+film 13-flight 60 4
+vars net_resyncs kb_on shown
+stack
