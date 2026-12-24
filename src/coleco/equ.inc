@@ -51,7 +51,7 @@
 
 ; ---- the VRAM we keep things in (tms.inc: VR_FREE1 1B80h-1FFFh, VR_FREE2 3A80h-3FFFh)
         defc    ST_V = VR_FREE1         ; the STATE, STATE_LEN (363) bytes: to 1CEAh
-        defc    ROOMS_V = $1D00         ; the rooms' ids, 8 of ROOM_LEN (64)
+                                        ; (before a room is joined, the list of rooms lies there)
         defc    SCRIPT_V = $3C00        ; a script segment, SCRIPT_BUF bytes: to 3DFFh
                                         ; (3A80h-3B8Fh is the gauge's: src/tms9918/tbar.asm)
 

@@ -35,7 +35,10 @@ def main():
         m = re.match(r"(\S+)\s+=\s+\$([0-9A-Fa-f]+)", line)
         if m:
             sym[m.group(1)] = int(m.group(2), 16)
-    ram, low = sym["ramend"], sym["STKLOW"]
+    ram = sym["ramend"]
+    here = os.path.dirname(os.path.abspath(__file__))
+    equ = open(os.path.join(here, "../../src/coleco/equ.inc")).read()
+    low = int(re.search(r"defc\s+STKLOW\s*=\s*\$([0-9A-Fa-f]+)", equ).group(1), 16)
     if ram > low:
         sys.exit("mkimage: the variables end at %04Xh, over the stack's floor (%04Xh) by %d" % (ram, low, ram - low))
     window[CLAIM_OFF:CLAIM_OFF + 4] = CLAIM

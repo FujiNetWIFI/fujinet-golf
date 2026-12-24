@@ -1,0 +1,75 @@
+# a whole three-hole round on the ColecoVision, live, its shots played by
+# the rig hook: every screen on the way. The scorecard asked for in the
+# middle of a hole draws over the picture, which is then asked for again:
+# pre.bin and post.bin are the VRAM before and after it
+# (tools/tmssim/vramsame.py: the same).
+# (joy HI LO: HI the stick and the left button, 0x3F FIRE; LO the right
+# button, 0x3F, and the keypad: 0x70 + the key, 10 '*', 11 '#': 0x7B '#')
+until nlink 7 3000
+wav round.wav
+wait 200
+shot 01-wait.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+shot 02-tee.ppm
+joy 0x7F 0x3F
+wait 8
+joy 0x7F 0x7F
+wait 500
+shot 03-map.ppm
+joy 0x7F 0x3F
+wait 8
+joy 0x7F 0x7F
+wait 500
+shot 04-view.ppm
+vram pre.bin
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 90
+shot 05-card.ppm
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 400
+shot 06-back.ppm
+vram post.bin
+peek net_resyncs 1
+poke play_auto 1
+wait 500
+shot 07-flight.ppm
+until st 2 6000
+wait 60
+shot 08-card.ppm
+peek net_resyncs 1
+peek net_why 4
+wait 120
+poke play_auto 2
+untilne st 2 2000
+wait 600
+shot 09-hole2.ppm
+until st+14 4 3000
+wait 240
+shot 10-green.ppm
+poke play_auto 1
+until st 2 9000
+wait 90
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until st 3 12000
+wait 120
+shot 11-final.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until st 0 4000
+wait 120
+shot 12-wait-again.ppm
+peek st 16
+peek net_resyncs 1
+peek net_why 4
+guard
+dump ram.bin 0x7000 0x400

@@ -8,6 +8,7 @@
  *   tmsrun adam    DDP MAP SCENARIO [OUTDIR]
  *   tmsrun cv      ROM MAP SCENARIO [OUTDIR]
  *   tmsrun adamnet -   MAP SCENARIO [OUTDIR]     the Adam live (tools/adamrig)
+ *   tmsrun cvnet   ROM MAP SCENARIO [OUTDIR]     the ColecoVision live (tools/cvrig)
  *
  * adam: DDP is z88dk's image (its bootstrap in block 0, the program after
  * it): the machine is run into SmartWriter, its lower 32K switched to RAM,
@@ -18,7 +19,9 @@
  * build) dials our AdamNet-over-IP listener ($TMSRUN_BOIP, default 9990),
  * waited for before the machine is run; EOS then boots whatever FujiNet-PC
  * has mounted, and the frames keep wall time, as the FujiNet and the server
- * do. A symbol is a name from MAP (z88dk's), with +n or a hex address
+ * do. cvnet: the stock ColecoVision with the FujiNet cartridge (cvcart.c:
+ * the firmware's own mailbox code, its frames to a fujinet-pc at
+ * $FUJINET_TCP), ROM the image it serves, the frames at wall time. A symbol is a name from MAP (z88dk's), with +n or a hex address
  * (0x...). The scenario's lines:
  *
  *   wait N                    N frames
@@ -236,6 +239,9 @@ static void guard_report(void)
 }
 
 /* ---- running ---- */
+void cvcart_install(adamcore *c, const uint8_t *rom, size_t n);
+void cvcart_frame(void);
+static int cart;                /* cvnet: the FujiNet cartridge is in */
 static char serve_dir[512];
 static uint16_t serve_at, serve_script, serve_len;
 
@@ -261,6 +267,8 @@ static void after(void)
             adamcore_poke(mc, serve_at, 0);
         }
     }
+    if (cart)
+        cvcart_frame();
     if (wavf) {
         int16_t buf[736];
         adamcore_render_audio(mc, buf, 736);
@@ -392,12 +400,14 @@ int main(int argc, char **argv)
     const char *roms = getenv("ROMS");
     FILE *sc;
     int rc = 0, i, adam;
-    if (argc < 5 || (strcmp(argv[1], "adam") && strcmp(argv[1], "cv") && strcmp(argv[1], "adamnet"))) {
-        fprintf(stderr, "usage: tmsrun adam|cv|adamnet IMAGE MAP SCENARIO [OUTDIR]\n");
+    if (argc < 5 || (strcmp(argv[1], "adam") && strcmp(argv[1], "cv") && strcmp(argv[1], "adamnet") &&
+                     strcmp(argv[1], "cvnet"))) {
+        fprintf(stderr, "usage: tmsrun adam|cv|adamnet|cvnet IMAGE MAP SCENARIO [OUTDIR]\n");
         return 1;
     }
     adam = argv[1][0] == 'a';
-    live = !strcmp(argv[1], "adamnet");
+    cart = !strcmp(argv[1], "cvnet");
+    live = !strcmp(argv[1], "adamnet") || cart;
     ++argv;
     --argc;
     if (argc > 4)
@@ -424,14 +434,20 @@ int main(int argc, char **argv)
         if (live)
             cfg.boip_listen_port = getenv("TMSRUN_BOIP") ? atoi(getenv("TMSRUN_BOIP")) : 9990;
     } else {
-        cfg.cart_path = argv[1];
+        if (!cart)
+            cfg.cart_path = argv[1];
         cfg.start_machine = ADAMCORE_MACHINE_CV;        /* the stock console: no SGM */
     }
     cfg.joystick_mode = 1;
     cfg.audio_rate = 44100;
     mc = adamcore_create(&cfg);
     if (!mc) { fprintf(stderr, "tmsrun: adamcore_create failed (the ROMs?)\n"); return 1; }
-    if (live) {                 /* the FujiNet first (the core takes its call while it runs, and
+    if (cart) {
+        size_t n;
+        uint8_t *rom = slurp(argv[1], 4 * 1024 * 1024, &n);
+        cvcart_install(mc, rom, n);
+        adamcore_request_reset(mc, 1);  /* (power on again, with the cartridge in) */
+    } else if (live) {          /* the FujiNet first (the core takes its call while it runs, and
                                  * starts the machine again then: EOS looks for its devices at power on) */
         int tries = 0;
         while (!adamcore_boip_connected(mc) && ++tries < 1200)

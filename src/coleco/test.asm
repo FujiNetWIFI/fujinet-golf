@@ -2,7 +2,8 @@
 ; refcheck.sh, as src/test.c for the clients in C): the rig pokes
 ; _test_scene (1-4) and the fixture's scene is fed to the picture's decoder
 ; a frame's worth at a time, as the link would feed it; _test_done says it
-; is whole. Then _test_bar and _test_cur show the swing gauge.
+; is whole; +16: then the fixture's drive is played over it (play.asm's
+; script player). Then _test_bar and _test_cur show the swing gauge.
 
 test:   call    scr_view
         ld      hl,ts_name
@@ -67,11 +68,32 @@ ts_2:   ld      (tst_n),hl
         call    wait1
         jr      ts_feed
 ts_whole:
-        call    place                   ; the pin, the ball, the golfer
+        ld      a,PH_PLAY               ; a STATE for play.asm: this scene, nobody's shot
+        ld      (st+O_PHASE),a
+        ld      a,(_view_sv)
+        ld      (st+O_SV),a
+        ld      a,NONE
+        ld      (st+O_SUBJECT),a
+        ld      (st+O_SEAT),a
+        ld      (myseat),a
+        ld      (shot_key),a
+        ld      (evkey),a
+        ld      a,(_test_scene)         ; +16: the fixture's drive is played over it
+        and     16
+        jr      z,ts_3
+        ld      hl,SCRIPT_V
+        ld      de,fx_script
+        ld      bc,FX_SCRIPT_LEN
+        call    vcopy_in
+        ld      hl,FX_SCRIPT_LEN
+        ld      (seglen),hl
         ld      a,1
+        ld      (segrdy),a
+ts_3:   ld      a,1
         ld      (_test_done),a
 ts_loop:
         call    wait1
+        call    play_frame              ; (the pin, the ball and the golfer; the script)
         ld      a,(_test_bar)
         or      a
         jr      z,ts_off
@@ -81,44 +103,16 @@ ts_loop:
         ld      c,a
         ld      a,b
         call    bar_set
-        jr      ts_loop
+        jr      ts_4
 ts_off: call    bar_off
+ts_4:   ld      a,(_test_scene)
+        and     16
+        jr      z,ts_loop
+        ld      a,(segrdy)
+        or      a
+        jr      nz,ts_loop
+        ld      a,2                     ; the script has ended
+        ld      (_test_done),a
         jr      ts_loop
 
 ts_name: defb   "TEST SCENE", 0
-
-; place: what stands on a scene that is whole (src/play.c place()): the pin,
-; the ball at rest and the golfer by it. (Here until play.asm has it.)
-place:  ld      hl,(_view_hdr+SN_PINX)
-        ld      a,(_view_hdr+SN_PINY)
-        ld      d,a
-        ld      a,(_view_hdr+SN_PINH)
-        ld      e,a
-        ld      a,(_view_hdr+SN_KIND)
-        cp      SK_MAP
-        jr      nz,pl_1
-        ld      e,5
-pl_1:   call    sp_pin
-        ld      a,(_view_hdr+SN_KIND)
-        cp      SK_MAP
-        ret     z
-        ld      hl,(_view_hdr+SN_BALLX)
-        ld      a,h
-        and     l
-        inc     a
-        ret     z                       ; (no ball in sight)
-        ld      a,(_view_hdr+SN_BALLY)
-        ld      d,a
-        ld      e,2
-        ld      b,$FF
-        push    hl
-        push    de
-        call    sp_ball
-        pop     de
-        pop     hl
-        ld      a,(_view_hdr+SN_KIND)
-        or      a                       ; SK_VIEW: the golfer too
-        ret     nz
-        xor     a
-        ld      e,C_WHITE
-        jp      sp_golfer

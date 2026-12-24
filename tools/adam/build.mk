@@ -45,7 +45,7 @@ SRC := src/main.c src/menus.c src/appkey.c src/net.c src/cat.c src/play.c src/ro
 	src/adam/plat.c src/adam/input.c src/adam/nstrans.c src/adam/eoscall.asm \
 	src/tms9918/tmsc.c src/tms9918/cglue.asm src/tms9918/tms.asm src/tms9918/ttext.asm \
 	src/tms9918/tview.asm src/tms9918/tspr.asm src/tms9918/tbar.asm gen/tms/art.asm \
-	src/sn76489/snd.asm
+	src/sn76489/snd.asm src/sn76489/sndc.c
 OBJ := $(patsubst %,$(B)/%.o,$(basename $(SRC)))
 
 # the flags, kept: when they change (XFLAGS), everything builds again
@@ -58,7 +58,7 @@ $(B)/%.o: %.c $(HDRS) $(B)/flags
 	$(ZCC) $(CFLAGS) -c -o $@ $<
 $(B)/%.o: %.asm $(INCS) $(B)/flags
 	@mkdir -p $(dir $@)
-	$(ZCC) $(CFLAGS) -Ca-Isrc/tms9918 -c -o $@ $<
+	$(ZCC) $(CFLAGS) -Ca-Isrc/tms9918 -Ca-Igen/tms -c -o $@ $<
 
 $(B)/golf.ddp: $(OBJ) $(FNLIB)/fujinet-adam.lib
 	$(ZCC) $(LDFLAGS) -o $(B)/golf.bin $(OBJ) -L$(FNLIB) -lfujinet-adam

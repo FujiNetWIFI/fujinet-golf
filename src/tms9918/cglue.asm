@@ -10,12 +10,14 @@
         PUBLIC  _tg_tv_begin, _tg_tv_feed, _tg_tv_blank, _tg_border
         PUBLIC  _tg_sp_wipe, _tg_sp_ball, _tg_sp_aim, _tg_sp_pin, _tg_sp_golfer, _tg_sp_flush
         PUBLIC  _tg_bar_set, _tg_bar_off
+        PUBLIC  _tg_snd_init, _tg_snd_cue, _tg_snd_stop
         PUBLIC  _tv_dry, _sp_hidden, _sp_dirty, _tx_rows
         EXTERN  tx_put, tx_colour, tx_clear, tx_tint, tx_wipe, tx_rows
         EXTERN  tv_begin, tv_feed, tv_blank, tv_dry
         EXTERN  sp_wipe, sp_ball, sp_aim, sp_pin, sp_golfer, sp_flush, sp_hidden, sp_dirty
         EXTERN  bar_set, bar_off
         EXTERN  vlock, vfree, tms_reg
+        EXTERN  snd_init, snd_cue, snd_stop
 
         defc    _tv_dry = tv_dry
         defc    _sp_hidden = sp_hidden
@@ -56,6 +58,15 @@ _tg_bar_set:
         jp      bar_set
 _tg_bar_off:
         jp      bar_off
+
+; the sound (src/sn76489/snd.asm)
+_tg_snd_init:
+        jp      snd_init
+_tg_snd_cue:
+        ld      a,(_tg_a)
+        jp      snd_cue
+_tg_snd_stop:
+        jp      snd_stop
 
 ; the border: colour A
 _tg_border:

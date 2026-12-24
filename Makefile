@@ -77,7 +77,7 @@ atari5200: gen _cache/fnlib-a52/fujinet-a52.lib
 # zsdcc, on the host (tools/z80/fnlib_adam.sh: it exports a commit with git).
 FNLIB_EXP ?= $(HOME)/Workspace/fujinet-lib-experimental
 FNLIB_COMMIT ?= a29e57f
-adam: gen/config.h gen/tms/art.asm build/fnlib-adam/fujinet-adam.lib
+adam: gen/config.h gen/tms/art.asm gen/tms/snd.inc build/fnlib-adam/fujinet-adam.lib
 	tools/z80/z88dk $(MAKE) -f tools/adam/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
 
 build/fnlib-adam/fujinet-adam.lib:
@@ -92,6 +92,11 @@ coleco:
 gen/tms/art.asm: tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt
 	@mkdir -p gen/tms
 	$(PYTHON) tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt $@
+
+# ...and their sounds: the Atari's cues, for the SN76489A
+gen/tms/snd.inc: tools/tms/mksnd.py src/atari/sound.c
+	@mkdir -p gen/tms
+	$(PYTHON) tools/tms/mksnd.py src/atari/sound.c $@
 
 fixture:
 	@mkdir -p src/test

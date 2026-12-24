@@ -271,6 +271,9 @@ static void show_aim(void)
 }
 
 static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
+#ifdef TMS9918
+static uint8_t posed_s;                 /* ...and for whom: he wears his seat's colour */
+#endif
 static void pose(uint8_t n);
 
 /* the scene is whole: the pin, the ball and the golfer go on it */
@@ -304,6 +307,9 @@ static void pose(uint8_t n)
     if (n == posed)
         return;
     posed = n;
+#ifdef TMS9918
+    posed_s = st[O_SUBJECT];
+#endif
     if (view_hdr[SN_KIND] == SK_VIEW && hdr16(SN_BALLX) != 0xFFFFu)
         pm_golfer(n, hdr16(SN_BALLX), view_hdr[SN_BALLY]);
 }
@@ -369,8 +375,17 @@ void play_state(void)
     if (hud_n != st[O_MSG_N] || mode == P_IDLE)
         message_row();
     hud_n = st[O_MSG_N];
-    if (ready() && placed == view_sv && !playing)
+    if (ready() && placed == view_sv && !playing) {
+#ifdef TMS9918
+        /* the next player from the same spot: the picture is the same one,
+         * the golfer is not (his colour; at address) */
+        if (st[O_SUBJECT] != NONE && st[O_SUBJECT] != posed_s && mode < P_UP) {
+            posed = 0xFF;
+            pose(0);
+        }
+#endif
         show_aim();
+    }
 }
 
 uint8_t play_esc(void)
