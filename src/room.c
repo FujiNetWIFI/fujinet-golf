@@ -109,7 +109,7 @@ static void wait_draw(void)
     if (my_seat == NONE)
         row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
     else
-        row(ROW_HELP, PAL_HEAD, " WAIT FOR THE HOST.  " TXT_ESC ": LEAVE");
+        row(ROW_HELP, PAL_HEAD, TXT_WAIT_HOST);
 #else
     if (host())
         row(ROW_HELP, PAL_HEAD, " FIRE: PLAY  STICK: CHANGE  0-9: COURSE");

@@ -12,8 +12,9 @@ the scenario, one command a line; times are in jiffies of the game's clock
                             game's own clock, which runs once it is loaded
     scene N                 a TEST build's scene (src/test.c: 1-4 the fixture's;
                             +16 the drive's script over it; +32 our shot; 64 the sounds)
-    until SYMBOL V [N]      wait till the byte at SYMBOL is V (N jiffies at most:
-                            then it prints UNTIL timed out and goes on)
+    until SYMBOL V [N]      wait till the byte at SYMBOL is V (N jiffies at most,
+                            and no more than 32767: then it prints UNTIL timed
+                            out and goes on)
     wait N                  let N jiffies pass
     snap NAME               save OUTDIR/NAME.png (MAME's own picture)
     hold DIRS               hold directions: any of u d l r, or none

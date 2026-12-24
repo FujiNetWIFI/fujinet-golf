@@ -1,0 +1,21 @@
+# A CoCo 3's monitor: asked once a power-on (C: composite; run it with
+# COCO_MONITOR=0 to see that palette on that monitor), CLEAR switches it
+# on any screen.
+boot
+wait 300
+snap q1-question
+key C
+until cat_ok 1 3000
+wait 120
+snap q2-composite
+key 12
+wait 30
+snap q3-rgb
+key 12
+wait 30
+press
+until st 1 3000
+until view_whole 1 3000
+wait 90
+snap q4-hole-composite
+peek coco_swap

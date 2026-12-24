@@ -1,0 +1,44 @@
+# Started by itself (no lobby keys: NAME= ROOM= for rig.sh): the title, the
+# name, the room list, the host's waiting room, a setting, BREAK back to
+# the rooms.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 700
+snap m1-title
+press
+wait 120
+snap m2-name
+key A
+wait 10
+key N
+wait 10
+key N
+wait 10
+snap m3-typed
+key 13
+wait 500
+snap m4-rooms
+hold d
+wait 6
+hold none
+wait 30
+snap m5-room2
+press
+wait 500
+snap m6-wait
+hold d
+wait 6
+hold none
+wait 20
+hold r
+wait 6
+hold none
+wait 90
+snap m7-setting
+key 27
+wait 400
+snap m8-rooms-again
+peek net_resyncs

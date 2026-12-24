@@ -40,12 +40,17 @@
 #define TXT_AIM    " ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
 #else                           /* (32 columns) */
 #define TXT_AIM    " ARROWS:AIM/CLUB SPACE:HIT M:MAP"
+#define TXT_WAIT_HOST " WAIT FOR THE HOST. BREAK: LEAVE"    /* (BREAK is two letters more than ESC) */
 #endif
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"
 #define TXT_RETURN "RETURN"
 #define TXT_AIM    " STICK: AIM, CLUB   FIRE: SWING   M: MAP"
+#endif
+
+#ifndef TXT_WAIT_HOST           /* a guest's waiting room, in 32 columns */
+#define TXT_WAIT_HOST " WAIT FOR THE HOST.  " TXT_ESC ": LEAVE"
 #endif
 
 extern uint8_t inp_dir;     /* held */

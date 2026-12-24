@@ -45,11 +45,12 @@ static const cell_t mask[16] = {
 };
 #define ALL(c) ((cell_t)(c) * 0x1111)
 #else
-static const uint8_t pal_ink[] = { C2_YELLOW, C2_YELLOW, C2_BLUE, C2_BLUE, C2_GREEN };
-static const uint8_t pal_ground[] = { C2_BLUE, C2_RED, C2_GREEN, C2_YELLOW, C2_BLUE };
-/* a seat's row: three looks in turn (the mode has four colours) */
-static const uint8_t seat_ground[3] = { C2_RED, C2_GREEN, C2_YELLOW };
-static const uint8_t seat_ink[3] = { C2_YELLOW, C2_RED, C2_RED };
+/* (The mode's four colours are two light ones and two dark: letters three
+ * pixels wide read in yellow on blue or on red, and in blue on yellow, and
+ * poorly in anything on green. So a heading and a seat's row are a title's
+ * yellow on red, and the highlighted row alone is yellow.) */
+static const uint8_t pal_ink[] = { C2_YELLOW, C2_YELLOW, C2_YELLOW, C2_BLUE, C2_GREEN };
+static const uint8_t pal_ground[] = { C2_BLUE, C2_RED, C2_RED, C2_YELLOW, C2_BLUE };
 #define GROUND      C2_BLUE
 static const cell_t mask[16] = {
     0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F,
@@ -185,9 +186,8 @@ static void set_pal(uint8_t row, uint8_t p)
         rink[row] = SEAT_INK(p);
         rground[row] = seat_ground[p];
 #else
-        p %= 3;
-        rink[row] = seat_ink[p];
-        rground[row] = seat_ground[p];
+        rink[row] = pal_ink[PAL_TITLE];
+        rground[row] = pal_ground[PAL_TITLE];
 #endif
     } else {
         rink[row] = pal_ink[p];
@@ -203,6 +203,7 @@ void scr_init(void)
 void scr_begin(void)
 {
     uint8_t r;
+    ART_BACK();                 /* (an appkey's bus call may have come before: the letters are in the art) */
     pend = 0xFF;
     view_lost();
     video_light(0);

@@ -1,0 +1,56 @@
+# A hole by hand: the aim moved, the map and back, the scorecard and back,
+# a club, a swing (the gauge up, the power taken, the mark caught), its
+# flight.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+until cat_ok 1 3000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+wait 120
+snap h1-tee
+hold l
+wait 50
+hold none
+wait 10
+snap h2-aimed
+hold d
+wait 6
+hold none
+wait 60
+snap h3-club
+hold u
+wait 6
+hold none
+wait 60
+key M
+wait 400
+snap h4-map
+key M
+wait 400
+snap h5-back
+key S
+wait 90
+snap h6-card
+key S
+wait 150
+snap h7-hole-again
+press
+wait 50
+snap h8-rising
+press
+wait 30
+snap h9-falling
+press
+wait 20
+snap h10-sent
+wait 200
+snap h11-flight
+wait 500
+snap h12-landed
+peek net_resyncs
+peek st 20

@@ -281,6 +281,7 @@ void frame_wait(void)
         d = 1;
     }
     seed += frame_count;
+    ART_BACK();                 /* (whatever called the bus since) */
     scr_flush();                /* a row of words written again: what changed */
     ov_flush();                 /* what moved on the picture: drawn */
     snd_tick();

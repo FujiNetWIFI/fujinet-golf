@@ -15,7 +15,8 @@
 # (default dev1; ROOM= overrides, ROOM= empty: none, so the title and the
 # rooms). MACHINE=coco3 runs the CoCo 3 (HDB-DOS hdbk3; the CoCo 1/2's is
 # hdbk12), coco3p a 50 Hz one. EXTRA: a command run in the namespace first
-# (a proxy in front of the server). ALIAS=name: the private golfd answers to
+# (a proxy in front of the server: tools/rigs; another player: $RIG/golfbot,
+# server/cmd/golfbot). ALIAS=name: the private golfd answers to
 # that host name too, in the namespace alone: for a disk built with
 # SERVER=name:9914, before it goes anywhere. SCRIPT is cocosim.py's
 # language; the game is booted by HDB-DOS from the FujiNet's disk
@@ -50,7 +51,7 @@ mkdir -p "$RIG" "$OUT"
 if [ "${BUILD:-0}" = 1 ]; then
     make -C "$HERE" coco > "$RIG/build.log" 2>&1 || { tail -20 "$RIG/build.log"; exit 1; }
 fi
-( cd "$HERE/server" && go build -o "$RIG/golfd" ./cmd/golfd )
+( cd "$HERE/server" && go build -o "$RIG/golfd" ./cmd/golfd && go build -o "$RIG/golfbot" ./cmd/golfbot )
 
 # FujiNet's root: a copy of the CoCo build's, with our disk
 rm -rf "${RIG:?}/fn"; mkdir -p "$RIG/fn/SD/FujiNet"
