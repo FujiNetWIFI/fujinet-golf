@@ -1,0 +1,34 @@
+# A hole alone (DEVSET=holes=3,bots=0,clock=0) to the green: the test hook
+# plays to it, then the putt is ours: the view from behind the ball, the
+# words (feet, the green's fall), the gauge on the putter, the ball holed
+# or left short, and the card.
+start
+until cat_ok 1 3000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+poke play_auto 1
+until st+17 1 20000
+poke play_auto 0
+wait 30
+until view_whole 1 3000
+wait 150
+snap p1-green
+tx green
+press
+wait 35
+snapnow p2-rising
+press
+wait 22
+press
+wait 30
+snap p3-sent
+wait 300
+snap p4-after
+poke play_auto 1
+until st 2 20000
+wait 150
+snap p5-card
+peek net_resyncs
+peek st 32

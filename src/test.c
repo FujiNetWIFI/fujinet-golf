@@ -36,6 +36,10 @@ void test_check(void)
     (void)t;
     while (!test_scene) {               /* the rig's poke; a button: the game */
         tick();
+#ifdef TEST_TOUR
+        if (test_tour())
+            return;
+#endif
         if (ev_btn || ev_key != KEY_NONE)
             return;
     }

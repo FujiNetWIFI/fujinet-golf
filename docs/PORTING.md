@@ -43,6 +43,9 @@ cards, reuses and merges patterns to the budget.
   class or one of a small number of definable two-colour patterns. HELLO
   gives the budget, and which classes the hardware lets be a card's
   foreground. The horizon is put on a cell boundary so it costs no cards.
+  A machine whose cards can only be some classes on some others (a
+  terminal's block characters: white on black) names the backgrounds too,
+  and every other cell is one class.
 
 `server/refview -course server/courses/sio-springs.json -hole 2 -as NAME`
 draws what a client of a preset would show (`server/internal/project/caps.go`
@@ -93,7 +96,7 @@ These are starting points, not promises: each port begins with step 1.
 | RCA Studio II | free | 64x32, one bit |
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
 | IBM PC | free | done: `src/msdos`. Three programs: CGA's 4 colours by dither, the PCjr's and the Tandy 1000's 16, VGA's and MCGA's 256 shaded |
-| Heathkit H89 | free | the H19's block characters, one bit |
+| Heathkit H89 | card 2x2, ink on paper | done: `src/h89`. The H19's characters, one a class, 64 by 22, for CP/M and HDOS; a terminal on a serial line, so every byte is counted |
 | OSI Challenger 1P | free | character-ROM blocks, one bit |
 | TRS-80 Model I | free | 128x48 blocks, one bit |
 | BBC Micro | free | mode 1 or 4 |
@@ -551,3 +554,106 @@ everything else that is big.
   rounds, on PAL, under the link's faults, in a full room and after RESET.
   `LOBBY=1` boots the FujiNet Lobby's own ROM against a private lobby and
   lets it start ours: the machine as another cartridge left it.
+
+## The Heathkit H89: a terminal on a serial line
+
+The H89 has no screen memory a program can reach: its display is an H19
+terminal on the other end of a serial line, 9600 baud unless the owner has
+set both ends to 19200. Every character the screen changes is a byte down
+that line, a millisecond each. So this port is measured in bytes, and the
+server does the measuring: `server/internal/h19` has the screen, each
+class's character, and the rules by which one screen is made of another
+(`term.go`), and counts what a picture costs before the client sends it.
+`refview -as h19 -cost` prints it for every view of the built-in courses;
+`TestH19AgainstBots` for a real round. The client's sender must send those
+bytes exactly: the gate counts them.
+
+- **The picture is characters**, 64 by 22 of the terminal's 80 by 25: the
+  card family with cells of two pixels by two. A class is one character of
+  the terminal's ROM, at the size of its dots: black, white (a space in
+  reverse video), the grey of its finest checkerboard, a line across for
+  water. The ROM also has a cell's four quarters, but only as white on
+  black: HELLO names the white classes as the cards' ink and the black
+  ones as their paper, and a cell of two other classes is all the heavier.
+  The sky and the rough are both black (they cost nothing), with a line
+  drawn where they meet; on the putting view the green is.
+- **Dither was measured and lost**: one bit a pixel in the quarter blocks
+  costs twice the bytes, and looks coarser than a character per class.
+- **Only what differs is sent.** The client keeps what it wants on the
+  screen and what the terminal shows (`src/h89/h19.c`), and sends the
+  cells that differ, row by row from the top, by the rules `term.go` has
+  word for word: the cursor moved the cheapest way (the cells between sent
+  again, backspaces, a line feed, else `ESC Y`), reverse video switched
+  only when a cell needs the other, and the rest of a row wiped (`ESC K`)
+  when that is cheaper than what is right in it. Graphics mode is never
+  left: upper case prints as itself in it. The one exception is `^`, which
+  graphics mode has not (it is sent `ESC G ^ ESC F`).
+- **The panel is at the left** because `ESC K` wipes to the screen's last
+  column: a panel at the right would be wiped with the picture's rows.
+- **Then the line was not what a picture waited for.** With the bytes
+  counted down, a new view still took nearly two seconds, and a profile
+  (a build with `H89_PROF=1` samples the program counter at the 2 ms clock;
+  the rig's `pcprof` reads it) said where it went. In order of what each
+  was worth:
+  - *The card's replies.* The ESP32 hands a reply's next byte over at once
+    only to a program that took the last within 2 ms; after that it looks
+    every 10 ms. A client that writes its request and comes back next pass
+    finds the first byte stale and pays 10 ms a reply, three replies to a
+    window of the stream (a STATUS, a READ, the credit's WRITE). So a
+    reply is waited for where it was asked, 8 ms at most (`nstrans.c`),
+    and a step goes on from one to the next. The emulator's card has no
+    such pace; `tools/h89rig/pace` builds a runner that has (`PACE=1`).
+  - *Passes made up.* A pass that ran late used to be made up by passes
+    that sent nothing, to keep the game's clock; while a scene came in
+    every pass was late and the line stood idle with rows waiting. Now
+    every pass sends, a late one is not made up, and what must keep time
+    does so by the clock (a script by `vbi_count`, which is the jiffy; the
+    gauge by `frame_count`).
+  - *The scene's decoder in C* was a thousand cycles a byte: its runs are
+    read in assembler (`h19feed.asm`).
+  - *The sender's call for every byte*: a run's bytes go into the console's
+    ring where they are worked out (`h19row.asm`), and the 8250's transmit
+    interrupt takes them from it; the 8250 is looked at only to start the
+    line when it has stopped.
+  - A pass may send for three jiffies, not one, when much of the screen
+    waits; words go through a table and mark their row once; the gauge's
+    ticks are a table.
+  What is left is the Z80: at 19200 baud the line carries 1920 bytes a
+  second and the client makes about 1200.
+- **The line is made twice as fast** all the same. At 9600 baud the client
+  asks the terminal for 19200 (`ESC r M`), follows it, and asks where the
+  cursor is (`ESC n`): a terminal that answers is one it can talk to. One
+  that does not gets the old speed back, and the old speed is put back on
+  the way out. `tools/h89rig/baud` proves both on the terminal's own
+  firmware (MAME's `h89` runs the Heath ROM, and its two 8250s talk in
+  bits). It is worth a sixth of a view's time, not half. A reset in the
+  middle of a game leaves the terminal at 19200: its own reset, or the
+  power switch, brings it back.
+- **The server's window is one frame.** 192 bytes in flight is less than
+  two frames of 130, so a scene of 650 bytes is five credits there and
+  back. In a rig that is nothing; over a real network it is five round
+  trips. Not changed: the counts are a byte, and a wider window is a
+  change to the protocol.
+- **The swing gauge is up before the swing** (`PM_BAR_KEPT`, `play.c`):
+  drawn as the swing began it was a fifth of a second in coming, with the
+  power already rising. It stands empty for as long as the aim is ours and
+  stays as the swing left it until the flight is over. Its mark moves in
+  half rows.
+- **A terminal sends keys, not keys held**: an arrow counts as held for a
+  few frames, and one that comes while the last still counts waits its
+  turn (two at most), so the terminal's REPEAT key steps a list at the
+  rate the screen keeps up with and stops when it is let go. The swing's
+  key is timed where it arrives, in the receive interrupt, and the gauge
+  is read as it stood then (`PLAT_FIRE_AT`).
+- **The terminal resetting (`ESC z`) drops what follows** on a real H19:
+  nothing is sent for a quarter of a second after it.
+- **CP/M and HDOS** are one source: CP/M's program under D806h (a 62K
+  system), HDOS's under D090h with FN: loaded, with no overlays.
+- **The rigs**: `tools/h89sim/h89sim.py` drives fujinet-go-h89-desktop's
+  headless H89 from a scenario; `refcheck.py` holds the terminal's picture,
+  dot for dot, and the bytes sent for it to the server's; `tools/h89rig/
+  rig.sh` is the live one (a private `golfd`, the link's faults through
+  `tools/rigs`). The emulator's 8250 has no transmit interrupt and sends
+  at 9600 whatever its divisor says, and its terminal ignores `ESC r`:
+  `UART=1` runs a copy patched to do all three, and every time above is
+  from it. The emulator as it stands sends about 730 bytes a second.

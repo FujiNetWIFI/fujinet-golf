@@ -1,0 +1,21 @@
+# A full room (DEVSET=holes=3,bots=7,clock=0): eight seats on the hole and
+# on the card.
+start
+until cat_ok 1 3000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+wait 120
+snap e1-tee
+key S
+wait 90
+snap e2-card
+key S
+wait 200
+poke play_auto 1
+until st 2 30000
+wait 120
+snap e3-card-after
+peek net_resyncs
+peek st 4

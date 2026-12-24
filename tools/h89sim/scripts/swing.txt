@@ -1,0 +1,28 @@
+# Our shot on the fixture's first scene, offline (the test build; run it with
+# H89SIM_NOWARP=1: the gauge goes by the clock): the aim mark and a move of
+# it, the gauge rising, the power taken, the mark falling and the swing.
+# Through the test hook's stick and button.
+start
+wait 120
+poke test_scene 33
+until test_done 1 3000
+wait 60
+snap a1-aim
+hold l
+wait 20
+hold none
+wait 20
+snap a2-aimed
+tx aim
+press
+wait 30
+snapnow a3-rising
+wait 6
+press
+wait 12
+snapnow a4-falling
+tx gauge
+wait 60
+snap a5-after
+peek h89_stall
+peekw h89_skip

@@ -20,3 +20,4 @@ __pycache__/
 *.lis
 src/coco2/test/*.slots
 src/coco3/test/*.slots
+src/h89/test/*.slots

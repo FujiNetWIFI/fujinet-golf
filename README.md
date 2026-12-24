@@ -12,8 +12,8 @@ rows of cards all see the same shot land in the same place.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
-  VGA and MCGA) and the Intellivision. The rest are ports to come
-  (docs/PORTING.md).
+  VGA and MCGA), the Intellivision and the Heathkit H89. The rest are
+  ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -133,6 +133,28 @@ and the full stop for `<` and `>`, RTN and ESC, and a name is typed. A
 keypad overlay to print and cut out is in the fujinet-boxes repository
 (`intellivision/out/overlay-golf-print.pdf`).
 
+**On the Heathkit H89** (the FujiNet card; a disk for CP/M,
+`tnfs://apps.irata.online/fujinet-golf/h89/golf.h8d`, and one for HDOS,
+`.../fujinet-golf/h89-hdos/golf.h8d`; your own builds are
+`r2r/h89-cpm/golf.h8d` and `r2r/h89-hdos/golf.h8d`): `GOLF` at the prompt.
+The picture is the terminal's own characters, white on black, 64 wide and
+22 rows tall: the sky and the rough are black, with a line for the
+horizon; the fairway is white, the green grey, sand white with specks,
+water lined, and the trees and the pin stand white against the sky. The
+shot's words are in a panel to its left, with the swing gauge between the
+two; a row of words is over them and two are under. The terminal is sent
+only what changes: a new view is a little over a second in coming, the aim
+mark and the ball in flight a few bytes a move. The gauge stands empty
+beside the picture for as long as the shot is yours. Where the console is
+at 9600 baud the game sets it and the terminal to 19200 for as long as it
+runs, and goes on at 9600 if the terminal does not answer there. The
+arrows aim (with REPEAT held the mark runs); up and down pick the club and
+move down lists; SPACE is FIRE; `M`, `S`, `<` `>` (or the comma and the
+full stop), RETURN and ESC are as above. The bell rings for a shot hit, a
+ball in the cup, your turn and a mistake. If the machine is reset in the
+middle of a game the terminal is still at 19200: turn it off and on, or
+with OFF LINE down type ESC, `r` and `L`.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -195,6 +217,11 @@ every server has are in `server/courses/` (drafts made by
     make msdos                   r2r/msdos/golf.img (an IBM PC: three programs on one disk; Open Watcom in the defoogi container)
     make intv                    r2r/intv/golf.rom (the FujiNet cartridge's image; IntyBASIC 1.5, built
                                  from its source in ~/Workspace/IntyBASIC, and as1600, on the host)
+    make h89-cpm h89-hdos        r2r/h89-cpm/golf.h8d and r2r/h89-hdos/golf.h8d (Heath CP/M 2.2.04's
+                                 GOLF.COM and HDOS 2.0's GOLF.ABS, a 100K disk each; z88dk's zsdcc, in
+                                 the defoogi container, and fujinet-lib from ~/Workspace/fujinet-lib)
+    make h89-boot                r2r/h89-cpm/golf-boot.h8d: a CP/M disk that boots, the game on it
+                                 (made in FujiNet Go H89 Desktop, from its CP/M disks)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -293,13 +320,42 @@ defaults to `us`.
   private X display, so the ROM reads the controllers' ports and the ECS's
   keyboard themselves and not the rigs' hook. `LOBBY=1` starts the client
   as a player does, from the FujiNet Lobby's ROM.
+- `make fixture-h89 && make h89-cpm TEST=1 && tools/h89sim/refcheck.py`:
+  the H19's screen (FujiNet Go H89 Desktop's core, headless) against the
+  screens the server's package makes, dot for dot through the terminal's
+  own character ROM, and the bytes the client sent the terminal for each
+  scene against the server's count of them (0 dots and the same count is
+  the gate): the picture alone, then with the pin, the golfer and the ball
+  on it, as our shot with the aim mark, the swing gauge at seven levels
+  and marks, and a drive's script played to where the reference leaves the
+  ball. The same disk (`r2r/h89-cpm-test/golf.h8d`) is a test for a real
+  H89: `T` at its first screen shows each of those pictures with the bytes
+  the terminal was sent and the seconds it took, at the rate the line is
+  at (it says which), then the gauge up and down. The bytes should be the
+  rig's (831, 590, 92, 331; `tools/h89sim/scripts/tour.txt` takes the tour
+  there); the seconds are that machine's.
+- `tools/h89rig/rig.sh SCRIPT OUT`: the H89 live against a private `golfd`
+  and the emulator's FujiNet. `OS=hdos` runs the HDOS disk (`FN0=1`: from
+  the FujiNet's drive). `PACE=1 UART=1` run it on a copy of the emulator
+  patched (`tools/h89rig/pace`) to hand the card's reply bytes over at the
+  real ESP32's pace and to send the console's bytes at the line's rate
+  with a terminal that takes `ESC r`: the stock emulator answers at once
+  and sends at 9600 whatever the divisor. `tools/h89rig/scripts/` has a
+  round, the menus on the terminal's keys, the link cut and its faults
+  (`EXTRA`: a proxy of `tools/rigs`), and the pictures' paint times
+  (`paint.txt`: the bytes and the sixtieths each took).
+  `tools/h89rig/baud/run.sh` proves the change of rate on the H19's real
+  firmware, in MAME.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
   `-as coco3 -words` (`-screen cmp`: a composite monitor) the Color
   Computer's; `-as cga`, `pcjr` and `vga` (with `-words -pose 0 -gauge 60`)
   the PC's; `-as intv -words` the Intellivision's (`-with` says what is on
-  it: the golfer's pose, the gauge, a message).
+  it: the golfer's pose, the gauge, a message); `-as h19 -words` the H19's,
+  through its character ROM, and `-as h19 -cost` the bytes and the seconds
+  each of the course's views takes at 9600 and 19200 baud, on a screen
+  just wiped and over the view before.
 
 ## Layout
 
@@ -326,4 +382,6 @@ defaults to `us`.
 | `server/internal/ibmpc` | the PC's fills, shading, golfer, gauge and screens: the clients' tables are written from it (`cmd/pcgen`) |
 | `src/intv/` | the Intellivision: the client again in IntyBASIC (there is no C for the CP1610), with the scene decoder, GRAM's loads, the link, input, sound and the words in assembler |
 | `server/internal/intv` | the Intellivision's colours, cards, MOBs, gauge, golfer and words: the client's tables are written from it (`cmd/intvgen`), and the rigs' expected screens |
+| `src/h89/` | the Heathkit H89: the shared C under zsdcc for CP/M and for HDOS; the H19 as two screens (wanted, shown) and an assembler sender that puts only the difference on the line; the console's 8250 on interrupts; the picture's characters, the things on it and the gauge |
+| `server/internal/h19` | the H19's characters for each class, its screens, the terminal's sender (the count of bytes the client must match) and its character ROM's pictures: the client's tables are written from it (`cmd/h19gen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

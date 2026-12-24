@@ -1,0 +1,36 @@
+# Started by itself (no lobby keys: NAME= ROOM= for rig.sh): the title, the
+# name typed on the H19's own keyboard, the room list, the host's waiting
+# room, a setting changed with the keypad's arrows, ESC back to the rooms.
+start
+wait 240
+snap m1-title
+tx title
+type \x20
+wait 120
+snap m2-name
+tx name
+type ann
+wait 60
+snap m3-typed
+type \r
+wait 400
+snap m4-rooms
+tx rooms
+keyname down
+wait 40
+snap m5-room2
+tx room2
+type \x20
+wait 400
+snap m6-wait
+tx wait
+keyname down
+wait 40
+keyname right
+wait 120
+snap m7-setting
+tx setting
+type `
+wait 300
+snap m8-rooms
+peek net_resyncs

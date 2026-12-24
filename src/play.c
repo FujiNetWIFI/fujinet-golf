@@ -59,8 +59,19 @@ static uint8_t ready(void)
 
 /* ---- the words ---- */
 /* Where they go: the Atari has three rows of 40 under the picture; a
- * 32-column machine has six, and each thing its own row. */
-#if HUD_ROWS >= 6
+ * 32-column machine has six, and each thing its own row. A machine with a
+ * panel beside its picture (the H89: view.h) has a thing a row there, in
+ * twelve letters, and the messages and the help in the screen's last two
+ * rows: its HUD rows are the screen's own. */
+#ifdef HUD_PANEL
+#define R_WHO  2
+#define R_DIST 5
+#define R_CLUB 8
+#define R_FALL 11
+#define R_MSG  23
+#define R_HELP 24
+#define C_WIND 26
+#elif HUD_ROWS >= 6
 #define R_WHO  1
 #define R_DIST 2
 #define R_CLUB 3
@@ -91,6 +102,67 @@ static void put(uint8_t row, const char *s)
 static const char *const arrows[8] = {
     "\x1C ", "\x1C\x1F", "\x1F ", "\x1D\x1F", "\x1D ", "\x1E\x1D", "\x1E ", "\x1E\x1C",
 };
+
+#ifdef HUD_PANEL
+/* the panel: whose shot and which, how far and from what, the club and
+ * what it carries, the green's fall */
+static void panel(void)
+{
+    char *end, word[24];
+    uint8_t seat = st[O_SUBJECT], stick;
+    if (seat == NONE) {
+        put(R_WHO, view_hdr[SN_KIND] == SK_MAP ? "THE HOLE" : "");
+        put(R_WHO + 1, view_hdr[SN_KIND] == SK_MAP ? "FROM ABOVE" : "");
+        put(R_DIST, "");
+        put(R_DIST + 1, "");
+        put(R_CLUB, "");
+        put(R_CLUB + 1, "");
+        put(R_FALL, "");
+        return;
+    }
+    if (mine()) {
+        add(line, "YOUR");
+    } else {
+        memcpy(line, SEAT_NAME(seat), NAME_LEN);
+        line[NAME_LEN] = 0;
+        add(line + strlen(line), "'S");
+    }
+    put(R_WHO, line);
+    end = add(line, "SHOT ");
+    numstr(end, st[O_STROKE]);
+    put(R_WHO + 1, line);
+    end = numstr(line, ST16(O_DIST));
+    add(end, st[O_UNIT] ? " FEET" : " YARDS");
+    put(R_DIST, line);
+    cat_lie(st[O_LIE], line);
+    put(R_DIST + 1, line);
+    stick = mode == P_IDLE ? st[O_CLUB] : club;
+    end = add(line, "CLUB ");
+    cat_club(stick, word);
+    add(end, word);
+    put(R_CLUB, line);
+    if (st[O_PUTT_FT] && stick + 1 == cat_clubs()) {
+        end = add(line, "BAR ");
+        end = numstr(end, st[O_PUTT_FT]);
+        add(end, " FEET");
+    } else {
+        end = numstr(line, cat_carry(stick));
+        add(end, " YARDS");
+    }
+    put(R_CLUB + 1, line);
+    line[0] = 0;
+    if (st[O_FALL_PCT] && st[O_UNIT]) {
+        end = add(line, "FALL ");
+        end = add(end, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
+        *end++ = ' ';
+        *end++ = '0' + st[O_FALL_PCT] / 10;
+        *end++ = '.';
+        *end++ = '0' + st[O_FALL_PCT] % 10;
+        *end = 0;
+    }
+    put(R_FALL, line);
+}
+#endif
 
 static void hud(void)
 {
@@ -130,6 +202,10 @@ static void hud(void)
 #endif
     put(0, line);
 
+#ifdef HUD_PANEL
+    (void)v;
+    panel();
+#else
     if (s == NONE) {
         put(R_WHO, view_hdr[SN_KIND] == SK_MAP ? " THE HOLE FROM ABOVE" : "");
         put(R_CLUB, "");
@@ -210,6 +286,7 @@ static void hud(void)
 #else
     put(2, line);
 #endif
+#endif
 }
 
 static void message_row(void)
@@ -270,6 +347,15 @@ static void show_aim(void)
     pm_aim(mode == P_IDLE ? ST16(O_AIMX) : aim, view_hdr[SN_AIMROW]);
 }
 
+/* A display that paints slowly (a terminal on a serial line) has the gauge
+ * up, empty, for as long as the aim is ours, so a swing starts on a gauge
+ * already drawn; and keeps it as the swing left it until the flight is over. */
+#ifdef PM_BAR_KEPT
+#define bar_rest() pm_bar(0, 0x80)
+#else
+#define bar_rest() pm_bar_off()
+#endif
+
 static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
 #ifdef TMS9918
 static uint8_t posed_s;                 /* ...and for whom: he wears his seat's colour */
@@ -281,6 +367,11 @@ static void place(void)
 {
     uint8_t i, n = 0;
     placed = view_sv;
+#ifdef PM_BAR_KEPT
+    if (mode == P_AIM)
+        bar_rest();
+    else
+#endif
     pm_bar_off();
     pm_golfer(0xFF, 0, 0);
     if (view_hdr[SN_KIND] == SK_MAP) {
@@ -322,18 +413,25 @@ static void begin_aim(void)
     aim = ST16(O_AIMX);
     aim_sent = aim;
     level = 0;
-    pm_bar_off();
+    bar_rest();
     snd_cue(UI_TURN, 0);
 }
 
 void play_enter(void)
 {
+#ifdef HUD_PANEL
+    uint8_t row;
+#endif
     mode = P_IDLE;
     playing = 0;
     card_up = want_map = 0;
     placed = 0;
     shot_key = 0xFF;
     wait_sv = 0;
+#ifdef HUD_PANEL
+    for (row = 0; row <= HUD_ROWS; ++row)
+        hud_clear(row);
+#else
     hud_clear(0);
     hud_clear(1);
     hud_clear(2);
@@ -342,6 +440,7 @@ void play_enter(void)
     hud_clear(4);
     hud_clear(5);
     hud_clear(6);
+#endif
 #endif
     if (view_sv != st[O_SV])            /* the last hole's picture is not this one's */
         view_blank();
@@ -371,6 +470,10 @@ void play_state(void)
         shot_key = key;
         begin_aim();
     }
+#ifdef PM_BAR_KEPT
+    if (mode == P_IDLE && !playing && !seg_ready)
+        pm_bar_off();                   /* (the flight is over: the gauge of its swing goes) */
+#endif
     hud();
     if (hud_n != st[O_MSG_N] || mode == P_IDLE)
         message_row();
@@ -415,7 +518,9 @@ void play_script(void)
     vbi_seen = vbi_count;
     if (mode != P_IDLE) {
         mode = P_IDLE;
+#ifndef PM_BAR_KEPT
         pm_bar_off();
+#endif
     }
     pm_aim(0, 0xFF);
     message_row();
@@ -548,6 +653,15 @@ static void bar_frame(void)
 {
     int16_t late;
     uint8_t d = (uint8_t)frame_count - bar_seen, was = level;
+#ifdef PLAT_FIRE_AT
+    /* (a machine that knows the jiffy its button went down: the gauge is
+     * where it stood then, however late this pass comes to it) */
+    if (ev_btn) {
+        d = (uint8_t)(PLAT_FIRE_AT - bar_seen);
+        if (d > 127)
+            d = 0;
+    }
+#endif
     bar_seen += d;
     if (d > 6)
         d = 6;
@@ -561,7 +675,7 @@ static void bar_frame(void)
                 }
             } else if (bar_p <= BAR_SPEED) {
                 mode = P_AIM;           /* it fell back: no swing */
-                pm_bar_off();
+                bar_rest();
                 pose(0);
                 message_row();
                 return;
@@ -693,7 +807,11 @@ static void aim_frame(void)
         level = 0;
         bar_p = 0;
         bar_dir = 1;
+#ifdef PLAT_FIRE_AT
+        bar_seen = PLAT_FIRE_AT;
+#else
         bar_seen = (uint8_t)frame_count;
+#endif
         pm_bar(0, 0x80);
         snd_cue(UI_SELECT, 0);
         message_row();

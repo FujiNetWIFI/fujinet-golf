@@ -1,0 +1,31 @@
+# The test disk's tour, as a person at a real H89 takes it (a build with
+# TEST set to 1; run it with H89SIM_NOWARP=1 for times that mean something):
+# T at the first screen, each picture with its bytes and its seconds, SPACE
+# for the next, the gauge up and down, then the game's title.
+start
+wait 240
+snap t0-prompt
+type T
+until h89_shown 1 3000
+wait 60
+snap t1-tee
+type \x20
+until h89_shown 2 3000
+wait 60
+snap t2-fairway
+type \x20
+until h89_shown 3 3000
+wait 60
+snap t3-green
+type \x20
+until h89_shown 4 3000
+wait 60
+snap t4-map
+type \x20
+wait 40
+snapnow t5-gauge-rising
+wait 240
+snap t6-gauge
+type \x20
+wait 300
+snap t7-title

@@ -1,0 +1,43 @@
+# How long the pictures take, live: the first hole's view over the waiting
+# room, the map over it, the view again, the scorecard and back. After each,
+# the bytes that went to the terminal (TX) and the jiffies the screen was not
+# all sent (h89_busy: it counts on from the last).
+start
+until cat_ok 1 3000
+wait 120
+idle
+peekw h89_busy
+tx waitroom
+press
+until st 1 3000
+until view_whole 1 3000
+idle
+peekw h89_busy
+tx view
+snap p1-view
+key M
+wait 90
+idle
+peekw h89_busy
+tx map
+snap p2-map
+key M
+wait 90
+idle
+peekw h89_busy
+tx view-again
+snap p3-view
+key S
+wait 60
+idle
+peekw h89_busy
+tx card
+snap p4-card
+key S
+wait 60
+idle
+peekw h89_busy
+tx back
+snap p5-back
+peek net_resyncs
+peekw h89_skip

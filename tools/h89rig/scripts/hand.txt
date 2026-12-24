@@ -1,0 +1,78 @@
+# A hole by hand, on the terminal's own keys: the aim moved, a club, the map
+# and back, the scorecard and back, a swing (the gauge up, the power taken,
+# the mark caught) and its flight. After each, the bytes that went to the
+# terminal (TX) and the sixtieths the screen was not all sent (h89_busy: it
+# counts on from the last).
+start
+until cat_ok 1 3000
+wait 120
+type \x20
+until st 1 3000
+until view_whole 1 3000
+idle
+snap h1-tee
+tx tee
+peekw h89_busy
+keyname left
+wait 20
+keyname left
+wait 20
+idle
+snap h2-aimed
+tx aim
+peekw h89_busy
+keyname down
+wait 60
+idle
+snap h3-club
+tx club
+peekw h89_busy
+keyname up
+wait 60
+idle
+tx club-back
+type m
+wait 200
+idle
+snap h4-map
+tx map
+peekw h89_busy
+type m
+wait 200
+idle
+snap h5-back
+tx back
+peekw h89_busy
+type s
+wait 90
+idle
+snap h6-card
+tx card
+peekw h89_busy
+type s
+wait 150
+idle
+snap h7-again
+tx again
+peekw h89_busy
+type \x20
+wait 40
+snapnow h8-rising
+type \x20
+wait 20
+snapnow h9-falling
+wait 16
+type \x20
+wait 20
+snapnow h10-sent
+tx swing
+wait 200
+snapnow h11-flight
+wait 500
+idle
+snap h12-landed
+tx flight
+peekw h89_busy
+peek net_resyncs
+peek st 20
+peekw h89_skip

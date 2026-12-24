@@ -1,0 +1,6 @@
+start
+wait 240
+snap title
+tx title
+peek h19_fast
+raw debug terminal

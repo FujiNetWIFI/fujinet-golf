@@ -1,0 +1,17 @@
+# A round begun and played by the test hook through whatever the proxy in
+# front of the server does to the link (EXTRA: tools/rigs/dropproxy.py,
+# garbleproxy.py, stallproxy.py; ROOM through its port): what was lost is
+# asked for again, and the round goes on.
+start
+until cat_ok 1 6000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+poke play_auto 2
+until st 2 20000
+wait 300
+snap f1-card
+peek net_resyncs
+peek net_why 4
+peek st 20

@@ -1,0 +1,36 @@
+# A whole round of three holes against a bot (rig.sh's default room): the
+# waiting room, the host's start, then the test hook plays our shots and
+# passes the scorecards (play_auto 2) but the last, which SPACE passes.
+start
+until cat_ok 1 3000
+wait 120
+snap r1-waitroom
+press
+until st 1 3000
+until view_whole 1 3000
+wait 60
+snap r2-hole1
+poke play_auto 2
+until st 2 15000
+until st 1 3000
+until view_whole 1 3000
+wait 200
+snap r3-hole2
+until st 2 15000
+until st 1 3000
+until view_whole 1 3000
+wait 200
+snap r4-hole3
+# (the last card is left up: play_auto 1 plays the shots and passes nothing)
+poke play_auto 1
+until st 3 15000
+wait 120
+snap r5-final
+tx round
+press
+wait 300
+snap r6-waitroom
+peek net_resyncs
+peek net_why 4
+peek st 20
+peek h89_stall

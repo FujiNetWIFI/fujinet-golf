@@ -50,6 +50,14 @@
 #define TXT_FIRE   "SPACE"
 #define TXT_STICK  "ARROWS"
 #define TXT_GAP    " "
+#elif defined(__H89__)          /* (the keypad's arrows; the terminal has no keys held) */
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "RETURN"
+#define TXT_AIM    " ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
+#define TXT_FIRE   "SPACE"
+#define TXT_STICK  "ARROWS"
+#define TXT_GAP    " "
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

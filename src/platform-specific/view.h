@@ -96,6 +96,33 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 #define VIEW_FG     0
 #define SCRIPT_BUF  512
 #endif
+/* The Heathkit H89 (src/h89): the H19 terminal's characters, 64 by 22 of
+ * them. The server's card family with cells of two pixels by two, whose
+ * patterns are a cell's four quarters: the terminal has those only as
+ * white on black, so HELLO names its white classes as the cards' ink and
+ * its black ones as their paper (gen/h89/h19tab.h, from the server's
+ * internal/h19, which has each class's character too). The words about a
+ * shot are a panel of twelve letters beside the picture, a thing a row:
+ * the HUD's rows are the screen's own (play.c's HUD_PANEL). */
+#ifdef __H89__
+#include "h19tab.h"             /* gen/h89: server/cmd/h19gen */
+#define VIEW_W      128
+#define VIEW_H      44
+#define VIEW_PAR    27
+#define VIEW_FAMILY FAM_CARD
+#define VIEW_P1     2
+#define VIEW_P2     2
+#define VIEW_P3     14
+#define VIEW_FG     H19_INK
+#define VIEW_FG2    H19_PAPER
+#define SCRIPT_BUF  512
+#define GOLFER_H    10
+#define PM_BAR_KEPT                     /* the gauge is up, empty, while the aim is ours */
+#define HUD_PANEL
+#define HUD_ROWS    24
+void view_off(void);            /* a screen of words takes the terminal (scr.c) */
+void view_frame(void);          /* once a pass: what moves, put where it is now (plat.c) */
+#endif
 #ifndef HUD_ROWS
 #define HUD_ROWS    3
 #endif

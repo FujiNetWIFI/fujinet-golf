@@ -34,6 +34,18 @@ void plat_title(void);
 uint8_t plat_title_key(uint8_t key);
 #endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
+#ifdef __H89__
+/* The H89's keys come down a serial line into an interrupt (src/h89/
+ * h89io.asm), which notes the jiffy the swing's key came in: the gauge is
+ * read as it stood then (play.c), not when a pass got round to the key. */
+extern uint8_t kbd_fire_at;
+#define PLAT_FIRE_AT kbd_fire_at
+/* Its test disk is also for a person at a real machine (src/h89/tour.c):
+ * while the test build waits for a rig, the platform is asked each pass
+ * whether it has shown its own tour (1: on to the game). */
+#define TEST_TOUR
+uint8_t test_tour(void);
+#endif
 
 /* what HELLO says this machine is */
 #if defined(__ATARI5200__)
@@ -46,6 +58,8 @@ extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock
 #define PLAT_ID   PLAT_COCO3
 #elif defined(_COCO_BASIC_)
 #define PLAT_ID   PLAT_COCO
+#elif defined(__H89__)
+#define PLAT_ID   PLAT_H89
 #elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
 #ifdef DOS_VGA
 #define PLAT_ID   PLAT_MSDOS_VGA
@@ -59,6 +73,10 @@ extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock
 #endif
 /* Every byte the link hands over is counted (the Atari: nstream.s as it
  * takes them from its ring; the Adam: nstrans.c from the packets read). */
+#ifdef __H89__                   /* (no ornament: every cell is a byte down a serial line) */
+#define PLAT_CAPS (CAP_EXACT | CAP_PLAIN)
+#else
 #define PLAT_CAPS CAP_EXACT
+#endif
 
 #endif

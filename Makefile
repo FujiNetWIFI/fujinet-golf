@@ -39,6 +39,7 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
+.PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -184,6 +185,32 @@ adam: gen/config.h gen/tms/art.asm gen/tms/snd.inc build/fnlib-adam/fujinet-adam
 
 build/fnlib-adam/fujinet-adam.lib:
 	tools/z80/fnlib_adam.sh $(FNLIB_EXP) $(FNLIB_COMMIT) build/fnlib-adam
+
+# The Heathkit H89: z88dk in the defoogi container unless it is installed
+# here (tools/z80/z88dk; tools/h89/build.mk). One program for CP/M and one
+# for HDOS, each on a 100K disk; h89-boot is a bootable CP/M disk with it
+# (needs fujinet-go-h89-desktop built: tools/h89/mkboot.sh). fujinet-lib is
+# built with zsdcc from a commit of it (tools/z80/fnlib_h89.sh); the
+# client's tables are the server's (server/cmd/h19gen).
+FNLIB_H89 ?= $(HOME)/Workspace/fujinet-lib
+FNLIB_H89_COMMIT ?= 9f2951b
+H89_ARGS = $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)") $(if $(H89_RIG_KEYS),H89_RIG_KEYS=1) $(if $(H89_PROF),H89_PROF=1)
+gen-h89: gen/config.h FORCE
+	@mkdir -p gen/h89
+	cd server && go run ./cmd/h19gen ../gen/h89/h19tab.h.new
+	@cmp -s gen/h89/h19tab.h.new gen/h89/h19tab.h || cp gen/h89/h19tab.h.new gen/h89/h19tab.h
+# its test scenes, and what its screen and its terminal's line should make of each
+fixture-h89:
+	@mkdir -p src/h89/test
+	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as h19 -fixture ../src/h89/test/fixture.h
+h89-cpm: gen-h89 build/fnlib-h89/fujinet-h89.lib
+	tools/z80/z88dk $(MAKE) -f tools/h89/build.mk OS=cpm $(H89_ARGS)
+h89-hdos: gen-h89 build/fnlib-h89/fujinet-h89.lib
+	tools/z80/z88dk $(MAKE) -f tools/h89/build.mk OS=hdos $(H89_ARGS)
+h89-boot: h89-cpm
+	tools/h89/mkboot.sh r2r/h89-cpm/golf.com r2r/h89-cpm/golf-boot.h8d
+build/fnlib-h89/fujinet-h89.lib:
+	tools/z80/fnlib_h89.sh $(FNLIB_H89) $(FNLIB_H89_COMMIT) build/fnlib-h89
 
 # The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
 # (tools/coleco/build.sh: z88dk's z80asm).

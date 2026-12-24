@@ -1,0 +1,25 @@
+# How fast the terminal's line really goes: the whole screen sent again (f5)
+# and the bytes sent counted against the game's own clock (a jiffy is 16
+# bytes of a 9600 baud line, 32 of a 19200 one), with the 2 ms ticks the
+# sending took, the passes it took them in, and the jiffies the screen was
+# not all sent (h89_busy: the bytes over those is the line's real rate).
+start
+wait 300
+peek h19_fast
+peekw frame_count
+peekw tx_count
+peekw h89_send_ticks
+peekw h89_passes
+peekw h19_cells
+peekw h89_busy
+keyname f5
+until h89_idle 0 120
+idle
+peekw frame_count
+peekw tx_count
+peekw h89_send_ticks
+peekw h89_passes
+peekw h19_cells
+peekw h89_busy
+peekw tx_waits
+peek tx_held

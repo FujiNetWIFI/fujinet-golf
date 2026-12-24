@@ -1,0 +1,17 @@
+# A round is going on when we come (golfbot hosts and starts at once):
+# what a late player is shown, to the round's end.
+#   EXTRA='sleep 1; build/rig-h89/golfbot 127.0.0.1:9914 dev1 ANN'
+start
+until cat_ok 1 3000
+wait 300
+snap l1-joined
+peek st 20
+peek my_seat
+wait 900
+snap l2-later
+poke play_auto 2
+until st 3 30000
+wait 100
+snap l3-over
+peek net_resyncs
+peek st 4

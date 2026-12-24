@@ -1,0 +1,77 @@
+# The lists with a key repeating, as with the terminal's REPEAT held (a key
+# every 4 frames: fifteen a second; then every 2): the waiting room's lines
+# down and up, a setting stepped, then (ESC) the rooms. Each arrow is a
+# step, and after each run the bytes sent (TX) and the sixtieths the screen
+# was not all sent (h89_busy, counting on) say how fast the terminal kept up.
+start
+until cat_ok 1 3000
+wait 120
+idle
+snap l1-waitroom
+tx waitroom
+peekw h89_busy
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+idle
+snap l2-down8
+tx down8
+peekw h89_busy
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+wait 2
+keyname up
+idle
+snap l3-up8
+tx up8
+peekw h89_busy
+keyname right
+wait 4
+keyname right
+wait 4
+keyname right
+wait 4
+keyname right
+idle
+snap l4-course4
+tx course4
+peekw h89_busy
+type `
+wait 300
+idle
+snap l5-rooms
+tx rooms
+peekw h89_busy
+keyname down
+wait 4
+keyname down
+wait 4
+keyname down
+idle
+snap l6-rooms-down
+tx rooms-down
+peekw h89_busy
+peek net_resyncs

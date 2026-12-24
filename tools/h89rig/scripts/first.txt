@@ -1,0 +1,16 @@
+# The lobby's keys take us straight to the room: the waiting room as its host,
+# the start, the first hole.
+start
+until cat_ok 1 3000
+wait 120
+snap r1-waitroom
+tx waitroom
+press
+until st 1 3000
+until view_whole 1 3000
+wait 120
+snap r2-hole1
+tx hole1
+peek net_resyncs
+peek st 20
+rate 300
