@@ -1,0 +1,17 @@
+# a three-hole round played by the rig hook from the first shot to the
+# final card: for runs with something in the way (tools/rigs' proxies, a
+# cartridge that answers late). The joining may take several tries.
+until nlink 7 4000
+wait 240
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 120
+poke play_auto 2
+until st 3 14000
+peek st 4
+peek net_resyncs 1
+peek net_why 4
+until st 0 4000
+dump ram.bin 0x7000 0x400
+guard

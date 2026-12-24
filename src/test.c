@@ -8,7 +8,8 @@
  * goes on to the game): 1-4 a scene; +16: then the fixture's drive is played
  * over it; +32: it is our shot (the aim mark, the gauge: the rig's stick).
  * 64: no scene, every sound in turn, a second and a half apart (the shot's
- * by their numbers, then the screens').
+ * by their numbers, then the screens'). After a scene, test_bar and
+ * test_cur show the swing gauge.
  */
 #ifdef TEST_SCENES
 #include <string.h>
@@ -16,16 +17,21 @@
 #include "plat.h"
 #include "input.h"
 #include "sound.h"
+#ifdef __CC65__
 #pragma rodata-name (push, "FIXTURE")   /* (its own segment: the 5200 keeps it in the main ROM) */
-#include "fixture.h"
+#endif
+#include "fixture.h"                    /* (this machine's: its own on the include path) */
+#ifdef __CC65__
 #pragma rodata-name (pop)
+#endif
 
 uint8_t test_scene, test_done;
+uint8_t test_bar, test_cur = 0x80;      /* the rig's: the gauge filled test_bar - 1 rows, its mark at test_cur */
 
 void test_check(void)
 {
     uint16_t t, off, len;
-    uint8_t n, k;
+    uint8_t n, k, barred = 0;
     const uint8_t *p;
     (void)t;
     while (!test_scene) {               /* the rig's poke; a button: the game */
@@ -75,6 +81,13 @@ void test_check(void)
     for (;;) {
         tick();
         play_frame();
+        if (test_bar) {                 /* the rig's gauge (never over the player's own: +32) */
+            pm_bar(test_bar - 1, test_cur);
+            barred = 1;
+        } else if (barred) {
+            pm_bar_off();
+            barred = 0;
+        }
         if (!seg_ready && (test_scene & 16))
             test_done = 2;              /* the script has ended */
     }

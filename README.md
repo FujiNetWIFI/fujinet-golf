@@ -9,9 +9,9 @@ rows of cards all see the same shot land in the same place.
   the ball, the bots, the course library and the course editor.
 - **Course editor**: a web page `golfd` serves. Anyone can draw a course;
   a published course gets a number, and any room's host can play it.
-- **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200 and the
-  Apple II (hi-res and double hi-res). The rest are ports to come
-  (docs/PORTING.md).
+- **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
+  Apple II (hi-res and double hi-res), the Coleco Adam and the
+  ColecoVision. The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -68,6 +68,23 @@ joystick works too. The sounds play on a Mockingboard when there is one,
 else as clicks of the speaker; a II+ with no Mockingboard has no clock, and
 times the swing gauge by its own loop.
 
+**On the Coleco Adam** (`tnfs://apps.irata.online/fujinet-golf/adam/golf.ddp`,
+or `golf.dsk` for a disk drive; your own builds are in `r2r/adam/`): the
+picture is 256 dots wide with six rows of words under it, each thing on a
+row of its own. The keys are the Atari's: the arrows or a joystick aim and
+pick the club, the space bar or the joystick's button is FIRE, `M`, `S`,
+`<` `>`, RETURN and ESC as above. On a controller's keypad `#` is RETURN,
+`*` is ESC, and the digits type a course's number.
+
+**On the ColecoVision** (the FujiNet cartridge, a stock console: no
+expansion; `tnfs://apps.irata.online/fujinet-golf/coleco/golf.col`, your
+own build `r2r/coleco/golf.col`): the same screen. The stick aims and picks
+the club, the left button is FIRE, the right button the map, `#` the
+scorecard (and RETURN where a number is typed), `4` and `6` turn the view,
+`*` is ESC. A name is picked from a wheel of letters: up and down turn it,
+FIRE takes the letter, left takes one back, `#` is done. In the waiting
+room the host types a course's number on the keypad.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -123,6 +140,8 @@ every server has are in `server/courses/` (drafts made by
     make atari                   r2r/atari/golf.atr (cc65 in the defoogi container)
     make atari5200               r2r/atari5200/golf.a52 (the FujiNet 5200 cartridge, flat 32K)
     make apple2                  r2r/apple2/golf.po (hi-res and double hi-res, one ProDOS disk)
+    make adam                    r2r/adam/golf.ddp and golf.dsk (z88dk's zsdcc, in the defoogi container)
+    make coleco                  r2r/coleco/golf.col (the FujiNet cartridge's image; z88dk's z80asm)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -166,6 +185,18 @@ defaults to `us`.
 - `tools/a2rig/rig.sh SCRIPT OUT`: the Apple II client live (AppleWin's
   core with a FujiNet in it, from fujinet-go-apple2-desktop) against a
   private `golfd`. `MODE=hgr` or `dhgr` picks the program.
+- `make fixture && make adam TEST=1 && tools/tmssim/refcheck.sh adam
+  r2r/adam-test/golf.ddp build/adam-test/golf.map` (and `make coleco TEST=1`,
+  `refcheck.sh cv r2r/coleco-test/golf.col build/coleco-test/golf.map`): the
+  TMS9918A's picture memory against the server's reference (0 pixels is the
+  gate), a drive's script played to its end, and the VDP timing guard at 0:
+  no access to the VDP nearer the last than the chip allows while it draws.
+- `tools/adamrig/rig.sh SCRIPT OUT` and `tools/cvrig/rig.sh SCRIPT OUT`:
+  the Adam and the ColecoVision live against a private `golfd` and a
+  fujinet-pc, the guard on throughout. The ColecoVision's console runs the
+  FujiNet cartridge's own mailbox code (from a fujinet-firmware checkout);
+  `EMU=mame` plays it in MAME instead (`MACHINE=colecop`: at 50 Hz).
+  `tools/coleco/checkram.py` says how much of the console's 1K a run used.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens.
@@ -186,4 +217,7 @@ defaults to `us`.
 | `src/atari/` | the Atari: ANTIC mode E, display list interrupts for the bands, players and missiles |
 | `src/apple2/` | the Apple II: hi-res and double hi-res from one source, layers kept and put back for what moves |
 | `server/internal/apple2` | the Apple II's fills, page bytes and screens: the client's tables are written from it (`cmd/a2gen`) |
+| `src/tms9918/`, `src/sn76489/` | the TMS9918A's picture, words, sprites and gauge, and the SN76489A's sounds, in Z80 assembler: the Adam's and the ColecoVision's (an MSX's, one day) |
+| `src/adam/` | the Coleco Adam: the shared C on EOS, AdamNet and the keyboard |
+| `src/coleco/` | the stock ColecoVision: the whole client in assembler, for 1K of RAM |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

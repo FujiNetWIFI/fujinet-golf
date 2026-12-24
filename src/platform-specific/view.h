@@ -27,6 +27,22 @@
 #define GOLFER_H    40          /* the golfer's rows */
 #endif
 
+/* The TMS9918A (the Coleco Adam, the ColecoVision): Graphics II, two
+ * colours in each eight pixels of a row; 17 of the 24 rows of cells. */
+#ifdef TMS9918
+#define VIEW_W      256
+#define VIEW_H      136
+#define VIEW_PAR    73
+#define VIEW_FAMILY FAM_CELL
+#define VIEW_P1     8
+#define VIEW_P2     1
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    32
+#define HUD_ROWS    6           /* rows of words under the picture (the Atari has 3) */
+#endif
+
 /* The Apple II: the picture is the screen's top 160 lines, four rows of
  * words under it. Two programs (src/apple2): double hi-res (-DDHGR), 140
  * pixels of any of sixteen colours; hi-res, 280 dots, where a byte's seven
@@ -56,6 +72,9 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 #define SCRIPT_BUF  512
 #define GOLFER_H    40
 #endif
+#ifndef HUD_ROWS
+#define HUD_ROWS    3
+#endif
 
 /* The swing gauge, in rows of the picture. Its height is the square root of
  * the power: a tick every 10% is nearer the next the higher it is, so a soft
@@ -76,7 +95,7 @@ void view_feed(const uint8_t *p, uint8_t n);
 void view_show(void);                           /* the picture on, with its words */
 void view_blank(void);                          /* the picture is stale: clear it */
 
-void hud_text(uint8_t row, uint8_t col, const char *s);  /* row 0 above, 1-3 under */
+void hud_text(uint8_t row, uint8_t col, const char *s);  /* row 0 above, 1 to HUD_ROWS under */
 void hud_clear(uint8_t row);
 
 void pm_wipe(void);

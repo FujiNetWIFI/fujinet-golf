@@ -1,0 +1,24 @@
+# a full room (DEVSET=holes=3,bots=7,clock=0): eight seats in the waiting
+# room, on the hole and on the card
+until nlink 7 3000
+wait 200
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+shot e1-tee.ppm
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 90
+shot e2-card.ppm
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 300
+poke play_auto 1
+until st 2 30000
+wait 90
+shot e3-card.ppm
+peek net_why 4
+guard

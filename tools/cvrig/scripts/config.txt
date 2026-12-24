@@ -1,0 +1,31 @@
+# booted through the FujiNet's CONFIG (rig.sh CONFIG=1): the cartridge
+# serves CONFIG, whose host list has the SD; FIRE opens it, down to
+# GOLF.COL, FIRE boots it: the image is pushed to the cartridge and swapped
+# in. The lobby's keys are seeded: the waiting room.
+wait 600
+shot g1-config.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 300
+shot g2-sd.ppm
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 60
+shot g3-file.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 900
+guard reset
+shot g4-booted.ppm
+until nlink 7 3000
+wait 240
+shot g5-wait.ppm
+peek st 16
+peek net_why 4
+peek _frame_count 2
+wait 60
+peek _frame_count 2
+guard

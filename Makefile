@@ -23,7 +23,7 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 apple2 gen gen-apple2 fixture fixture-apple2 editor-test FORCE
+.PHONY: server test proto atari atari5200 apple2 adam coleco gen gen-apple2 fixture fixture-apple2 editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -34,6 +34,7 @@ test:
 proto:
 	cd server && go run ./cmd/golfd -cheader > ../src/proto.h
 	sed -n 's/^#define \([A-Z_0-9]*\) *\([0-9][0-9]*\)$$/\1 = \2/p' src/proto.h > src/atari/proto.inc
+	sed -n 's/^#define \([A-Z_0-9]*\) *\([0-9][0-9]*\)$$/        defc    \1 = \2/p' src/proto.h > src/tms9918/proto.inc
 
 gen: gen/config.h gen/atari/golfer.s
 
@@ -101,9 +102,37 @@ fixture-apple2:
 	done
 
 # the test scenes: a picture and a shot as the Atari is sent them
+# The Coleco Adam: z88dk in the defoogi container unless it is installed
+# here (tools/z80/z88dk). fujinet-lib is fujinet-lib-experimental built with
+# zsdcc, on the host (tools/z80/fnlib_adam.sh: it exports a commit with git).
+FNLIB_EXP ?= $(HOME)/Workspace/fujinet-lib-experimental
+FNLIB_COMMIT ?= a29e57f
+adam: gen/config.h gen/tms/art.asm gen/tms/snd.inc build/fnlib-adam/fujinet-adam.lib
+	tools/z80/z88dk $(MAKE) -f tools/adam/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+
+build/fnlib-adam/fujinet-adam.lib:
+	tools/z80/fnlib_adam.sh $(FNLIB_EXP) $(FNLIB_COMMIT) build/fnlib-adam
+
+# The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
+# (tools/coleco/build.sh: z88dk's z80asm).
+coleco:
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) tools/coleco/build.sh
+
+# the TMS9918A machines' font and sprites
+gen/tms/art.asm: tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt
+	@mkdir -p gen/tms
+	$(PYTHON) tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt $@
+
+# ...and their sounds: the Atari's cues, for the SN76489A
+gen/tms/snd.inc: tools/tms/mksnd.py src/atari/sound.c
+	@mkdir -p gen/tms
+	$(PYTHON) tools/tms/mksnd.py src/atari/sound.c $@
+
 fixture:
 	@mkdir -p src/test
 	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as atari -fixture ../src/test/fixture.h -o ../build/fixture.png
+	@mkdir -p src/test/tms
+	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as tms -fixture ../src/test/tms/fixture.h -o ../build/fixture-tms.png
 
 editor-test: server
 	@mkdir -p build/editor-test/data

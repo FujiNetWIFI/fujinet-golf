@@ -60,7 +60,11 @@ static void wait_draw(void)
         field(p, st + O_CNAME, COURSE_NAME);
     }
     row(ROW_COURSE, host() && cur == 0 ? PAL_HILITE : PAL_HEAD, line);
+#if SCR_COLS < 40
+    p = add(line, " BY ");
+#else
     p = add(line, "        BY ");
+#endif
     p = field(p, st + O_CAUTHOR, AUTHOR_LEN);
     p = add(p, ", ");
     p = numstr(p, st[O_CHOLES]);
@@ -95,12 +99,25 @@ static void wait_draw(void)
         add(p, v);
         row(ROW_SETS + i, host() && cur == i + 1 ? PAL_HILITE : PAL_TEXT, line);
     }
+#if SCR_COLS < 40                       /* (the host's help takes two rows) */
+    if (host()) {
+        row(ROW_HELP - 1, PAL_HEAD, " FIRE: PLAY     STICK: CHANGE");
+        row(ROW_HELP, PAL_HEAD, " 0-9: A COURSE BY ITS NUMBER");
+        return;
+    }
+    row(ROW_HELP - 1, PAL_TEXT, "");
+    if (my_seat == NONE)
+        row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
+    else
+        row(ROW_HELP, PAL_HEAD, " WAIT FOR THE HOST.  " TXT_ESC ": LEAVE");
+#else
     if (host())
         row(ROW_HELP, PAL_HEAD, " FIRE: PLAY  STICK: CHANGE  0-9: COURSE");
     else if (my_seat == NONE)
         row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
     else
         row(ROW_HELP, PAL_HEAD, " WAITING FOR THE HOST.   " TXT_ESC ": LEAVE");
+#endif
 }
 
 void wait_enter(void)
@@ -223,6 +240,15 @@ void wait_frame(void)
 }
 
 /* ---- the scorecard ---- */
+/* Nine holes across 40 columns; six across 32, on as many pages as that
+ * takes. */
+#if SCR_COLS < 40
+#define CARD_PER 6
+#define CARD_END 28             /* where the score against par is */
+#else
+#define CARD_PER 9
+#define CARD_END 36
+#endif
 static uint8_t page, sent_done;
 
 static char *two(char *p, uint8_t v)
@@ -245,9 +271,9 @@ static char *to_par(char *p, int8_t d)
 
 void card_draw(void)
 {
-    uint8_t i, k, n = st[O_ROUND_OF], from = page * 9, to, v, best = 0x7F, full = 0;
+    uint8_t i, k, n = st[O_ROUND_OF], from = page * CARD_PER, to, v, best = 0x7F, full = 0;
     char *p;
-    to = from + 9 < n ? from + 9 : n;
+    to = from + CARD_PER < n ? from + CARD_PER : n;
     p = add(line, " ");
     p = field(p, st + O_CNAME, COURSE_NAME);
     if (st[O_PHASE] == PH_OVER)
@@ -290,24 +316,33 @@ void card_draw(void)
             else
                 p = add(p, "  .");
         }
-        while (p < line + 36)
+        while (p < line + CARD_END)
             *p++ = ' ';
         to_par(p, (int8_t)SEAT(i, S_TO_PAR));
         row(5 + i, full && SEAT(i, S_THRU) == full && SEAT(i, S_TO_PAR) == best ? PAL_HILITE :
             i == my_seat ? PAL_SEAT + i : PAL_TEXT, line);
     }
+#if SCR_COLS < 40
+    if (st[O_PHASE] == PH_PLAY)
+        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " STICK: MORE HOLES   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
+    else if (my_seat == NONE || sent_done)
+        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
+    else
+        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " FIRE: GO ON  STICK: MORE HOLES" : " FIRE: GO ON");
+#else
     if (st[O_PHASE] == PH_PLAY)
         row(ROW_HELP, PAL_HEAD, n > 9 ? " STICK: THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
         row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
     else
         row(ROW_HELP, PAL_HEAD, n > 9 ? " FIRE: GO ON   STICK: THE OTHER NINE" : " FIRE: GO ON");
+#endif
 }
 
 void card_enter(void)
 {
     scr_begin();
-    page = st[O_ROUND_AT] / 9;
+    page = st[O_ROUND_AT] / CARD_PER;
     sent_done = 0;
     card_draw();
     scr_show();
@@ -326,10 +361,23 @@ void card_frame(void)
 {
     if (play_auto == 2 && st[O_PHASE] != PH_PLAY && !sent_done)
         ev_btn = 1;
+#if SCR_COLS < 40
+    if (pressed(IN_RIGHT) && (page + 1) * CARD_PER < st[O_ROUND_OF]) {
+        ++page;
+        card_draw();
+    } else if (pressed(IN_RIGHT) && page) {     /* past the last: the first again */
+        page = 0;
+        card_draw();
+    } else if (pressed(IN_LEFT) && page) {
+        --page;
+        card_draw();
+    }
+#else
     if ((pressed(IN_LEFT) || pressed(IN_RIGHT)) && st[O_ROUND_OF] > 9) {
         page ^= 1;
         card_draw();
     }
+#endif
     if ((ev_btn || ev_key == KEY_RETURN) && st[O_PHASE] != PH_PLAY && my_seat != NONE && !sent_done) {
         net_act(ACT_DONE, 0, 0);
         sent_done = 1;

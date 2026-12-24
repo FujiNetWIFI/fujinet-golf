@@ -31,11 +31,15 @@ extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock
 /* what HELLO says this machine is */
 #if defined(__ATARI5200__)
 #define PLAT_ID   PLAT_ATARI5200
+#elif defined(PLAT_IS_ADAM)
+#define PLAT_ID   PLAT_ADAM
 #elif defined(__APPLE2__)
 #define PLAT_ID   PLAT_APPLE2
 #else
 #define PLAT_ID   PLAT_ATARI
 #endif
-#define PLAT_CAPS CAP_EXACT       /* nstream.s counts every byte it takes from the ring */
+/* Every byte the link hands over is counted (the Atari: nstream.s as it
+ * takes them from its ring; the Adam: nstrans.c from the packets read). */
+#define PLAT_CAPS CAP_EXACT
 
 #endif

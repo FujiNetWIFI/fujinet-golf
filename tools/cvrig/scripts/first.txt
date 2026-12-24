@@ -1,0 +1,10 @@
+# the ColecoVision live: the lobby's keys are seeded, so the cartridge joins
+# dev1 and shows the waiting room
+until nlink 7 3000
+wait 240
+shot 01-wait.ppm
+peek st 16
+peek net_resyncs 1
+peek net_why 4
+peek myseat 1
+guard

@@ -1,0 +1,17 @@
+# CONFIG=1 for rig.sh: the Adam boots the FujiNet's CONFIG first, as a
+# user's does; its BOOT key (SmartKey VI) then boots the image. The game
+# must come up and join as it does from a plain boot (the frame clock
+# running: plat.c's first lines). The guard's count starts at the BOOT key:
+# what CONFIG does at the VDP is CONFIG's.
+wait 1100
+shot c1-config.ppm
+key 0x86
+guard reset
+until _net_heard 1 4000
+wait 240
+shot c2-wait.ppm
+peek _st 4
+peekw _frame_count
+wait 60
+peekw _frame_count
+guard

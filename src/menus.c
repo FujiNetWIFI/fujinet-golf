@@ -83,8 +83,13 @@ void title(void)
     centre(6, "EIGHT PLAYERS, ANY MACHINE");
     centre(11, "PICK A CLUB, FIND YOUR LINE,");
     centre(12, "AND MIND THE WATER.");
+#if SCR_COLS < 40
+    centre(15, "COURSES BY EVERYONE:");
+    centre(16, "BUILD YOUR OWN IN THE EDITOR.");
+#else
     centre(15, "COURSES BY EVERYONE: BUILD YOUR OWN");
     centre(16, "IN THE COURSE EDITOR.");
+#endif
     scr_row(20, PAL_HILITE);
     centre(20, "PRESS FIRE");
 #ifdef PLAT_TITLE
@@ -175,26 +180,38 @@ uint8_t room_list(void)
     scr_begin();
     scr_row(1, PAL_TITLE);
     centre(1, "FUJINET GOLF: THE ROOMS");
+#if SCR_COLS < 40
+#define ROOM_COL 1
+#define ROOM_NAME 13
+    scr_text(4, ROOM_COL, "ROOM         PLAYERS");
+#else
+#define ROOM_COL 4
+#define ROOM_NAME 14
     scr_text(4, 4, "ROOM          PLAYERS");
+#endif
     centre(21, "UP/DOWN, THEN FIRE.  " TXT_ESC ": BACK");
     scr_show();
     for (;;) {
         for (i = 0; i < n; ++i) {
             scr_row(6 + i, i == cur ? PAL_HILITE : PAL_TEXT);
             scr_clear_row(6 + i);
-            memset(line, ' ', 14);
+            memset(line, ' ', ROOM_NAME);
             for (k = 0; k < 12 && rooms[i][8 + k]; ++k)
                 line[k] = rooms[i][8 + k];
-            p = numstr(line + 14, rooms[i][20]);
+            p = numstr(line + ROOM_NAME, rooms[i][20]);
             p = add(p, " OF ");
             p = numstr(p, rooms[i][21]);
+#if SCR_COLS < 40
+            p = add(p, "  ");
+#else
             p = add(p, "   ");
+#endif
             p = add(p, phase[rooms[i][22] & 3]);
             if (rooms[i][22] == PH_PLAY || rooms[i][22] == PH_CARD) {
                 p = add(p, " ");
                 numstr(p, rooms[i][23]);
             }
-            scr_text(6 + i, 4, line);
+            scr_text(6 + i, ROOM_COL, line);
         }
         do {
             tick();

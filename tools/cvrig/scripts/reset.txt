@@ -1,0 +1,30 @@
+# the console's RESET in the middle of a hole: the cartridge never sees it
+# (its socket stays open, its ACKSEQ as it was); the client starts again,
+# shuts the socket, dials, and is given its seat and the hole back. (The
+# server has a bot play the shot of a seat that left while it was aiming.)
+until nlink 7 3000
+wait 200
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until _view_whole 1 2000
+wait 120
+shot r1-tee.ppm
+peek st 16
+reset
+wait 30
+until nlink 7 3000
+until _view_whole 1 2000
+wait 30
+shot r2-again.ppm
+peek st 16
+peek net_why 4
+poke play_auto 2
+until st 2 9000
+wait 90
+shot r3-card.ppm
+peek st 16
+peek net_resyncs 1
+peek net_why 4
+dump ram.bin 0x7000 0x400
+guard

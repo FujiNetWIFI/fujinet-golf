@@ -56,6 +56,8 @@
 #define PLAT_TEST          0
 #define PLAT_ATARI         1
 #define PLAT_ATARI5200     2
+#define PLAT_ADAM          3
+#define PLAT_COLECO        4
 #define PLAT_APPLE2        5
 
 /* classes */

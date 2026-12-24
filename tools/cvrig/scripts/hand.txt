@@ -1,0 +1,90 @@
+# by hand (DEVSET=holes=18,bots=1,clock=0): the host steps through the
+# course list, starts; the aim mark moved, a shorter club, the view turned
+# by the keypad, the scorecard's three pages, then a swing on the gauge:
+# FIRE, 45 sixtieths up, FIRE, 45 down, FIRE on the line.
+until nlink 7 3000
+wait 200
+joy 0x7D 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 200
+shot h01-course2.ppm
+peek st+41 2
+joy 0x77 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 200
+shot h02-course1.ppm
+peek st+41 2
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+peekw aim
+joy 0x77 0x7F
+wait 40
+joy 0x7F 0x7F
+wait 20
+peekw aim
+shot h03-aimed.ppm
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 20
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 20
+peek club 1
+shot h04-club.ppm
+joy 0x7F 0x76
+wait 8
+joy 0x7F 0x7F
+wait 400
+shot h05-turned.ppm
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 90
+shot h06-card1.ppm
+joy 0x7D 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 60
+shot h07-card2.ppm
+joy 0x7D 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 60
+shot h08-card3.ppm
+joy 0x7F 0x7B
+wait 8
+joy 0x7F 0x7F
+wait 400
+shot h09-back.ppm
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+wait 41
+shot h10-gauge.ppm
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+peek level 1
+wait 20
+shot h11-falling.ppm
+wait 21
+joy 0x3F 0x7F
+wait 4
+joy 0x7F 0x7F
+wait 4
+peek aarg 6
+peek pmode 1
+wait 240
+shot h12-flight.ppm
+wait 400
+shot h13-after.ppm
+peek st 16
+peek net_resyncs 1
+peek net_why 4
+guard
