@@ -1,6 +1,7 @@
 # A whole round of three holes against a bot (rig.sh's default room): the
 # waiting room, the host's start, then the test hook plays our shots and
-# passes the scorecards (play_auto 2).
+# passes the scorecards (play_auto 2). The stack is dumped at the end:
+# src/coco/bank.c marked it, so the dump shows how deep it went.
 boot
 # (the monitor is not asked for: as if it had been, RGB)
 poke coco_asked 0xC3
@@ -31,3 +32,5 @@ snap r5-over
 peek net_resyncs
 peek net_why 4
 peek st 20
+
+dump 7D00 7FFF stack.bin

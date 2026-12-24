@@ -1,0 +1,56 @@
+# The machine's own keyboard (the matrix's keys by MAME's names, through
+# input.c: no test hook): SPACE starts the round, the arrows aim and pick a
+# club, M the map, S the scorecard, three SPACEs a swing, CLEAR the other
+# monitor's palette (a CoCo 3), BREAK leaves the room.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+until cat_ok 1 3000
+wait 120
+tap SPACE
+until st 1 3000
+until view_whole 1 3000
+wait 120
+peek ov_x+6 2
+tap LEFT
+tap LEFT
+tap LEFT
+peek ov_x+6 2
+tap RIGHT
+peek ov_x+6 2
+tap DOWN
+wait 40
+snap y1-club
+tap UP
+wait 40
+tap m
+wait 400
+snap y2-map
+tap m
+wait 400
+tap s
+wait 100
+snap y3-card
+tap s
+wait 150
+tap CLEAR
+wait 20
+peek coco_swap
+tap CLEAR
+wait 20
+peek coco_swap
+tap SPACE
+wait 30
+tap SPACE
+wait 8
+tap SPACE
+wait 60
+snap y4-sent
+peek st 12
+wait 500
+tap BREAK
+wait 400
+snap y5-left
+peek st 2

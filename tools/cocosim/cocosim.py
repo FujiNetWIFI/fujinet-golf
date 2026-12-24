@@ -22,6 +22,8 @@ the scenario, one command a line; times are in jiffies of the game's clock
     key CHAR|NUM            a key (ENTER = 13, BREAK = 27), through the test hook
     type TEXT               keys typed on MAME's keyboard (the matrix, as a person
                             would: input.c's own mapping), MAME's {CODES} too
+    tap NAME [N]            a key of the matrix by MAME's name for it (`keys`
+                            prints them), down for N frames (4)
     peek SYMBOL [N]         print N bytes at a symbol (from the map), SYMBOL+N or $ADDR
     poke SYMBOL VALUE
     dump FROM TO FILE       save memory (hex addresses) to OUTDIR/FILE
@@ -125,6 +127,11 @@ def main():
         elif c == "type":
             steps.append(("type", line.split(None, 1)[1]))
             steps.append(("wait", 30))
+        elif c == "tap":
+            steps.append(("tap", w[1], int(w[2]) if len(w) > 2 else 4))
+            steps.append(("wait", 12))
+        elif c == "keys":
+            steps.append(("keys",))
         elif c == "peek":
             steps.append(("peek", w[1], sym(w[1]), int(w[2]) if len(w) > 2 else 1))
         elif c == "poke":
@@ -166,6 +173,10 @@ def main():
             lua.append('{"boot"},')
         elif s[0] == "regs":
             lua.append('{"regs"},')
+        elif s[0] == "keys":
+            lua.append('{"keys"},')
+        elif s[0] == "tap":
+            lua.append('{"tap", %s, %d},' % (json.dumps(s[1]), s[2]))
         elif s[0] == "mame":
             lua.append('{"mame", %d},' % s[1])
         elif s[0] in ("snap", "trace"):
@@ -189,6 +200,8 @@ local frames = 0
 local framedump = 0
 local held = nil
 local holding = false
+local tapped = nil
+local tap_till = 0
 local hold_from = 0
 local buzz = 0
 _G.COCOSIM = emu.add_machine_frame_notifier(function()
@@ -263,6 +276,26 @@ _G.COCOSIM = emu.add_machine_frame_notifier(function()
     elseif s[1] == "type" then
       manager.machine.natkeyboard:post_coded(s[2])
       i = i + 1
+    elseif s[1] == "keys" then
+      for tag, port in pairs(manager.machine.ioport.ports) do
+        for name, f in pairs(port.fields) do print("KEY " .. tag .. " " .. name) end
+      end
+      i = i + 1
+    elseif s[1] == "tap" then
+      -- a key of the machine's matrix, by its name in MAME, down for some frames
+      if tapped == nil then
+        for tag, port in pairs(manager.machine.ioport.ports) do
+          if tag:find("row") then
+            for name, f in pairs(port.fields) do
+              if name == s[2] or name:sub(1, #s[2] + 1) == s[2] .. " " then tapped = f end
+            end
+          end
+        end
+        if tapped == nil then print("TAP: no key " .. s[2]); i = i + 1
+        else tapped:set_value(1); tap_till = frames + s[3]; return end
+      elseif frames >= tap_till then
+        tapped:set_value(0); tapped = nil; i = i + 1
+      else return end
     elseif s[1] == "regs" then
       local st = manager.machine.devices[":maincpu"].state
       local t = {}
@@ -338,7 +371,7 @@ end)
     if os.environ.get("COCOSIM_VERBOSE"):
         print(r.stdout[-3000:], r.stderr[-3000:])
     for line in r.stdout.splitlines():
-        if line.startswith(("PEEK", "SNAP", "FRAMES", "REGS", "UNTIL")):
+        if line.startswith(("PEEK", "SNAP", "FRAMES", "REGS", "UNTIL", "KEY", "TAP")):
             print(line)
     if r.returncode:
         print(r.stdout[-2000:], r.stderr[-2000:])
