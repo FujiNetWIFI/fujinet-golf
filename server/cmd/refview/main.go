@@ -40,8 +40,9 @@ func main() {
 	turn := flag.Float64("turn", 0, "degrees right of the line to the pin")
 	out := flag.String("o", "refview.png", "the PNG to write")
 	tall := flag.Int("tall", 0, "screen pixels a row (0: fit about 800 wide)")
-	screen := flag.String("screen", "", "an Apple II's screen: composite colour by default, rgb or mono")
-	words := flag.Bool("words", false, "an Apple II's whole screen: the picture and the four rows of words under it")
+	screen := flag.String("screen", "", "an Apple II's screen: composite colour by default, rgb or mono; a CoCo 3's: cmp (a composite monitor); a CoCo 1/2's: artifact (PMODE 4, to compare)")
+	words := flag.Bool("words", false, "an Apple II's or a Color Computer's whole screen: the picture and the rows of words around it")
+	golfer := flag.String("golfer", "../gfx/golfer.txt", "the golfer's body, for a Color Computer's whole screen")
 	sheet := flag.String("sheet", "", "write a sheet of pictures into this folder instead")
 	fix := flag.String("fixture", "", "write the test scenes for a client as a C header (and FILE.N.slots: what its picture memory should hold)")
 	flag.Parse()
@@ -79,7 +80,10 @@ func main() {
 		return
 	}
 	var under []string
-	if *words {
+	if *words && look.Coco(*as) {
+		look.Golfer = golferArt(*golfer)
+		under = cocoWords(*as, *kind, *hole, h)
+	} else if *words {
 		// what the game writes under a tee shot (src/play.c), for the look of it
 		under = []string{
 			fmt.Sprintf("%-26sWIND 8 ^>", fmt.Sprintf(" HOLE %d  PAR %d  %d YDS", *hole, h.Par, h.Yards())),
@@ -91,6 +95,58 @@ func main() {
 	img, info := shot(h, cp, *as, *screen, *kind, ball, *turn, *tall, under)
 	fmt.Println(info)
 	save(*out, img)
+}
+
+// golferArt reads the golfer's body (gfx/golfer.txt): 40 rows of 16.
+func golferArt(name string) []string {
+	b, err := os.ReadFile(name)
+	if err != nil {
+		return nil
+	}
+	var rows []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if len(l) == 16 && strings.Trim(l, ".#") == "" {
+			rows = append(rows, l)
+		}
+	}
+	if len(rows) != 40 {
+		return nil
+	}
+	return rows
+}
+
+// cocoWords is what the game writes around a shot on a Color Computer
+// (src/play.c): the row over the picture, then the rows under it, three of
+// 40 letters on the CoCo 3 and six of 32 on the CoCo 1/2.
+func cocoWords(as, kind string, hole int, h *course.Hole) []string {
+	shot, dist, club, fall, help := "YOUR SHOT 1", fmt.Sprintf("%d YARDS  TEE", h.Yards()), "CLUB 1W  250 YARDS", "", "ARROWS:AIM,CLUB SPACE:SWING"
+	switch kind {
+	case "putt":
+		shot, dist, club, fall = "YOUR SHOT 3", "24 FEET  GREEN", "CLUB PT  THE BAR IS 30 FEET", "\x1f  1.5"
+	case "map":
+		shot, dist, club, help = "THE HOLE FROM ABOVE", "", "", "M: BACK TO THE BALL"
+	}
+	if as == "coco3" {
+		if fall != "" {
+			club = fmt.Sprintf("%-28sFALL %s", club, fall)
+		}
+		if kind != "map" {
+			help = "ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
+		}
+		return []string{
+			fmt.Sprintf("%-26sWIND 8 \x1c\x1f", fmt.Sprintf(" HOLE %d  PAR %d  %d YDS", hole, h.Par, h.Yards())),
+			fmt.Sprintf(" %-19s%s", shot, dist),
+			" " + club,
+			" " + help,
+		}
+	}
+	if fall != "" {
+		fall = "THE GREEN FALLS " + fall
+	}
+	return []string{
+		fmt.Sprintf("%-22sWIND 8 \x1c\x1f", fmt.Sprintf("HOLE %d PAR %d %d YDS", hole, h.Par, h.Yards())),
+		" " + shot, " " + dist, " " + club, " " + fall, "", " " + help,
+	}
 }
 
 func save(name string, img image.Image) {
@@ -136,6 +192,9 @@ func shot(h *course.Hole, cp project.Caps, as, screen, kind string, ball course.
 	if words != nil && look.Apple(as) {
 		return look.AppleScreen(as, screen, sc, words, max(1, tall/3)), info
 	}
+	if words != nil && look.Coco(as) {
+		return look.CocoScreen(as, screen, sc, words, max(1, tall/3)), info
+	}
 	return look.Paint(as, screen, sc, cp, tall), info
 }
 
@@ -174,6 +233,10 @@ func sheets(c *course.Course, dir string) {
 				todo = append(todo, sheet{n, apple2.Mono})
 			case "a2dhgr":
 				todo = append(todo, sheet{n, apple2.RGB})
+			case "coco2": // (the other screen it could have used)
+				todo = append(todo, sheet{n, look.CocoArtifact})
+			case "coco3":
+				todo = append(todo, sheet{n, look.CocoComposite})
 			}
 		}
 		for _, sh := range todo {
@@ -239,8 +302,9 @@ func shortRows(b []byte, w, dots int) int {
 // scenes of hole h (the tee, the fairway, a putt, the map) and a drive's
 // script, as C arrays, and beside it what each scene's pixels are (a byte
 // a pixel: the ink slot for a FamLine client, else the class). For an Apple
-// II, FILE.N.page as well: the page bytes its picture memory should hold
-// (and for hi-res FILE.N.mono.page: the same with its other fills).
+// II or a Color Computer, FILE.N.page as well: the bytes its picture
+// memory should hold (and for hi-res FILE.N.mono.page: the same with its
+// other fills).
 func fixture(h *course.Hole, cp project.Caps, as, name string) {
 	head := h.Tee.Heading(h.Pin)
 	mid := h.Tee.Add(h.Pin.Sub(h.Tee).Mul(0.55))
@@ -317,6 +381,12 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 				if err := os.WriteFile(fmt.Sprintf("%s.%d.mono.page", name, i+1), page, 0o644); err != nil {
 					log.Fatal(err)
 				}
+			}
+		}
+		if look.Coco(as) {
+			page := look.CocoPage(as, fit.Pix, cp.W, cp.H, cam.Kind == proto.SkMap)
+			if err := os.WriteFile(fmt.Sprintf("%s.%d.page", name, i+1), page, 0o644); err != nil {
+				log.Fatal(err)
 			}
 		}
 		fmt.Printf("scene %d: %d bytes, %d bands\n", i+1, len(b), len(fit.Bands))

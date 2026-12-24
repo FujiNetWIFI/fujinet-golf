@@ -1,0 +1,21 @@
+# Another player hosts (golfbot, 25 s in the waiting room, then the start):
+# the guest's waiting room, then a round of two players and a bot.
+#   EXTRA='sleep 1; build/rig-coco/golfbot -wait 25 127.0.0.1:9914 dev1 ANN'
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+until cat_ok 1 3000
+wait 200
+snap g1-guest
+until st 1 6000
+until view_whole 1 3000
+wait 200
+snap g2-hole
+poke play_auto 2
+until st 3 30000
+wait 100
+snap g3-over
+peek net_resyncs
+peek st 4

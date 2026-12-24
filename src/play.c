@@ -258,7 +258,7 @@ static void message_row(void)
 /* ---- the things on the picture ---- */
 static uint16_t hdr16(uint8_t o)
 {
-    return view_hdr[o] | view_hdr[o + 1] << 8;
+    return view_hdr[o] | W16(view_hdr[o + 1]) << 8;
 }
 
 static void show_aim(void)
@@ -288,7 +288,7 @@ static void place(void)
         pm_pin(hdr16(SN_PINX), view_hdr[SN_PINY], 5);
         pm_aim(0, 0xFF);
         if (my_seat != NONE && (SEAT(my_seat, S_FLAGS) & SF_USED))
-            pm_ball(SEAT(my_seat, S_MAPX) | SEAT(my_seat, S_MAPX + 1) << 8, SEAT(my_seat, S_MAPY), 2, 0xFF);
+            pm_ball(SEAT(my_seat, S_MAPX) | W16(SEAT(my_seat, S_MAPX + 1)) << 8, SEAT(my_seat, S_MAPY), 2, 0xFF);
         (void)i;
         (void)n;
         return;
@@ -463,17 +463,17 @@ static void script_frame(void)
             return;
         case OP_SET:
             bxf = pc[0];
-            bxi = pc[1] | pc[2] << 8;
-            byf = pc[3] | pc[4] << 8;
-            syf = pc[5] | pc[6] << 8;
+            bxi = pc[1] | W16(pc[2]) << 8;
+            byf = pc[3] | W16(pc[4]) << 8;
+            syf = pc[5] | W16(pc[6]) << 8;
             pc += 7;
             draw_ball();
             break;
         case OP_FLY:
             n_fly = pc[0] - 1;
-            vx = pc[1] | pc[2] << 8;
-            vy = pc[3] | pc[4] << 8;
-            vs = pc[5] | pc[6] << 8;
+            vx = pc[1] | W16(pc[2]) << 8;
+            vy = pc[3] | W16(pc[4]) << 8;
+            vs = pc[5] | W16(pc[6]) << 8;
             pc += 7;
             fly();
             draw_ball();

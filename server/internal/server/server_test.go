@@ -476,3 +476,52 @@ func TestApple2AgainstBots(t *testing.T) {
 		c.Bye()
 	}
 }
+
+// TestCocoAgainstBots: a CoCo 1/2 (128 pixels of four colours) and a CoCo 3
+// (320 of sixteen) each play three holes against two bots. Every scene is
+// one the server drew, whole, and small enough for the link.
+func TestCocoAgainstBots(t *testing.T) {
+	r := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	for room, name := range map[string]string{"dev1": "coco2", "dev2": "coco3"} {
+		cp := project.Presets[name]
+		c := r.dial(room, name, cp, false)
+		seq, _ := c.Act(proto.ActStart)
+		if err := c.Until(5*time.Second, func() bool { return c.Acked == seq }); err != nil || c.Phase() != proto.PhPlay {
+			t.Fatalf("%s: start: phase %d: %v", name, c.Phase(), err)
+		}
+		swings, scenes, checked, biggest := 0, 0, 0, 0
+		deadline := time.Now().Add(120 * time.Second)
+		for c.Phase() != proto.PhOver {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: still playing: phase %d hole %d", name, c.Phase(), c.State[proto.OHole])
+			}
+			if _, err := c.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+				t.Fatal(err)
+			}
+			if c.SceneErr != nil {
+				t.Fatalf("%s: scene: %v", name, c.SceneErr)
+			}
+			if c.Scene != nil && c.Scenes != checked {
+				checked = c.Scenes
+				scenes++
+				biggest = max(biggest, c.SceneLen)
+				if len(c.Scene.Pix) != cp.W*cp.H {
+					t.Fatalf("%s: scene %d has %d pixels", name, c.SV, len(c.Scene.Pix))
+				}
+			}
+			if did, err := c.Auto(); err != nil {
+				t.Fatal(err)
+			} else if did == "swing" {
+				swings++
+			}
+			if c.Phase() == proto.PhCard {
+				c.Act(proto.ActDone)
+			}
+		}
+		if swings < 6 || scenes < swings || biggest > 3200 {
+			t.Errorf("%s: %d swings, %d scenes, the biggest %d bytes", name, swings, scenes, biggest)
+		}
+		t.Logf("%s: %d swings, %d scenes, the biggest %d bytes, %d bytes in", name, swings, scenes, biggest, c.BytesIn)
+		c.Bye()
+	}
+}

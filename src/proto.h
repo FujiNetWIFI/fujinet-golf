@@ -59,6 +59,8 @@
 #define PLAT_ADAM          3
 #define PLAT_COLECO        4
 #define PLAT_APPLE2        5
+#define PLAT_COCO          6
+#define PLAT_COCO3         7
 
 /* classes */
 #define C_SKY              0

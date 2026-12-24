@@ -1,0 +1,14 @@
+# The lobby's key names a room the server does not have
+# (ROOM='tcp://127.0.0.1:9914/?table=nosuch'): it says no, the key is
+# cleared, and the rooms are listed.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 900
+snap n1-no
+press
+wait 600
+snap n2-rooms
+peek srv_table 9

@@ -128,7 +128,7 @@ void name_entry(void)
     centre(16, "UP/DOWN: LETTER  FIRE: TAKE IT");
     centre(18, "LEFT: BACK  START: DONE");
 #else
-    centre(16, "TYPE IT, THEN RETURN");
+    centre(16, "TYPE IT, THEN " TXT_RETURN);
 #endif
     scr_show();
     for (;;) {

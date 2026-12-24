@@ -1,0 +1,59 @@
+# Started by itself (NAME= ROOM= for rig.sh; with ALIAS=fujinet.online, a
+# disk built for production asking its own default server, which in the
+# rig's namespace is the private one): the title, a name, the rooms, the
+# first room, three holes set, the round started, the first hole played by
+# the rig's hook to its scorecard.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 700
+snap f1-title
+press
+wait 120
+key A
+wait 10
+key N
+wait 10
+key N
+wait 10
+key 13
+wait 500
+snap f2-rooms
+press
+wait 500
+hold d
+wait 6
+hold none
+wait 20
+hold r
+wait 6
+hold none
+wait 30
+hold r
+wait 6
+hold none
+wait 30
+hold r
+wait 6
+hold none
+wait 60
+snap f3-wait
+hold u
+wait 6
+hold none
+wait 20
+press
+until st 1 3000
+until view_whole 1 3000
+wait 120
+snap f4-tee
+poke play_auto 1
+until st 2 15000
+wait 60
+snap f5-card
+peek st 4
+peek net_resyncs
+peek net_why 4
+peek srv_host 20

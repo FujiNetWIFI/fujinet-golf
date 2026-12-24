@@ -45,6 +45,8 @@
         defc    PLAT_ADAM = 3
         defc    PLAT_COLECO = 4
         defc    PLAT_APPLE2 = 5
+        defc    PLAT_COCO = 6
+        defc    PLAT_COCO3 = 7
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

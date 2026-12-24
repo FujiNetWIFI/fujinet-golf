@@ -1,12 +1,13 @@
 /* scr.h -- text screens (menus, rooms, the waiting room, results): 24 rows
- * of 40 characters (32 on the TMS9918A machines), each row its own colours. */
+ * of 40 characters (32 on the TMS9918A machines and the CoCo 1/2), each row
+ * its own colours. */
 #ifndef SCR_H
 #define SCR_H
 
 #include <stdint.h>
 
 #define SCR_ROWS 24
-#ifdef TMS9918
+#if defined(TMS9918) || (defined(_COCO_BASIC_) && !defined(COCO3))
 #define SCR_COLS 32
 #else
 #define SCR_COLS 40

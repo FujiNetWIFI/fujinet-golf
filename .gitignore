@@ -14,3 +14,5 @@ tools/a2rig/a2rig
 src/apple2/test/*/*.slots
 __pycache__/
 *.lis
+src/coco2/test/*.slots
+src/coco3/test/*.slots

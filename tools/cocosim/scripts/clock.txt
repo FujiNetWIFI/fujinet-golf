@@ -1,0 +1,25 @@
+# The shot clock runs out with the gauge up (DEVSET=holes=3,bots=1,clock=1:
+# 30 seconds): the gauge goes, the server plays on.
+boot
+# (the monitor is not asked for: as if it had been, RGB)
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+until cat_ok 1 3000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+wait 120
+snap k1-tee
+until st+27 12 3000
+snap k2-clock
+until st+27 1 3000
+press
+wait 40
+snap k3-gauge
+wait 400
+snap k4-after
+peek ov_on 7
+peek st 20
+peek net_resyncs

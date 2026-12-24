@@ -91,7 +91,7 @@ These are starting points, not promises: each port begins with step 1.
 | Arcadia 2001 | free or card | block graphics |
 | Odyssey 2 | card | characters only: the hardest |
 | RCA Studio II | free | 64x32, one bit |
-| CoCo 1/2, CoCo 3 | free | PMODE 4 (artifact colour), GIME 16 colours |
+| CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
 | IBM PC | free | CGA 4 colours by dither; VGA |
 | Heathkit H89 | free | the H19's block characters, one bit |
 | OSI Challenger 1P | free | character-ROM blocks, one bit |
@@ -263,3 +263,94 @@ is assembler throughout (`src/coleco`), because a stock console has 1K.
   live over AdamNet, the ColecoVision live with the cartridge's own
   firmware code compiled in), tools/adamrig, tools/cvrig (and MAME for a
   second opinion and a 50 Hz console).
+
+## The Color Computer: two machines on one disk, one screen each
+
+`src/coco` is the shared C under CMOC with the CoCo's own modules;
+`src/coco2` and `src/coco3` are each machine's display, scene decoder and
+sound engine. The two programs, GOLF2 and GOLF3, are on one disk with a
+launcher.
+
+- **The lobby types `RUNM"GOLF"`**, the disk's name, and runs no
+  AUTOEXEC.BAS: so `GOLF.BIN` is a launcher (`src/coco/launch.asm`) that
+  loads GOLF3 on a CoCo 3 (its IRQ vector, `$FFF8`, is `$FE`) and GOLF2
+  elsewhere. With `2` held down it loads GOLF2 on a CoCo 3 too.
+- **64K, all of it RAM.** A program is a low core, a high core at `$8000`
+  and its tables at `$E000` (the CoCo 3's in an MMU block of their own,
+  and a fourth piece under the low core). `src/coco/bank.c` puts the
+  machine in all-RAM mode and reads the rest from the disk; the Disk ROM
+  stays, copied to RAM: DriveWire runs from it. CMOC has no section
+  pragma: `tools/coco/lwasm-sect` moves a module's sections on its way to
+  the assembler (`GF_SECT`), and `tools/coco/lwlink-co.py` links with our
+  script, checks each region and splits the files. Both programs are
+  nearly full; a TEST build leaves the waiting room and the scorecard out
+  to make room for the fixture's scenes.
+- **CMOC works a byte and a byte out in a byte**, where C says an int, and
+  says nothing when the other is a small constant. `b0 | b1 << 8` is `b0`.
+  `W16()` in `src/game.h` widens one side (a cast under CMOC, nothing
+  elsewhere: the other machines' images did not change by a byte).
+- **The CoCo 1/2 is PMODE 3**, colour set 0: green, yellow, blue and red,
+  128 pixels a row. Not PMODE 4's artifact colours: those have no green,
+  and a PAL machine or an RGB monitor shows none of them. A class is a
+  fill four pixels by four rows (`server/internal/coco`); the ground's
+  classes differ on every row, or a far strip one row high can vanish.
+  There is no black and no white: the ball, the pin and the aim mark are
+  red rimmed with yellow. Two of the four colours are light and two dark,
+  and letters three pixels wide read only as one kind on the other:
+  yellow on blue or red, blue on yellow. Nothing reads on green.
+- **A fill changes down the rows**, so a repeated row is the same runs
+  again with the next row's bytes (the row's stream bytes are kept: 129 at
+  most). A run is drawn to its byte's end whatever its length: the next
+  run draws over what was not its own.
+- **The CoCo 3 is the GIME's 320 by 200 in sixteen colours**: ten slots
+  are the classes, each one colour, and six are for what moves and the
+  words. With HVEN a line's stride is 256 bytes, so an 8K block holds 32
+  whole lines and nothing straddles one. The screen's blocks come and go
+  in slot 6, which is also where the Disk ROM's copy lives: every drawing
+  routine puts that back before it returns, and nothing is drawn from an
+  interrupt. A row is made in a buffer and copied to its line, so a
+  repeated row is the buffer again. A palette for an RGB monitor and one
+  for a composite one: asked once a power-on, CLEAR switches.
+- **There is one screen** on each machine, as on the TMS9918A: a screen of
+  words goes over the picture, the scene's bytes are kept (2K and 3K) and
+  the picture is drawn again from them. A row of words that is cleared and
+  written again every pass (the name) is not drawn at once: what it showed
+  is kept, and only the cells that changed are drawn at the pass's end.
+- **What moves is the Apple II's layers** (`src/coco/view.c`), on both
+  machines: each keeps the bytes under it. The golfer is made over the
+  kept bytes and written whole; the CoCo 1/2's is shifted to any pixel by
+  a multiply (a byte times 64, 16 or 4 is the part that stays and the part
+  for the next byte). The gauge's rows, the golfer's poses and every ink
+  come from the server's package (`cmd/cocogen`), which refview's whole
+  screens are drawn with too.
+- **The clock** is the field sync's IRQ (frames for the scripts, sixtieths
+  for the game: a 50 Hz machine counts every fifth field twice; the rate
+  is found by counting a loop over one field). A DriveWire call masks
+  interrupts while it talks: the link is asked only every third pass, and
+  not at all while the swing gauge moves.
+- **The CoCo 1/2's program on a CoCo 3** (the held `2`) is the same file,
+  and finds out. It copies no ROM to RAM (the machine is all RAM, and
+  HDB-DOS keeps things of its own in its copy: the ROM's bytes over them
+  hung the first DriveWire call); it runs at 1.79 MHz, as HDB-DOS there
+  does, so its loop count for 50 or 60 Hz is the CoCo 3's and its sound's
+  steps are halved; its tables stop short of `$FEEE`, where a CoCo 3 jumps
+  to its interrupt vectors; and it sets the GIME's first four palette
+  slots to the VDG's colours for the monitor there is (the border in that
+  mode is always the GIME's code `$12`, so that is its green).
+- **Sound** is the 6-bit DAC: on the CoCo 3 the GIME's timer interrupt at
+  each voice's edges, on the CoCo 1/2 a mixer that runs while the program
+  would only wait for the jiffy's end. The cues are the Atari's, converted
+  (`tools/coco/mksfx.py`). A cue is not counted down in the pass it began
+  in, or one a jiffy long is over before it is heard.
+- **A 512K CoCo 3's FujiDOS leaves its own block in slot 7** after a bus
+  call: the tables' block is put back after each one, before a screen of
+  words and at every pass, and no code that lives in that block calls the
+  bus.
+- **The rigs**: `tools/cocosim/cocosim.py` drives MAME from a script (the
+  game's test hook, the matrix's keys by name, a key held through the
+  boot, memory dumps: MAME shows no CoCo text, so a text screen is read
+  from `$0400`); `refcheck.py` holds the screen's bytes to the server's;
+  `rig.sh` is the live one (HDB-DOS, the Becker port, a fujinet-pc). MAME
+  has no PAL CoCo 1/2: its program's 50 Hz run is on the PAL CoCo 3. The
+  Becker port answers at once: the bit-banger's time on a real machine is
+  in no measurement made here.

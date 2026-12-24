@@ -10,8 +10,9 @@ rows of cards all see the same shot land in the same place.
 - **Course editor**: a web page `golfd` serves. Anyone can draw a course;
   a published course gets a number, and any room's host can play it.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
-  Apple II (hi-res and double hi-res), the Coleco Adam and the
-  ColecoVision. The rest are ports to come (docs/PORTING.md).
+  Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision
+  and the Color Computer 1, 2 and 3. The rest are ports to come
+  (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -85,6 +86,20 @@ scorecard (and RETURN where a number is typed), `4` and `6` turn the view,
 FIRE takes the letter, left takes one back, `#` is done. In the waiting
 room the host types a course's number on the keypad.
 
+**On the Color Computer** (`tnfs://apps.irata.online/fujinet-golf/coco/golf.dsk`;
+your own build is `r2r/coco/golf.dsk`): one disk for every Color Computer.
+`RUNM"GOLF"` (what the lobby types; the disk's AUTOEXEC.BAS does the same)
+starts a small program that looks at the machine and loads the game made
+for it. A CoCo 3 has the picture in 320 pixels and sixteen colours, with
+three rows of words under it; it asks once whether its monitor is RGB or
+composite, and CLEAR changes that at any time. A CoCo 1 or 2 needs 64K and
+plays in four colours (green, yellow, blue and red: no artifact colours,
+so a PAL set and an RGB monitor show the same picture), with six rows of
+words under it; hold `2` while the disk starts and a CoCo 3 plays that
+version too. The arrows or the right joystick aim and pick the club; SPACE
+or the joystick's button is FIRE; `M`, `S` and `<` `>` are as above; ENTER
+is RETURN and BREAK is ESC. SHIFT-CLEAR turns the sound off and on.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -142,6 +157,8 @@ every server has are in `server/courses/` (drafts made by
     make apple2                  r2r/apple2/golf.po (hi-res and double hi-res, one ProDOS disk)
     make adam                    r2r/adam/golf.ddp and golf.dsk (z88dk's zsdcc, in the defoogi container)
     make coleco                  r2r/coleco/golf.col (the FujiNet cartridge's image; z88dk's z80asm)
+    make coco                    r2r/coco/golf.dsk (the CoCo 1/2's and the CoCo 3's programs and their
+                                 launcher; CMOC, lwtools and toolshed's decb, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -197,9 +214,22 @@ defaults to `us`.
   FujiNet cartridge's own mailbox code (from a fujinet-firmware checkout);
   `EMU=mame` plays it in MAME instead (`MACHINE=colecop`: at 50 Hz).
   `tools/coleco/checkram.py` says how much of the console's 1K a run used.
+- `make fixture-coco && make coco TEST=1 && tools/cocosim/refcheck.py`: the
+  CoCo 1/2's and the CoCo 3's screen memory against the bytes the server's
+  reference makes (0 pixels is the gate), in MAME, and a drive's script
+  played to where the reference leaves the ball. `MACHINE50=1` runs both
+  programs at 50 Hz (on MAME's PAL CoCo 3: it has no PAL CoCo 1/2).
+- `tools/cocosim/rig.sh SCRIPT OUT`: a CoCo live (MAME with HDB-DOS, a
+  fujinet-pc over DriveWire) against a private `golfd`; `MACHINE=coco3`,
+  `coco3p`, or `coco2b`. `tools/cocosim/scripts/` has a round, a hole by
+  hand and on the machine's own keys, the link cut, the shot clock, the
+  menus, a full room, a guest, a late player and a room refused;
+  `server/cmd/golfbot` is the other player in those.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
-  `-as a2dhgr -words` are the Apple II's screens.
+  `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
+  `-as coco3 -words` (`-screen cmp`: a composite monitor) the Color
+  Computer's.
 
 ## Layout
 
@@ -220,4 +250,6 @@ defaults to `us`.
 | `src/tms9918/`, `src/sn76489/` | the TMS9918A's picture, words, sprites and gauge, and the SN76489A's sounds, in Z80 assembler: the Adam's and the ColecoVision's (an MSX's, one day) |
 | `src/adam/` | the Coleco Adam: the shared C on EOS, AdamNet and the keyboard |
 | `src/coleco/` | the stock ColecoVision: the whole client in assembler, for 1K of RAM |
+| `src/coco/`, `src/coco2/`, `src/coco3/` | the Color Computer: the shared C under CMOC, the launcher and loader, the words, the layers; each machine's display, 6809 scene decoder and sound |
+| `server/internal/coco` | the Color Computer's fills, palettes, letters, gauge and golfer: the clients' tables are written from it (`cmd/cocogen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |
