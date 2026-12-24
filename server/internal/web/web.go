@@ -5,14 +5,16 @@
 //	GET  /api/courses/{num}         one of them, as a course's JSON
 //	GET  /api/presets               the machines a preview can be drawn as
 //	POST /api/drafts                start a course: its id and its key
-//	GET  /api/drafts/{id}?key=      a course's working copy
-//	PUT  /api/drafts/{id}?key=      save it
-//	POST /api/drafts/{id}/publish?key=   make it the version rooms play
+//	GET  /api/drafts/{id}           a course's working copy
+//	PUT  /api/drafts/{id}           save it
+//	POST /api/drafts/{id}/publish   make it the version rooms play
 //	POST /api/check                 what is wrong with a course (?play=1: a bot tries it too)
 //	POST /api/preview               a hole as a machine draws it: a PNG
 //
-// Nobody has an account: whoever holds a course's key may change it. Every
-// address is relative, so the editor works behind a proxy at any path.
+// Nobody has an account: whoever holds a course's key may change it. The
+// key comes in the X-Golf-Key header (the editor's way: a header is in no
+// server's access log) or as ?key=. Every address is relative, so the
+// editor works behind a proxy at any path.
 package web
 
 import (
@@ -100,6 +102,14 @@ func who(r *http.Request) string {
 	return host
 }
 
+// editKey is the key a request carries for a course's working copy.
+func editKey(r *http.Request) string {
+	if k := r.Header.Get("X-Golf-Key"); k != "" {
+		return k
+	}
+	return r.URL.Query().Get("key")
+}
+
 // Handler is the editor and the library's API.
 func Handler(lib *library.Library) http.Handler {
 	files, err := fs.Sub(static, "static")
@@ -183,7 +193,7 @@ func Handler(lib *library.Library) http.Handler {
 		send(w, map[string]any{"id": id, "key": key})
 	}))
 	mux.HandleFunc("GET /api/drafts/{id}", limited(reads, func(w http.ResponseWriter, r *http.Request) {
-		draft, num, version, err := lib.Draft(r.PathValue("id"), r.URL.Query().Get("key"))
+		draft, num, version, err := lib.Draft(r.PathValue("id"), editKey(r))
 		if err != nil {
 			libErr(w, err)
 			return
@@ -195,14 +205,14 @@ func Handler(lib *library.Library) http.Handler {
 		if !ok {
 			return
 		}
-		if err := lib.Save(r.PathValue("id"), r.URL.Query().Get("key"), b); err != nil {
+		if err := lib.Save(r.PathValue("id"), editKey(r), b); err != nil {
 			libErr(w, err)
 			return
 		}
 		send(w, map[string]any{"saved": true})
 	}))
 	mux.HandleFunc("POST /api/drafts/{id}/publish", limited(publishes, func(w http.ResponseWriter, r *http.Request) {
-		num, version, err := lib.Publish(r.PathValue("id"), r.URL.Query().Get("key"))
+		num, version, err := lib.Publish(r.PathValue("id"), editKey(r))
 		if err != nil {
 			libErr(w, err)
 			return

@@ -31,6 +31,19 @@ func (s *site) do(method, path string, body []byte) (int, []byte) {
 	return resp.StatusCode, b
 }
 
+// keyed is do with the course's key in the header, as the editor sends it.
+func (s *site) keyed(method, path, key string, body []byte) int {
+	s.t.Helper()
+	req, _ := http.NewRequest(method, s.srv.URL+path, bytes.NewReader(body))
+	req.Header.Set("X-Golf-Key", key)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
 func (s *site) json(method, path string, body []byte, want int) map[string]any {
 	s.t.Helper()
 	code, b := s.do(method, path, body)
@@ -86,6 +99,20 @@ func TestLibraryOverHTTP(t *testing.T) {
 	}
 	s.json("PUT", "/api/drafts/"+id+"?key="+key, mine, 200)
 	s.json("PUT", "/api/drafts/"+id+"?key="+key, []byte("not json"), 400)
+	// the key in a header, the editor's way (and a wrong one there opens nothing,
+	// whatever the address says)
+	if c := s.keyed("GET", "/api/drafts/"+id, key, nil); c != 200 {
+		t.Fatalf("key in the header: %d", c)
+	}
+	if c := s.keyed("PUT", "/api/drafts/"+id, key, mine); c != 200 {
+		t.Fatalf("save, key in the header: %d", c)
+	}
+	if c := s.keyed("GET", "/api/drafts/"+id+"?key="+key, "wrong", nil); c != 403 {
+		t.Fatalf("a wrong key in the header: %d", c)
+	}
+	if c, _ := s.do("GET", "/api/drafts/"+id, nil); c != 403 {
+		t.Fatalf("no key: %d", c)
+	}
 
 	if got := s.json("POST", "/api/check", mine, 200); got["ok"] != true || got["par"].(float64) != 35 {
 		t.Fatalf("check: %v", got)

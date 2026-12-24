@@ -102,6 +102,11 @@ every server has are in `server/courses/` (drafts made by
 
     server/golfd                         rooms on :9914
     server/golfd -web :9915 -data data   ...and the editor and the library
+    server/golfd -stream= -web 127.0.0.1:9915 -data data
+                                         the editor and the library alone, for a
+                                         proxy to serve at any path (GOLF_WEB_PROXY=1:
+                                         the limits count by X-Forwarded-For)
+    server/golfd -library URL            rooms that play the courses published there
     cd server && go run ./cmd/golfping HOST:9914   is it up: its rooms and courses
 
 `server/golfd.service` is a systemd unit for it (every setting is an

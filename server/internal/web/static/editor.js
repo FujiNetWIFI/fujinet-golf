@@ -322,8 +322,11 @@ function showLink() {
 
 // ---- the server ----------------------------------------------------------
 
-async function api(method, url, body, raw) {
-  const r = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: body === undefined ? {} : { "Content-Type": "application/json" } });
+// key: a course's edit key, sent as a header so it is in no server's log
+async function api(method, url, body, raw, key) {
+  const headers = body === undefined ? {} : { "Content-Type": "application/json" };
+  if (key) headers["X-Golf-Key"] = key;
+  const r = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers });
   if (raw && r.ok) return r.blob();
   const j = await r.json().catch(() => ({ error: r.statusText }));
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -358,7 +361,7 @@ async function preview() {
 async function autosave() {
   if (!draft.id || !dirty) return;
   try {
-    await api("PUT", "api/drafts/" + draft.id + "?key=" + draft.key, course);
+    await api("PUT", "api/drafts/" + draft.id, course, false, draft.key);
     dirty = false;
   } catch (e) { say("Not saved: " + e.message, "bad"); }
 }
@@ -370,7 +373,7 @@ async function save() {
       draft = { id: r.id, key: r.key, num: 0, version: 0 };
       history.replaceState(null, "", "#" + r.id + "." + r.key);
     } else {
-      await api("PUT", "api/drafts/" + draft.id + "?key=" + draft.key, course);
+      await api("PUT", "api/drafts/" + draft.id, course, false, draft.key);
     }
     dirty = false;
     say("Saved. Bookmark this page: its address is your edit link.", "good");
@@ -392,7 +395,7 @@ async function publish() {
   if (!(await save())) return;
   say("Checking the course\u2026");
   try {
-    const r = await api("POST", "api/drafts/" + draft.id + "/publish?key=" + draft.key);
+    const r = await api("POST", "api/drafts/" + draft.id + "/publish", undefined, false, draft.key);
     draft.num = r.num; draft.version = r.version;
     say("Published: course number " + r.num + ". A host types " + r.num + " in the waiting room to play it.", "good");
     showLink();
@@ -709,7 +712,7 @@ async function start() {
   const m = /^#([a-z0-9]+)\.([a-z0-9]+)$/.exec(location.hash);
   if (m) {
     try {
-      const r = await api("GET", "api/drafts/" + m[1] + "?key=" + m[2]);
+      const r = await api("GET", "api/drafts/" + m[1], undefined, false, m[2]);
       load(r.draft, false);
       draft = { id: m[1], key: m[2], num: r.num, version: r.version };
       refresh();
