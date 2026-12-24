@@ -19,7 +19,7 @@
 
         SECTION code_user
 
-        PUBLIC  sp_wipe, sp_ball, sp_aim, sp_pin, sp_golfer, sp_flush, sp_hidden
+        PUBLIC  sp_wipe, sp_ball, sp_aim, sp_pin, sp_golfer, sp_flush, sp_hidden, sp_dirty
         EXTERN  vlock, vfree, vwrite, vwr, tv_rowp
 
         defc    OFF_Y = $C0             ; a sprite's Y that shows nothing ($D0 would end the table)

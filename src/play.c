@@ -96,13 +96,15 @@ static void hud(void)
 {
     char *p, v[24];
     uint8_t s = st[O_SUBJECT];
-    p = add(line, " HOLE ");
+#if SCR_COLS < 40                       /* (from the row's first column: the wind must fit) */
+    p = add(line, "HOLE ");
     p = numstr(p, st[O_HOLE]);
-#if SCR_COLS < 40
     p = add(p, " PAR ");
     p = numstr(p, st[O_PAR]);
     p = add(p, " ");
 #else
+    p = add(line, " HOLE ");
+    p = numstr(p, st[O_HOLE]);
     p = add(p, "  PAR ");
     p = numstr(p, st[O_PAR]);
     p = add(p, "  ");

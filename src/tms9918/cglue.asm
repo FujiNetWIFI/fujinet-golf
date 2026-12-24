@@ -10,15 +10,16 @@
         PUBLIC  _tg_tv_begin, _tg_tv_feed, _tg_tv_blank, _tg_border
         PUBLIC  _tg_sp_wipe, _tg_sp_ball, _tg_sp_aim, _tg_sp_pin, _tg_sp_golfer, _tg_sp_flush
         PUBLIC  _tg_bar_set, _tg_bar_off
-        PUBLIC  _tv_dry, _sp_hidden, _tx_rows
+        PUBLIC  _tv_dry, _sp_hidden, _sp_dirty, _tx_rows
         EXTERN  tx_put, tx_colour, tx_clear, tx_tint, tx_wipe, tx_rows
         EXTERN  tv_begin, tv_feed, tv_blank, tv_dry
-        EXTERN  sp_wipe, sp_ball, sp_aim, sp_pin, sp_golfer, sp_flush, sp_hidden
+        EXTERN  sp_wipe, sp_ball, sp_aim, sp_pin, sp_golfer, sp_flush, sp_hidden, sp_dirty
         EXTERN  bar_set, bar_off
         EXTERN  vlock, vfree, tms_reg
 
         defc    _tv_dry = tv_dry
         defc    _sp_hidden = sp_hidden
+        defc    _sp_dirty = sp_dirty
         defc    _tx_rows = tx_rows
 
 regs:   ld      hl,(_tg_hl)

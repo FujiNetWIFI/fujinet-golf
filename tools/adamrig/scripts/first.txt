@@ -1,0 +1,8 @@
+# the Adam live: EOS boots the image from the FujiNet; the lobby's keys are
+# seeded, so the game joins dev1 and shows the waiting room
+until _net_heard 1 3000
+wait 240
+shot 01-wait.ppm
+peek _st 16
+peek _net_why 4
+guard

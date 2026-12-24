@@ -5,16 +5,21 @@
  * timing guard, as fast as the host goes. (FujiBarrage's adamrun and colrun
  * in one.)
  *
- *   tmsrun adam DDP MAP SCENARIO [OUTDIR]
- *   tmsrun cv   ROM MAP SCENARIO [OUTDIR]
+ *   tmsrun adam    DDP MAP SCENARIO [OUTDIR]
+ *   tmsrun cv      ROM MAP SCENARIO [OUTDIR]
+ *   tmsrun adamnet -   MAP SCENARIO [OUTDIR]     the Adam live (tools/adamrig)
  *
  * adam: DDP is z88dk's image (its bootstrap in block 0, the program after
  * it): the machine is run into SmartWriter, its lower 32K switched to RAM,
  * the program put at 0000h and started, as the bootstrap would. cv: ROM is
  * a flat cartridge image (32K, 55 AA header) on a stock ColecoVision (no
  * SGM). The ROMs come from $ROMS (default ~/Workspace/adam-roms: OS7.rom,
- * EOS.rom, WP.rom). A symbol is a name from MAP (z88dk's), with +n or a hex
- * address (0x...). The scenario's lines:
+ * EOS.rom, WP.rom). adamnet: the Adam with a FujiNet: FujiNet-PC (an ADAM
+ * build) dials our AdamNet-over-IP listener ($TMSRUN_BOIP, default 9990),
+ * waited for before the machine is run; EOS then boots whatever FujiNet-PC
+ * has mounted, and the frames keep wall time, as the FujiNet and the server
+ * do. A symbol is a name from MAP (z88dk's), with +n or a hex address
+ * (0x...). The scenario's lines:
  *
  *   wait N                    N frames
  *   until SYM V [N]           frames till the byte at SYM is V (N at most: 3600)
@@ -54,10 +59,12 @@
  *
  * Exits 0 when the scenario ends; 2 if an `until` runs out.
  */
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <time.h>
 #include "adamcore.h"
 #include "adamcore_debug.h"
 
@@ -261,11 +268,35 @@ static void after(void)
     }
 }
 
+/* live: a frame is 59,736 T-states at 3.579545 MHz; the run keeps that pace */
+static int live;
+static struct timespec live_t0;
+static uint64_t live_n;
+
+static void pace(void)
+{
+    struct timespec now, d;
+    double due, t;
+    if (!live)
+        return;
+    if (!live_n++)
+        clock_gettime(CLOCK_MONOTONIC, &live_t0);
+    due = (double)live_n * 59736.0 / 3579545.0;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    t = (double)(now.tv_sec - live_t0.tv_sec) + (double)(now.tv_nsec - live_t0.tv_nsec) / 1e9;
+    if (due > t) {
+        d.tv_sec = (time_t)(due - t);
+        d.tv_nsec = (long)((due - t - (double)d.tv_sec) * 1e9);
+        nanosleep(&d, NULL);
+    }
+}
+
 static void frame(void)
 {
     int ch;
     adamcore_debug_run(mc, 0, 0, &ch);
     after();
+    pace();
 }
 
 static void wav_close(void)
@@ -360,11 +391,12 @@ int main(int argc, char **argv)
     const char *roms = getenv("ROMS");
     FILE *sc;
     int rc = 0, i, adam;
-    if (argc < 5 || (strcmp(argv[1], "adam") && strcmp(argv[1], "cv"))) {
-        fprintf(stderr, "usage: tmsrun adam|cv IMAGE MAP SCENARIO [OUTDIR]\n");
+    if (argc < 5 || (strcmp(argv[1], "adam") && strcmp(argv[1], "cv") && strcmp(argv[1], "adamnet"))) {
+        fprintf(stderr, "usage: tmsrun adam|cv|adamnet IMAGE MAP SCENARIO [OUTDIR]\n");
         return 1;
     }
-    adam = !strcmp(argv[1], "adam");
+    adam = argv[1][0] == 'a';
+    live = !strcmp(argv[1], "adamnet");
     ++argv;
     --argc;
     if (argc > 4)
@@ -388,6 +420,8 @@ int main(int argc, char **argv)
     }
     if (adam) {
         cfg.start_machine = ADAMCORE_MACHINE_ADAM;
+        if (live)
+            cfg.boip_listen_port = getenv("TMSRUN_BOIP") ? atoi(getenv("TMSRUN_BOIP")) : 9990;
     } else {
         cfg.cart_path = argv[1];
         cfg.start_machine = ADAMCORE_MACHINE_CV;        /* the stock console: no SGM */
@@ -396,7 +430,16 @@ int main(int argc, char **argv)
     cfg.audio_rate = 44100;
     mc = adamcore_create(&cfg);
     if (!mc) { fprintf(stderr, "tmsrun: adamcore_create failed (the ROMs?)\n"); return 1; }
-    if (adam)
+    if (live) {                 /* the FujiNet first (the core takes its call while it runs, and
+                                 * starts the machine again then: EOS looks for its devices at power on) */
+        int tries = 0;
+        while (!adamcore_boip_connected(mc) && ++tries < 1200)
+            frame();
+        if (!adamcore_boip_connected(mc)) {
+            fprintf(stderr, "tmsrun: no FujiNet-PC on the AdamNet link (port %d)\n", cfg.boip_listen_port);
+            return 1;
+        }
+    } else if (adam)
         adam_boot(argv[1]);
     adamcore_set_exec_hook(mc, exec_hook, NULL);
     adamcore_set_bus_hook(mc, bus_hook, NULL);

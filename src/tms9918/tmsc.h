@@ -27,7 +27,7 @@ void tg_sp_golfer(void);        /* A the pose, HL the ball's x, D its row, E his
 void tg_sp_flush(void);
 void tg_bar_set(void);          /* A the rows filled, C the mark's row */
 void tg_bar_off(void);
-extern uint8_t tv_dry, sp_hidden, tx_rows[24];
+extern uint8_t tv_dry, sp_hidden, sp_dirty, tx_rows[24];
 
 void tms_init(void);
 void tms_on(void);

@@ -1,0 +1,50 @@
+# a whole three-hole round on the Adam, live, its shots played by the rig
+# hook: every screen on the way. The scorecard asked for in the middle of
+# a hole draws over the picture: pre.bin and post.bin are the VRAM before
+# and after it (tools/tmssim/vramsame.py: the same).
+until _net_heard 1 3000
+wait 200
+shot 01-wait.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+shot 02-tee.ppm
+key 77
+wait 500
+shot 03-map.ppm
+key 77
+wait 500
+vram pre.bin
+key 83
+wait 90
+shot 04-card.ppm
+key 83
+wait 120
+shot 05-back.ppm
+vram post.bin
+poke _play_auto 1
+wait 500
+shot 06-flight.ppm
+until _st 2 6000
+shot 07-card.ppm
+peek _net_resyncs 1
+peek _net_why 4
+wait 120
+poke _play_auto 2
+untilne _st 2 2000
+wait 600
+shot 08-hole2.ppm
+until _st+14 4 3000
+wait 240
+shot 09-green.ppm
+until _st 3 9000
+wait 60
+shot 10-final.ppm
+until _st 0 4000
+wait 120
+shot 11-wait-again.ppm
+peek _st 16
+peek _net_resyncs 1
+peek _net_why 4
+guard

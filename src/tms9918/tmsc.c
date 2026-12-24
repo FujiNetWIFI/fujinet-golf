@@ -101,8 +101,8 @@ void scr_begin(void)
 {
     uint8_t r;
     tms_off();
-    sp_hidden = 1;
-    tg_sp_wipe();                       /* (marks the table changed) */
+    sp_hidden = 1;                      /* (the sprites keep their places for the picture's return) */
+    sp_dirty = 1;
     tg_sp_flush();
     for (r = 0; r < SCR_ROWS; ++r) {
         if (words) {
@@ -250,6 +250,7 @@ void view_show(void)
         tg_tv_blank();
     }
     sp_hidden = 0;
+    sp_dirty = 1;
     tg_sp_flush();
     tms_on();
 }
