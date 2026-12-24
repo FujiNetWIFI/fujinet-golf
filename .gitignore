@@ -11,3 +11,4 @@ server/refview
 tools/atarisim/asim
 tools/tmssim/tmsrun
 __pycache__/
+*.lis

@@ -68,8 +68,5 @@
         defc    SP_POLES  = 9
         defc    SP_COUNT  = 15
 
-; the scene's header (src/proto.h SN_*)
-        defc    SN_KIND  = 1
-        defc    SCENE_HDR = 17
-        defc    SK_MAP   = 2
-        defc    ROW_REPEAT = $F0
+; the protocol's numbers (the server's: `make proto`)
+        INCLUDE "proto.inc"

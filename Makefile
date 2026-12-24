@@ -19,7 +19,7 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 adam gen fixture editor-test FORCE
+.PHONY: server test proto atari atari5200 adam coleco gen fixture editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -82,6 +82,11 @@ adam: gen/config.h gen/tms/art.asm build/fnlib-adam/fujinet-adam.lib
 
 build/fnlib-adam/fujinet-adam.lib:
 	tools/z80/fnlib_adam.sh $(FNLIB_EXP) $(FNLIB_COMMIT) build/fnlib-adam
+
+# The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
+# (tools/coleco/build.sh: z88dk's z80asm).
+coleco:
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) tools/coleco/build.sh
 
 # the TMS9918A machines' font and sprites
 gen/tms/art.asm: tools/tms/mkart.py gfx/tms/font8.bin gfx/golfer.txt
