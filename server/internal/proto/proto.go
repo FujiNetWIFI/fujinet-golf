@@ -85,6 +85,8 @@ const (
 	PlatTest = iota
 	PlatAtari
 	PlatAtari5200
+	PlatAdam
+	PlatColeco
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

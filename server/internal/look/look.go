@@ -21,10 +21,13 @@ type Fill struct {
 }
 
 // Look is one machine's fills and the colours of the things it draws
-// itself.
+// itself. Map: the classes it paints another way on the map (a machine
+// whose trees are the rough's colour, which the shade tells apart in a
+// view and nothing does from above).
 type Look struct {
 	Fills            [proto.NClasses]Fill
 	Ball, Pole, Flag color.RGBA
+	Map              map[uint8]Fill
 }
 
 func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
@@ -38,6 +41,15 @@ func mix(a, b uint32, p0, p1, p2, p3 uint8) Fill {
 const (
 	white = 0xFFFFFF
 	black = 0x000000
+	// the TMS9918A's colours used here (MAME's values)
+	tms2  = 0x21C842
+	tms3  = 0x5EDC78
+	tms4  = 0x5455ED
+	tms6  = 0xD4524D
+	tms7  = 0x42EBF5
+	tms8  = 0xFC5554
+	tms11 = 0xE6CE80
+	tms12 = 0x21B03B
 )
 
 // one-bit fills: ink (black) on paper (white)
@@ -65,6 +77,14 @@ var Looks = map[string]Look{
 		proto.CGreen: mix(0xE0E0E0, black, 0x8, 0x0, 0x8, 0x0), proto.CSand: mix(0xE0E0E0, black, 0x5, 0x0, 0x5, 0x0), proto.CWater: mix(black, 0xE0E0E0, 0xF, 0x0, 0x0, 0x0),
 		proto.CLeaf: mix(black, 0xE0E0E0, 0x4, 0x0, 0x1, 0x0), proto.CDark: flat(black), proto.CTrunk: flat(black), proto.CCup: flat(black),
 	}, Ball: rgb(white), Pole: rgb(white), Flag: rgb(white)},
+	// TMS9918A (Coleco Adam, ColecoVision), its fixed colours by number:
+	// 7 cyan, 12 dark green, 2 medium green, 3 light green, 11 light yellow,
+	// 4 dark blue, 1 black, 6 dark red; kept the same as src/tms9918's table
+	"tms": {Fills: [proto.NClasses]Fill{
+		proto.CSky: flat(tms7), proto.CRough: flat(tms12), proto.CFairway: flat(tms2),
+		proto.CGreen: flat(tms3), proto.CSand: flat(tms11), proto.CWater: flat(tms4),
+		proto.CLeaf: flat(tms12), proto.CDark: flat(black), proto.CTrunk: flat(tms6), proto.CCup: flat(black),
+	}, Ball: rgb(white), Pole: rgb(white), Flag: rgb(tms8), Map: map[uint8]Fill{proto.CLeaf: flat(black)}},
 	"zx": {Fills: [proto.NClasses]Fill{
 		proto.CSky: flat(0x00D7D7), proto.CRough: flat(0x00C000), proto.CFairway: flat(0x00FF00),
 		proto.CGreen: flat(0xFFFF00), proto.CSand: flat(0xFFFFFF), proto.CWater: flat(0x0000D7),
@@ -106,6 +126,9 @@ func Draw(s *view.Scene, cp project.Caps, lk Look, tall int) *image.RGBA {
 	for y := 0; y < s.H; y++ {
 		for x := 0; x < s.W; x++ {
 			f := lk.Fills[s.Pix[y*s.W+x]]
+			if m, ok := lk.Map[s.Pix[y*s.W+x]]; ok && s.Kind == proto.SkMap {
+				f = m
+			}
 			c := f.A
 			if f.Pat[y&3]>>(3-x&3)&1 != 0 {
 				c = f.B

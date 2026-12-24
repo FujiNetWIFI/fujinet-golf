@@ -48,6 +48,7 @@ type Client struct {
 	SV       byte        // the scene being received or held
 	Scene    *view.Scene // whole and decoded (nil while it arrives)
 	SceneErr error
+	SceneLen int       // the whole scene's bytes
 	Scenes   int       // whole scenes so far
 	Ready    []Segment // segments whole and not played yet
 	Garbled  int
@@ -235,6 +236,7 @@ func (c *Client) apply(typ byte, p []byte) {
 		c.raw = append(c.raw, p[4:]...)
 		if flags&proto.VLast != 0 {
 			c.Scene, c.SceneErr = view.Decode(c.raw, c.Caps)
+			c.SceneLen = len(c.raw)
 			c.Scenes++
 		}
 	case proto.CSScript:

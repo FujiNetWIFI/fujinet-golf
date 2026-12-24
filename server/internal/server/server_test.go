@@ -352,3 +352,70 @@ func TestGarbage(t *testing.T) {
 		t.Fatalf("after the nonsense: %d rooms: %v", len(c.Rooms), err)
 	}
 }
+
+// TestTMSAgainstBots: a TMS9918A machine (the Coleco Adam, the ColecoVision:
+// two classes in each 8x1 cell of a 256x136 picture) plays three holes
+// against two bots. Every scene it is sent is one the server drew, small
+// enough for its link, and obeys its cells.
+func TestTMSAgainstBots(t *testing.T) {
+	r := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	cp := project.Presets["tms"]
+	for _, plat := range []int{proto.PlatAdam, proto.PlatColeco} {
+		cp.Plat = plat
+		c := r.dial(map[int]string{proto.PlatAdam: "dev1", proto.PlatColeco: "dev2"}[plat], "tms", cp, false)
+		seq, _ := c.Act(proto.ActStart)
+		if err := c.Until(5*time.Second, func() bool { return c.Acked == seq }); err != nil || c.Phase() != proto.PhPlay {
+			t.Fatalf("start: phase %d: %v", c.Phase(), err)
+		}
+		swings, scenes, checked, biggest := 0, 0, 0, 0
+		deadline := time.Now().Add(120 * time.Second)
+		for c.Phase() != proto.PhOver {
+			if time.Now().After(deadline) {
+				t.Fatalf("still playing: phase %d hole %d", c.Phase(), c.State[proto.OHole])
+			}
+			if _, err := c.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+				t.Fatal(err)
+			}
+			if c.SceneErr != nil {
+				t.Fatalf("scene: %v", c.SceneErr)
+			}
+			if c.Scene != nil && c.Scenes != checked {
+				checked = c.Scenes
+				scenes++
+				biggest = max(biggest, c.SceneLen)
+				for y := 0; y < cp.H; y++ {
+					for x := 0; x < cp.W; x += 8 {
+						a, n := c.Scene.Pix[y*cp.W+x], 1
+						b := a
+						for i := 1; i < 8; i++ {
+							if p := c.Scene.Pix[y*cp.W+x+i]; p != a && p != b {
+								if n == 2 {
+									t.Fatalf("scene %d: three classes in the cell at %d,%d", c.SV, x, y)
+								}
+								b, n = p, 2
+							}
+						}
+					}
+				}
+			}
+			if did, err := c.Auto(); err != nil {
+				t.Fatal(err)
+			} else if did == "swing" {
+				swings++
+			}
+			if c.Phase() == proto.PhCard {
+				c.Act(proto.ActDone)
+			}
+		}
+		for hole := 0; hole < 3; hole++ {
+			if n := c.State[proto.OCard+hole]; n < 1 || n > 12 {
+				t.Errorf("card: hole %d: %d", hole+1, n)
+			}
+		}
+		if swings < 6 || scenes < swings || biggest > 2000 {
+			t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
+		}
+		t.Logf("platform %d: %d swings, %d scenes, the biggest %d bytes, %d bytes in", plat, swings, scenes, biggest, c.BytesIn)
+		c.Bye()
+	}
+}

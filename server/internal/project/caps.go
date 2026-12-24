@@ -120,6 +120,9 @@ var Presets = map[string]Caps{
 	"mono": {W: 280, H: 160, Par: 58, Hz: 60, Family: proto.FamFree, Buf: 512},
 	// TRS-80 Model I block graphics: 128x48, one bit
 	"blocks": {W: 128, H: 36, Par: 34, Hz: 60, Family: proto.FamFree, Buf: 256, Flags: proto.CapPlain},
+	// TMS9918A Graphics II (Coleco Adam, ColecoVision): two of its fifteen
+	// colours in each 8x1 cell; 17 of the screen's 24 rows are the picture
+	"tms": {W: 256, H: 136, Par: 73, Hz: 60, Family: proto.FamCell, P1: 8, P2: 1, Buf: 512, Flags: proto.CapExact, Plat: proto.PlatAdam},
 	// ZX Spectrum: two inks in each 8x8 cell
 	"zx": {W: 256, H: 144, Par: 64, Hz: 50, Family: proto.FamCell, P1: 8, P2: 8, Buf: 512},
 	// Intellivision: 20x12 cards (here 20x10 with two text rows kept), 48
