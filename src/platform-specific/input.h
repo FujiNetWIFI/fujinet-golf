@@ -27,6 +27,11 @@
 #define TXT_CARD   "#"
 #define TXT_RETURN "START"
 #define TXT_AIM    " STICK: AIM/CLUB  FIRE: SWING LOWER: MAP"
+#elif defined(__APPLE2__)       /* (a II+ has no up and down arrows: A and Z) */
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "RETURN"
+#define TXT_AIM    " ARROWS:AIM  A,Z:CLUB  SPACE:SWING M:MAP"
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

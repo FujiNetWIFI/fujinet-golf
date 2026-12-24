@@ -10,5 +10,7 @@ server/golfd
 server/refview
 tools/atarisim/asim
 tools/tmssim/tmsrun
+tools/a2rig/a2rig
+src/apple2/test/*/*.slots
 __pycache__/
 *.lis

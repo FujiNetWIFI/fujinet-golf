@@ -18,6 +18,7 @@ type Caps struct {
 	Family     int
 	P1, P2, P3 int
 	Fg         int // FamCard: classes that may be a card's foreground (0: any)
+	Fg2        int // FamPal: the second palette half's classes (Fg: the first's)
 	Buf        int // a script segment, bytes
 	Flags      int
 	Plat       int
@@ -29,11 +30,11 @@ func (c Caps) Exact() bool { return c.Flags&proto.CapExact != 0 }
 // Key names the client's shape: clients with the same key get the same
 // bytes.
 func (c Caps) Key() string {
-	return fmt.Sprintf("%dx%d/%d/%d/f%d.%d.%d.%d.%x/b%d/%x", c.W, c.H, c.Par, c.Hz, c.Family, c.P1, c.P2, c.P3, c.Fg, c.Buf, c.Flags)
+	return fmt.Sprintf("%dx%d/%d/%d/f%d.%d.%d.%d.%x.%x/b%d/%x", c.W, c.H, c.Par, c.Hz, c.Family, c.P1, c.P2, c.P3, c.Fg, c.Fg2, c.Buf, c.Flags)
 }
 
 // Inks, Gap and Bands are FamLine's numbers; CellW and CellH FamCell's and
-// FamCard's; Cards FamCard's budget.
+// FamCard's (and FamPal's); Cards FamCard's budget.
 func (c Caps) Inks() int  { return c.P1 }
 func (c Caps) Gap() int   { return max(1, c.P2) }
 func (c Caps) Bands() int { return c.P3 }
@@ -41,9 +42,20 @@ func (c Caps) CellW() int { return c.P1 }
 func (c Caps) CellH() int { return c.P2 }
 func (c Caps) Cards() int { return c.P3 }
 
+// HelloLen is how long this client's HELLO is.
+func (c Caps) HelloLen() int {
+	if c.Family == proto.FamPal {
+		return proto.HelloLenPal
+	}
+	return proto.HelloLen
+}
+
 // Hello is the caps as HELLO bytes 18-32 (the fixed part of a HELLO after
-// the room and the name).
+// the room and the name), and a FamPal client's two more where p has room.
 func (c Caps) Hello(p []byte) {
+	if len(p) >= proto.HelloLenPal {
+		p[proto.HFg2], p[proto.HFg2+1] = byte(c.Fg2), byte(c.Fg2>>8)
+	}
 	p[proto.HW], p[proto.HW+1] = byte(c.W), byte(c.W>>8)
 	p[proto.HH] = byte(c.H)
 	p[proto.HPar] = byte(c.Par)
@@ -75,6 +87,9 @@ func ParseHello(p []byte) (Caps, error) {
 		Flags:  int(p[proto.HCaps]),
 		Plat:   int(p[proto.HPlat]),
 	}
+	if len(p) >= proto.HelloLenPal {
+		c.Fg2 = int(p[proto.HFg2]) | int(p[proto.HFg2+1])<<8
+	}
 	return c, c.Check()
 }
 
@@ -102,6 +117,13 @@ func (c Caps) Check() error {
 		}
 		if c.Family == proto.FamCard && (c.P3 < 4 || c.P1*c.P2 > 64 || c.W/c.P1*(c.H/c.P2) > 4096) {
 			return fmt.Errorf("card family: %d cards of %dx%d", c.P3, c.P1, c.P2)
+		}
+	case proto.FamPal:
+		if c.P1 < 2 || c.P1 > 8 || c.P2 < 1 || c.P2 > 16 || c.W%c.P1 != 0 || c.H%c.P2 != 0 {
+			return fmt.Errorf("cells of %dx%d in %dx%d", c.P1, c.P2, c.W, c.H)
+		}
+		if all := 1<<proto.NClasses - 1; c.Fg&all == 0 || c.Fg2&all == 0 {
+			return fmt.Errorf("palette family: halves %x and %x", c.Fg, c.Fg2)
 		}
 	default:
 		return fmt.Errorf("display family %d", c.Family)

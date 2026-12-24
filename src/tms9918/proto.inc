@@ -11,6 +11,7 @@
         defc    MAX_HOLES = 18
         defc    ROOM_REC = 24
         defc    HELLO_LEN = 33
+        defc    HELLO_LEN_PAL = 35
         defc    COURSE_NAME = 16
         defc    AUTHOR_LEN = 8
         defc    COURSE_REC = 28
@@ -29,11 +30,13 @@
         defc    H_BUF = 29
         defc    H_CAPS = 31
         defc    H_PLAT = 32
+        defc    H_FG2 = 33
         defc    HELLO_WATCH = 1
         defc    FAM_FREE = 0
         defc    FAM_LINE = 1
         defc    FAM_CELL = 2
         defc    FAM_CARD = 3
+        defc    FAM_PAL = 4
         defc    CAP_EXACT = 1
         defc    CAP_PLAIN = 2
         defc    PLAT_TEST = 0
@@ -41,6 +44,7 @@
         defc    PLAT_ATARI5200 = 2
         defc    PLAT_ADAM = 3
         defc    PLAT_COLECO = 4
+        defc    PLAT_APPLE2 = 5
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

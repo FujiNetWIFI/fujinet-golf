@@ -419,3 +419,60 @@ func TestTMSAgainstBots(t *testing.T) {
 		c.Bye()
 	}
 }
+
+// TestApple2AgainstBots: an Apple II in hi-res (a byte's seven dots are of
+// one palette half: its HELLO is two bytes longer and names the halves)
+// and in double hi-res each play three holes against two bots. Every scene
+// is one the server drew, small enough for the link, and in hi-res no byte
+// holds a class of each half.
+func TestApple2AgainstBots(t *testing.T) {
+	r := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	for room, name := range map[string]string{"dev1": "a2hgr", "dev2": "a2dhgr"} {
+		cp := project.Presets[name]
+		c := r.dial(room, name, cp, false)
+		seq, _ := c.Act(proto.ActStart)
+		if err := c.Until(5*time.Second, func() bool { return c.Acked == seq }); err != nil || c.Phase() != proto.PhPlay {
+			t.Fatalf("%s: start: phase %d: %v", name, c.Phase(), err)
+		}
+		swings, scenes, checked, biggest := 0, 0, 0, 0
+		deadline := time.Now().Add(120 * time.Second)
+		for c.Phase() != proto.PhOver {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: still playing: phase %d hole %d", name, c.Phase(), c.State[proto.OHole])
+			}
+			if _, err := c.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+				t.Fatal(err)
+			}
+			if c.SceneErr != nil {
+				t.Fatalf("%s: scene: %v", name, c.SceneErr)
+			}
+			if c.Scene != nil && c.Scenes != checked {
+				checked = c.Scenes
+				scenes++
+				biggest = max(biggest, c.SceneLen)
+				for i := 0; cp.Family == proto.FamPal && i < cp.W*cp.H; i += 7 {
+					seen := 0
+					for _, v := range c.Scene.Pix[i : i+7] {
+						seen |= 1 << v
+					}
+					if seen&^cp.Fg != 0 && seen&^cp.Fg2 != 0 {
+						t.Fatalf("%s: scene %d: the byte at %d,%d holds classes %b", name, c.SV, i%cp.W, i/cp.W, seen)
+					}
+				}
+			}
+			if did, err := c.Auto(); err != nil {
+				t.Fatal(err)
+			} else if did == "swing" {
+				swings++
+			}
+			if c.Phase() == proto.PhCard {
+				c.Act(proto.ActDone)
+			}
+		}
+		if swings < 6 || scenes < swings || biggest > 2400 {
+			t.Errorf("%s: %d swings, %d scenes, the biggest %d bytes", name, swings, scenes, biggest)
+		}
+		t.Logf("%s: %d swings, %d scenes, the biggest %d bytes, %d bytes in", name, swings, scenes, biggest, c.BytesIn)
+		c.Bye()
+	}
+}

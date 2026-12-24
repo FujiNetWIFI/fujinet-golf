@@ -9,8 +9,9 @@ rows of cards all see the same shot land in the same place.
   the ball, the bots, the course library and the course editor.
 - **Course editor**: a web page `golfd` serves. Anyone can draw a course;
   a published course gets a number, and any room's host can play it.
-- **Clients** (`src/`): the Atari 400/800/XL/XE and the Atari 5200 first. The
-  rest are ports to come (docs/PORTING.md).
+- **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200 and the
+  Apple II (hi-res and double hi-res). The rest are ports to come
+  (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -50,6 +51,22 @@ carries; the last shot's result.
 On the 5200: the stick aims and picks the club, the top button is FIRE, the
 lower button the map, `#` the scorecard, `4` and `6` turn the view, `*` is
 ESC and START is RETURN; a name is picked from a wheel of letters.
+
+**On the Apple II** (`tnfs://apps.irata.online/fujinet-golf/apple2/golf.po`,
+a ProDOS disk; your own build is `r2r/apple2/golf.po`): the disk holds two
+programs and starts the one for the machine. On a II+, whose ROM starts
+only a Disk II by itself, type `PR#7` (the FujiNet's slot) at BASIC's
+prompt. A 128K //e, a //c or a
+IIgs plays in double hi-res, sixteen colours; any other Apple II with 64K
+(a II+, a 64K //e) plays in hi-res. Hold `H` or `D` while the disk boots,
+or press it at the title, for the other; in hi-res `C` at the title changes
+to the fills for a screen of one colour (a green or amber monitor) and
+back. The arrows aim; up and down, or `A` and `Z` (a II+ has no up and down
+arrows), pick the club and move down lists; SPACE or a joystick's button
+(Open-Apple) is FIRE; `M`, `S`, `<` `>`, RETURN and ESC are as above. A
+joystick works too. The sounds play on a Mockingboard when there is one,
+else as clicks of the speaker; a II+ with no Mockingboard has no clock, and
+times the swing gauge by its own loop.
 
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
@@ -105,6 +122,7 @@ every server has are in `server/courses/` (drafts made by
     make test                    the server's tests
     make atari                   r2r/atari/golf.atr (cc65 in the defoogi container)
     make atari5200               r2r/atari5200/golf.a52 (the FujiNet 5200 cartridge, flat 32K)
+    make apple2                  r2r/apple2/golf.po (hi-res and double hi-res, one ProDOS disk)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -141,8 +159,16 @@ defaults to `us`.
 - `tools/atarisim/rig.sh SCRIPT OUT`: the Atari client live against a
   private `golfd` and fujinet-pc, in a network namespace of their own.
   `tools/a52sim/rig.sh SCENARIO OUT` is the 5200's, in MAME.
+- `make fixture-apple2 && make apple2 TEST=1 && tools/a2sim/refcheck.py`: the
+  Apple II's hi-res page (and the auxiliary memory's half, in double
+  hi-res) against the page bytes the server's reference makes, byte for
+  byte (0 is the gate), in MAME; `MACHINE=apple2p` runs it on a II+.
+- `tools/a2rig/rig.sh SCRIPT OUT`: the Apple II client live (AppleWin's
+  core with a FujiNet in it, from fujinet-go-apple2-desktop) against a
+  private `golfd`. `MODE=hgr` or `dhgr` picks the program.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
-  of a few holes, for judging the look.
+  of a few holes, for judging the look. `-as a2hgr -screen mono` and
+  `-as a2dhgr -words` are the Apple II's screens.
 
 ## Layout
 
@@ -158,4 +184,6 @@ defaults to `us`.
 | `server/internal/server`, `proto`, `lobby` | the stream protocol, the rooms, the lobby |
 | `src/` | the client, platform neutral; `src/platform-specific/*.h` is what a platform implements |
 | `src/atari/` | the Atari: ANTIC mode E, display list interrupts for the bands, players and missiles |
+| `src/apple2/` | the Apple II: hi-res and double hi-res from one source, layers kept and put back for what moves |
+| `server/internal/apple2` | the Apple II's fills, page bytes and screens: the client's tables are written from it (`cmd/a2gen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

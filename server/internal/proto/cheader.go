@@ -21,15 +21,17 @@ func CHeader(w io.Writer) {
 		"PROTO_VERSION", Version, "MAX_FRAME", MaxFrame, "MAX_PAYLOAD", MaxPayload, "WINDOW", Window,
 		"GOLF_PORT", Port, "GOLF_APPKEY", AppKey, "NAME_LEN", NameLen, "ROOM_LEN", RoomLen, "SEATS", Seats,
 		"NO_SEAT", NoSeat, "MAX_HOLES", MaxHoles, "ROOM_REC", RoomRec, "HELLO_LEN", HelloLen,
+		"HELLO_LEN_PAL", HelloLenPal,
 		"COURSE_NAME", CourseName, "AUTHOR_LEN", AuthorLen, "COURSE_REC", CourseRec)
 	group("HELLO",
 		"H_FLAGS", HFlags, "H_ROOM", HRoom, "H_NAME", HName, "H_W", HW, "H_H", HH, "H_PAR", HPar, "H_HZ", HHz,
 		"H_FAMILY", HFamily, "H_P1", HP1, "H_P2", HP2, "H_P3", HP3, "H_FG", HFg, "H_BUF", HBuf, "H_CAPS", HCaps,
-		"H_PLAT", HPlat, "HELLO_WATCH", HelloWatch)
-	group("display families", "FAM_FREE", FamFree, "FAM_LINE", FamLine, "FAM_CELL", FamCell, "FAM_CARD", FamCard)
+		"H_PLAT", HPlat, "H_FG2", HFg2, "HELLO_WATCH", HelloWatch)
+	group("display families", "FAM_FREE", FamFree, "FAM_LINE", FamLine, "FAM_CELL", FamCell, "FAM_CARD", FamCard,
+		"FAM_PAL", FamPal)
 	group("capabilities", "CAP_EXACT", CapExact, "CAP_PLAIN", CapPlain)
 	group("platforms", "PLAT_TEST", PlatTest, "PLAT_ATARI", PlatAtari, "PLAT_ATARI5200", PlatAtari5200,
-		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco)
+		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco, "PLAT_APPLE2", PlatApple2)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)

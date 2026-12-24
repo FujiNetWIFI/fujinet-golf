@@ -6,13 +6,17 @@
  *
  * A test build waits at start-up for the rig to poke test_scene (a button
  * goes on to the game): 1-4 a scene; +16: then the fixture's drive is played
- * over it. Then test_bar and test_cur show the swing gauge.
+ * over it; +32: it is our shot (the aim mark, the gauge: the rig's stick).
+ * 64: no scene, every sound in turn, a second and a half apart (the shot's
+ * by their numbers, then the screens'). After a scene, test_bar and
+ * test_cur show the swing gauge.
  */
 #ifdef TEST_SCENES
 #include <string.h>
 #include "game.h"
 #include "plat.h"
 #include "input.h"
+#include "sound.h"
 #ifdef __CC65__
 #pragma rodata-name (push, "FIXTURE")   /* (its own segment: the 5200 keeps it in the main ROM) */
 #endif
@@ -27,13 +31,23 @@ uint8_t test_bar, test_cur = 0x80;      /* the rig's: the gauge filled test_bar 
 void test_check(void)
 {
     uint16_t t, off, len;
-    uint8_t n, k;
+    uint8_t n, k, barred = 0;
     const uint8_t *p;
     (void)t;
     while (!test_scene) {               /* the rig's poke; a button: the game */
         tick();
         if (ev_btn || ev_key != KEY_NONE)
             return;
+    }
+    if (test_scene == 64) {
+        for (n = 1; n <= SND_ROLL + 5; ++n) {
+            snd_cue(n <= SND_ROLL ? n : UI_TICK + (n - SND_ROLL - 1), 0);
+            for (k = 0; k < 90; ++k)
+                tick();
+        }
+        test_done = 3;
+        for (;;)
+            tick();
     }
     n = (test_scene & 15) - 1;
     if (n >= FX_SCENES)
@@ -52,6 +66,12 @@ void test_check(void)
     st[O_PHASE] = PH_PLAY;
     st[O_SV] = view_sv;
     st[O_SUBJECT] = st[O_SEAT] = NONE;
+    if (test_scene & 32) {
+        my_seat = st[O_SEAT] = st[O_SUBJECT] = 0;
+        st[O_SUB] = SS_AIM;
+        st[O_AIMX] = view_hdr[SN_AIMX];
+        st[O_AIMX + 1] = view_hdr[SN_AIMX + 1];
+    }
     play_enter();
     if (test_scene & 16) {
         memcpy(script, fx_script, sizeof(fx_script));
@@ -61,10 +81,13 @@ void test_check(void)
     for (;;) {
         tick();
         play_frame();
-        if (test_bar)
+        if (test_bar) {                 /* the rig's gauge (never over the player's own: +32) */
             pm_bar(test_bar - 1, test_cur);
-        else
+            barred = 1;
+        } else if (barred) {
             pm_bar_off();
+            barred = 0;
+        }
         if (!seg_ready && (test_scene & 16))
             test_done = 2;              /* the script has ended */
     }

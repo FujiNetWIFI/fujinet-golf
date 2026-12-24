@@ -20,14 +20,14 @@
 #define QUIET_SAY  60           /* frames of silence before a quiet credit (and every 256 after) */
 
 uint8_t st[STATE_LEN];
-#ifdef __CC65__
+#if defined(__CC65__) && !defined(__APPLE2__)   /* (the Apple's BSS has the room) */
 #pragma bss-name (push, "HIGH")
 #endif
 static uint8_t stage[STATE_LEN];
 uint8_t rooms[MAX_ROOMS][ROOM_REC];
 uint8_t courses[COURSE_PAGE][COURSE_REC];
 uint8_t script[SCRIPT_BUF];
-#ifdef __CC65__
+#if defined(__CC65__) && !defined(__APPLE2__)
 #pragma bss-name (pop)
 #endif
 uint16_t course_first, course_total;
@@ -135,7 +135,11 @@ uint8_t net_open(void)
 
 static void hello_frame(void)
 {
+#ifdef VIEW_FG2                         /* a palette family: its second half's classes */
+    static uint8_t h[HELLO_LEN_PAL];
+#else
     static uint8_t h[HELLO_LEN];
+#endif
     memset(h, 0, sizeof(h));
     h[0] = PROTO_VERSION;
     strncpy((char *)h + H_ROOM, srv_table, ROOM_LEN);
@@ -155,6 +159,10 @@ static void hello_frame(void)
     h[H_BUF + 1] = SCRIPT_BUF >> 8;
     h[H_CAPS] = PLAT_CAPS;
     h[H_PLAT] = PLAT_ID;
+#ifdef VIEW_FG2
+    h[H_FG2] = (uint8_t)VIEW_FG2;
+    h[H_FG2 + 1] = VIEW_FG2 >> 8;
+#endif
     send(SC_HELLO, h, sizeof(h));
 }
 

@@ -196,7 +196,7 @@ static void hud(void)
     if (st[O_FALL_PCT] && st[O_UNIT]) {
         while (p < line + 29)
             *p++ = ' ';
-        p = add(p, "FALLS ");
+        p = add(p, "FALL ");            /* (to the row's last column: 29 + 5 + 2 + 1 + 3) */
 #endif
         p = add(p, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
         *p++ = ' ';

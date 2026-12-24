@@ -79,7 +79,7 @@ These are starting points, not promises: each port begins with step 1.
 | Atari 5200 | line, 4 inks | done: `src/atari` with `src/atari5200`; a flat 32K cartridge, nearly full |
 | Atari 7800 | free | MARIA 160A; a palette a zone |
 | Atari 2600 | line, 2 inks | the 40-pixel playfield; text on the 36-column kernel |
-| Apple II | free | HGR; colour by dither and artifact |
+| Apple II | palette 7x1; free | done: `src/apple2`. Hi-res (any Apple II with 64K) and double hi-res (128K) |
 | ColecoVision, Adam, MSX | cell 8x1 | TMS9918 Graphics II; ColecoVision has 1K of RAM |
 | ZX Spectrum | cell 8x8 | (or 8x2 with a multicolour engine) |
 | Intellivision | card 8x8 | 20x12 cards, 64 definable shared with sprites |
@@ -95,6 +95,12 @@ These are starting points, not promises: each port begins with step 1.
 | OSI Challenger 1P | free | character-ROM blocks, one bit |
 | TRS-80 Model I | free | 128x48 blocks, one bit |
 | BBC Micro | free | mode 1 or 4 |
+
+- **`FAM_PAL`**: a bitmap whose cells each show the classes of one palette
+  half only. Apple II hi-res: a byte is seven dots and a palette bit, so
+  blue and orange cannot share a byte with green and violet. HELLO names
+  each half's classes; black and white are in both. Where a cell held both
+  halves the server leaves an outline of the darkest class both can show.
 
 ## The Atari, as the worked example
 
@@ -127,3 +133,55 @@ These are starting points, not promises: each port begins with step 1.
   counts every byte it takes (`CAP_EXACT`).
 - **The clock**: sixtieths from RTCLOK on NTSC and PAL alike; the gauge goes
   by it, the script by display frames (HELLO says 50 or 60).
+
+## The Apple II: a machine with no sprites and two screens
+
+`src/apple2` is two programs from one source (`-DDHGR`): GOLFD draws in
+double hi-res, GOLFH in hi-res, and `GOLF.SYSTEM` (tools/a2loader) loads
+the one for the machine.
+
+- **The fills are the server's.** `server/internal/apple2` has each class's
+  fill for both screens, builds the page bytes a scene becomes, and paints
+  them as a composite, an RGB or a one-colour screen (`refview -as a2hgr`,
+  `a2mono`, `a2dhgr`). `cmd/a2gen` writes the client's tables from the same
+  package, so the reference pictures and the machine's memory are the same
+  bytes, and the gate (`tools/a2sim/refcheck.py`) compares bytes.
+- **Hi-res is 280 dots wide**, not 140 pixels: a fill is a pattern of dots
+  (green is every odd dot, the green's surface green and white checked), so
+  edges fall on any dot and a screen of one colour shows a dither. The
+  colour fills read badly on such a screen (sky and fairway are the same
+  stripes): there is a second table for it, and its HELLO has no halves.
+- **A fill changes down the rows**, so a repeated row is not a copy of the
+  bytes above: the row's bytes of the stream are kept and run again. A row
+  is finished when the row counter moves, not when the byte counter is 0 (a
+  row that begins with less than a byte of dots had that too: the first
+  live round stopped three rows short of a picture).
+- **No row of a fill may be empty**: a far strip of water one row high
+  landed on a pattern's thin row and vanished.
+- **What moves is layers**, bottom to top the pole, the flag, the golfer,
+  the aim mark, the shadow, the ball, the gauge: each keeps the bytes under
+  it. The game only says where things are; once a pass the layers from the
+  lowest one that changed come off, top first, and go back on. The golfer's
+  new pose is made from the bytes kept under him and written whole, so he
+  never blinks. In hi-res everything that moves is white edged with black,
+  or black: any byte shows those, whatever its palette bit.
+- **Double hi-res's auxiliary half** is reached with 80STORE on and PAGE2:
+  code anywhere else runs on (RAMRD would take the program's own memory
+  away). The hi-res switch stays on under the text screens, or PAGE2 picks
+  nothing.
+- **The words** are mixed mode's four text rows in hi-res, which the text
+  screens use too: they are kept and put back. Double hi-res draws them in
+  the page with the client's letters, doubled, only where they changed. The
+  machine's text has no arrows: the wind's are `^ V < >`.
+- **The clock** is polled, never an interrupt: a Mockingboard's timer, the
+  //e's and the IIgs's vertical blank (50 a second is found by counting a
+  frame), the //c's latched one. A II+ has none: its passes are padded to a
+  jiffy, and while the gauge is up nothing of uneven length is done (no
+  link, no paddles).
+- **A II+ with nothing in its game socket reads its buttons as down**: a
+  button that is down at start-up is not a button.
+- **The rigs**: tools/a2sim (MAME, offline: a TEST build's scenes; the
+  auxiliary half is dumped through PAGE2) and tools/a2rig (AppleWin's core
+  with a FujiNet in it, live against a private server). AppleWin answers a
+  SmartPort call in no time at all: the real card's cost is not in any
+  measurement made there.

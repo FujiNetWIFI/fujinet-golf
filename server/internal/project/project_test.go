@@ -127,7 +127,62 @@ func obeys(t *testing.T, name string, cp project.Caps, fit *project.Fitted, sc *
 				}
 			}
 		}
+	case proto.FamPal:
+		cw, ch := cp.CellW(), cp.CellH()
+		for cy := 0; cy < cp.H; cy += ch {
+			for cx := 0; cx < cp.W; cx += cw {
+				seen := 0
+				for y := cy; y < cy+ch; y++ {
+					for x := cx; x < cx+cw; x++ {
+						seen |= 1 << sc.Pix[y*cp.W+x]
+					}
+				}
+				if seen&^cp.Fg != 0 && seen&^cp.Fg2 != 0 {
+					t.Fatalf("%s: cell %d,%d holds classes %b: neither half (%b, %b) shows them all", name, cx/cw, cy/ch, seen, cp.Fg, cp.Fg2)
+				}
+			}
+		}
 	}
+}
+
+// TestHelloPal: a palette family's HELLO is two bytes longer, and says
+// each half's classes; without them it is refused.
+func TestHelloPal(t *testing.T) {
+	cp := project.Presets["a2hgr"]
+	if cp.HelloLen() != proto.HelloLenPal || project.Presets["atari"].HelloLen() != proto.HelloLen {
+		t.Fatalf("hello lengths %d and %d", cp.HelloLen(), project.Presets["atari"].HelloLen())
+	}
+	p := make([]byte, cp.HelloLen())
+	cp.Hello(p)
+	got, err := project.ParseHello(p)
+	if err != nil || got != cp {
+		t.Fatalf("read back %+v (%v), sent %+v", got, err, cp)
+	}
+	if cp.Fg&cp.Fg2 == 0 || cp.Fg == cp.Fg2 {
+		t.Fatalf("halves %b and %b: some class must be in both, and some in one", cp.Fg, cp.Fg2)
+	}
+	if _, err := project.ParseHello(p[:proto.HelloLen]); err == nil {
+		t.Fatal("a palette family with one half was let in")
+	}
+	// the outline: where the halves met, the pixels are a class both show
+	c := load(t, "sio-springs")
+	h := &c.Holes[1]
+	fit := project.Fit(project.Render(h, project.View(cp, h.Tee, h.Tee.Heading(h.Pin)), cp, h.Tee.Heading(h.Pin)), cp)
+	raw := project.Render(h, project.View(cp, h.Tee, h.Tee.Heading(h.Pin)), cp, h.Tee.Heading(h.Pin))
+	changed := 0
+	for i, v := range fit.Pix {
+		if v == raw.Pix[i] {
+			continue
+		}
+		changed++
+		if 1<<v&cp.Fg&cp.Fg2 == 0 {
+			t.Fatalf("pixel %d,%d became class %d, which only one half shows", i%cp.W, i/cp.W, v)
+		}
+	}
+	if changed == 0 || changed > cp.W*cp.H/20 {
+		t.Fatalf("%d pixels outlined of %d", changed, cp.W*cp.H)
+	}
+	t.Logf("%d pixels outlined of %d", changed, cp.W*cp.H)
 }
 
 func popcount(v int) int {

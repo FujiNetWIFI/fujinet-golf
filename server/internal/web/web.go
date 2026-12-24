@@ -272,6 +272,7 @@ type Preset struct {
 }
 
 var presetLabels = map[string]string{
+	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)",
 	"atari": "Atari 8-bit / 5200", "mono": "Monochrome bitmap", "intv": "Intellivision (cards)",
 	"zx": "ZX Spectrum (2 inks a cell)", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
 	"lowres": "Low-res console", "vga": "16-colour bitmap",
@@ -316,10 +317,6 @@ func preview(b []byte) ([]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("no machine called %q", req.As)
 	}
-	lk, ok := look.Looks[req.As]
-	if !ok {
-		lk = look.Looks["vga"]
-	}
 	ball := h.Tee
 	if req.Kind == "putt" {
 		ball = h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(8))
@@ -349,7 +346,7 @@ func preview(b []byte) ([]byte, error) {
 	}
 	tall := max(1, int(math.Round(640/(float64(cp.W)*float64(cp.Par)/64))))
 	var out bytes.Buffer
-	if err := png.Encode(&out, look.Draw(sc, cp, lk, tall)); err != nil {
+	if err := png.Encode(&out, look.Paint(req.As, "", sc, cp, tall)); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil

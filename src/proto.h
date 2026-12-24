@@ -17,6 +17,7 @@
 #define MAX_HOLES          18
 #define ROOM_REC           24
 #define HELLO_LEN          33
+#define HELLO_LEN_PAL      35
 #define COURSE_NAME        16
 #define AUTHOR_LEN         8
 #define COURSE_REC         28
@@ -37,6 +38,7 @@
 #define H_BUF              29
 #define H_CAPS             31
 #define H_PLAT             32
+#define H_FG2              33
 #define HELLO_WATCH        1
 
 /* display families */
@@ -44,6 +46,7 @@
 #define FAM_LINE           1
 #define FAM_CELL           2
 #define FAM_CARD           3
+#define FAM_PAL            4
 
 /* capabilities */
 #define CAP_EXACT          1
@@ -55,6 +58,7 @@
 #define PLAT_ATARI5200     2
 #define PLAT_ADAM          3
 #define PLAT_COLECO        4
+#define PLAT_APPLE2        5
 
 /* classes */
 #define C_SKY              0

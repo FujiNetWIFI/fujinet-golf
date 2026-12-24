@@ -6,6 +6,10 @@
 #   make atari                     r2r/atari/golf.atr (48K Atari 400/800, XL/XE; cc65 in defoogi)
 #   make atari TEST=1              r2r/atari-test/golf.atr: with the offline test scenes (tools/atarisim)
 #   make atari5200                 r2r/atari5200/golf.a52 (the FujiNet 5200 cartridge; flat 32K)
+#   make apple2                    r2r/apple2/golf.po (Apple II: hi-res on any with 64K, double
+#                                  hi-res on a 128K //e, //c or IIgs; cc65 in defoogi)
+#   make apple2 TEST=1             r2r/apple2-test/golf.po: with the offline test scenes (tools/a2sim)
+#   make fixture-apple2            src/apple2/test/*/fixture.h: its test scenes
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -19,7 +23,7 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 adam coleco gen fixture editor-test FORCE
+.PHONY: server test proto atari atari5200 apple2 adam coleco gen gen-apple2 fixture fixture-apple2 editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -70,6 +74,32 @@ _cache/fnlib-a52/fujinet-a52.lib: tools/atari5200/mkfnlib.sh
 
 atari5200: gen _cache/fnlib-a52/fujinet-a52.lib
 	defoogi make -f tools/atari5200/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+
+# The Apple II: two programs on one ProDOS disk (tools/apple2/build.mk). Its
+# tables are written from the server's own (server/internal/apple2), which
+# the reference pictures are drawn with.
+gen-apple2: gen/config.h gen/atari/golfer.s FORCE
+	cd server && go run ./cmd/a2gen -o ../gen/apple2
+	$(PYTHON) tools/apple2/mksfx.py src/atari/sound.c gen/apple2/sfx.s
+
+_cache/fujinet-lib/$(FUJINET_LIB)-apple2/fujinet-apple2-$(FUJINET_LIB).lib:
+	@mkdir -p _cache/fujinet-lib/$(FUJINET_LIB)-apple2
+	curl -L -o _cache/fujinet-lib/apple2.zip https://github.com/FujiNetWIFI/fujinet-lib/releases/download/v$(FUJINET_LIB)/fujinet-lib-apple2-$(FUJINET_LIB).zip
+	cd _cache/fujinet-lib/$(FUJINET_LIB)-apple2 && unzip -o ../apple2.zip
+
+_cache/apple2/PRODOS8-2.4.3.po:
+	@mkdir -p _cache/apple2
+	curl -L -o $@ https://releases.prodos8.com/ProDOS_2_4_3.po
+
+apple2: gen-apple2 _cache/fujinet-lib/$(FUJINET_LIB)-apple2/fujinet-apple2-$(FUJINET_LIB).lib _cache/apple2/PRODOS8-2.4.3.po
+	defoogi make -f tools/apple2/build.mk FUJINET_LIB=$(FUJINET_LIB) $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+
+# its test scenes: hi-res (and what its other fills make of them), double hi-res
+fixture-apple2:
+	cd server && for m in hgr:a2hgr dhgr:a2dhgr; do \
+	  mkdir -p ../src/apple2/test/$${m%%:*}; \
+	  go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as $${m##*:} -fixture ../src/apple2/test/$${m%%:*}/fixture.h -o ../build/fixture-$${m##*:}.png; \
+	done
 
 # the test scenes: a picture and a shot as the Atari is sent them
 # The Coleco Adam: z88dk in the defoogi container unless it is installed
