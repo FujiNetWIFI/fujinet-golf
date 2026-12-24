@@ -18,9 +18,12 @@ art, the words and the sounds are original. No real course is copied.
 
 ## Playing (Atari)
 
-Boot `r2r/atari/golf.atr` from the FujiNet (48K, no cartridge). From the
-FujiNet lobby the game sits you straight down in the room you picked;
-started by itself it asks your name and lists the server's rooms.
+Pick FujiNet Golf in the FujiNet lobby, or boot
+`tnfs://apps.irata.online/fujinet-golf/atari/golf.atr` (48K, no cartridge;
+the 5200's cartridge image is `.../fujinet-golf/atari5200/golf.a52`). Your
+own build is `r2r/atari/golf.atr`. From the lobby the game sits you
+straight down in the room you picked; started by itself it asks your name
+and lists the server's rooms.
 
 **The waiting room.** The first to sit down is the host. The host's stick
 moves down the list and changes a line: the course (left and right step
@@ -74,7 +77,12 @@ par for each hole already gone.
 
 ## Courses
 
-`golfd -web :9915 -data ./data` serves the editor at `http://host:9915/`.
+The course editor is at <https://apps.irata.online/golf/>: what is
+published there can be played in the rooms on fujinet.online a minute
+later (a host types the course's number in the waiting room).
+
+`golfd -web :9915 -data ./data` serves an editor of your own at
+`http://host:9915/`.
 Draw ground (fairway, green, sand, water; everything else is rough) as
 shapes, plant trees, place the tee and the pin, set par and the green's
 fall. The preview is the server's own renderer: pick a machine and see the
