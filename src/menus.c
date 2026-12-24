@@ -1,0 +1,214 @@
+/*
+ * menus.c -- the title, the name and the room list (text screens), and the
+ * little things every screen uses: a frame's tick, messages, numbers.
+ */
+#include <string.h>
+#include "game.h"
+#include "scr.h"
+#include "input.h"
+#include "plat.h"
+#include "sound.h"
+
+static uint8_t prev_dir;
+
+void tick(void)
+{
+    frame_wait();
+    input_poll();
+    input_take();
+}
+
+uint8_t pressed(uint8_t bit)
+{
+    return (inp_dir & bit) && !(prev_dir & bit);
+}
+
+void tick_dir(void)
+{
+    prev_dir = inp_dir;
+}
+
+void centre(uint8_t row, const char *s)
+{
+    uint8_t n = strlen(s);
+    scr_text(row, n < SCR_COLS ? (SCR_COLS - n) / 2 : 0, s);
+}
+
+char *add(char *p, const char *s)
+{
+    while (*s)
+        *p++ = *s++;
+    *p = 0;
+    return p;
+}
+
+/* v in decimal at out; returns the end (a 0 there) */
+char *numstr(char *out, uint16_t v)
+{
+    char b[6], *q = b + 5;
+    *q = 0;
+    do {
+        *--q = '0' + v % 10;
+        v /= 10;
+    } while (v);
+    return add(out, q);
+}
+
+void message(const char *a, const char *b, uint8_t frames)
+{
+    scr_begin();
+    scr_row(10, PAL_HEAD);
+    scr_row(11, PAL_HEAD);
+    scr_row(12, PAL_HEAD);
+    centre(10, a);
+    centre(12, b);
+    scr_show();
+    if (!frames) {
+        do {
+            tick();
+        } while (!ev_btn && ev_key == KEY_NONE);
+        return;
+    }
+    while (frames--)
+        tick();
+}
+
+void title(void)
+{
+    uint8_t r;
+    scr_begin();
+    for (r = 3; r < 8; ++r)
+        scr_row(r, PAL_TITLE);
+    centre(4, "F U J I N E T   G O L F");
+    centre(6, "EIGHT PLAYERS, ANY MACHINE");
+    centre(11, "PICK A CLUB, FIND YOUR LINE,");
+    centre(12, "AND MIND THE WATER.");
+    centre(15, "COURSES BY EVERYONE: BUILD YOUR OWN");
+    centre(16, "IN THE COURSE EDITOR.");
+    scr_row(20, PAL_HILITE);
+    centre(20, "PRESS FIRE");
+    scr_show();
+    do {
+        tick();
+    } while (!ev_btn && ev_key == KEY_NONE);
+    snd_cue(UI_GO, 0);
+}
+
+#ifdef NAME_WHEEL
+/* no keyboard: a letter wheel. The stick's up and down turn it, right or
+   the button takes the letter, left takes one back; START is done. */
+static const char wheel[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+#endif
+
+void name_entry(void)
+{
+    uint8_t n = 0;
+#ifdef NAME_WHEEL
+    uint8_t w = 0;
+    char c[2];
+    c[1] = 0;
+#endif
+    scr_begin();
+    scr_row(8, PAL_HEAD);
+    centre(8, "WHAT'S YOUR NAME?");
+    scr_row(11, PAL_HILITE);
+#ifdef NAME_WHEEL
+    centre(16, "UP/DOWN: LETTER  FIRE: TAKE IT");
+    centre(18, "LEFT: BACK  START: DONE");
+#else
+    centre(16, "TYPE IT, THEN RETURN");
+#endif
+    scr_show();
+    for (;;) {
+        scr_clear_row(11);
+        scr_text(11, (SCR_COLS - NAME_LEN) / 2, my_name);
+#ifdef NAME_WHEEL
+        if (n < NAME_LEN) {
+            c[0] = wheel[w];
+            scr_text(11, (SCR_COLS - NAME_LEN) / 2 + n, c);
+        }
+#endif
+        scr_inverse(11, (SCR_COLS - NAME_LEN) / 2 + n, 1);
+        tick();
+        if (ev_key == KEY_RETURN && n)
+            break;
+#ifdef NAME_WHEEL
+        if (pressed(IN_UP))
+            w = w ? w - 1 : sizeof(wheel) - 2;
+        else if (pressed(IN_DOWN))
+            w = w < sizeof(wheel) - 2 ? w + 1 : 0;
+        else if ((pressed(IN_RIGHT) || ev_btn) && n < NAME_LEN)
+            ev_key = wheel[w];
+        else if (pressed(IN_LEFT))
+            ev_key = KEY_BACK;
+        tick_dir();
+#endif
+        if (ev_key == KEY_BACK && n)
+            my_name[--n] = 0;
+        else if (n < NAME_LEN && ((ev_key >= 'A' && ev_key <= 'Z') || (ev_key >= '0' && ev_key <= '9'))) {
+            my_name[n++] = ev_key;
+            my_name[n] = 0;
+            snd_cue(UI_TICK, 0);
+        }
+    }
+}
+
+/* The server's rooms: pick one. 1: srv_table is it; 0: none, or ESC. */
+uint8_t room_list(void)
+{
+    uint8_t n, i, cur = 0, k;
+    char line[LINE_BUF], *p;
+    static const char *const phase[] = { "WAITING", "ON HOLE", "ON HOLE", "FINISHING" };
+    message("ASKING FOR THE ROOMS", srv_host, 1);
+    n = net_rooms();
+    if (!n) {
+        message("NO ANSWER FROM", srv_host, 0);
+        return 0;
+    }
+    scr_begin();
+    scr_row(1, PAL_TITLE);
+    centre(1, "FUJINET GOLF: THE ROOMS");
+    scr_text(4, 4, "ROOM          PLAYERS");
+    centre(21, "UP/DOWN, THEN FIRE.  ESC: BACK");
+    scr_show();
+    for (;;) {
+        for (i = 0; i < n; ++i) {
+            scr_row(6 + i, i == cur ? PAL_HILITE : PAL_TEXT);
+            scr_clear_row(6 + i);
+            memset(line, ' ', 14);
+            for (k = 0; k < 12 && rooms[i][8 + k]; ++k)
+                line[k] = rooms[i][8 + k];
+            p = numstr(line + 14, rooms[i][20]);
+            p = add(p, " OF ");
+            p = numstr(p, rooms[i][21]);
+            p = add(p, "   ");
+            p = add(p, phase[rooms[i][22] & 3]);
+            if (rooms[i][22] == PH_PLAY || rooms[i][22] == PH_CARD) {
+                p = add(p, " ");
+                numstr(p, rooms[i][23]);
+            }
+            scr_text(6 + i, 4, line);
+        }
+        do {
+            tick();
+            if (net_poll() == NET_LOST)
+                return 0;
+            if (ev_key == KEY_ESC)
+                return 0;
+            if (ev_btn || ev_key == KEY_RETURN) {
+                for (k = 0; k < ROOM_LEN && rooms[cur][k]; ++k)
+                    srv_table[k] = rooms[cur][k] >= 'A' && rooms[cur][k] <= 'Z' ? rooms[cur][k] + 32 : rooms[cur][k];
+                srv_table[k] = 0;
+                snd_cue(UI_GO, 0);
+                return 1;
+            }
+            i = cur;
+            if (pressed(IN_UP) && cur)
+                --cur;
+            if (pressed(IN_DOWN) && cur + 1 < n)
+                ++cur;
+            tick_dir();
+        } while (i == cur);
+        snd_cue(UI_TICK, 0);
+    }
+}

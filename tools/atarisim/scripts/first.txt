@@ -1,0 +1,49 @@
+# boot, join dev1 (the lobby's keys are seeded), start the round, play a shot
+wait 120
+coldstart
+wait 1500
+shot 1-wait
+trig0 1
+wait 8
+trig0 0
+wait 400
+shot 2-tee
+wait 300
+shot 3-tee
+# swing: start the bar, take the power near the top, hit the line
+trig0 1
+wait 8
+trig0 0
+wait 40
+shot 4-bar
+wait 8
+trig0 1
+wait 8
+trig0 0
+wait 20
+shot 5-fall
+wait 28
+trig0 1
+wait 8
+trig0 0
+wait 60
+shot 6-flight
+wait 90
+shot 7-flight
+wait 400
+shot 8-after
+wait 600
+shot 9-next
+peek @view_sv 1
+peek @view_whole 1
+peek @vw_row 1
+peek @st+12 2
+peek @ns_err 1
+peek @ns_taken 1
+peek @seg_ready 1
+peek @seg_sid 1
+wait 300
+shot 10-later
+peek @view_sv 1
+peek @vw_row 1
+peek @ns_taken 1

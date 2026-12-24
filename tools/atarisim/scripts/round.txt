@@ -1,0 +1,62 @@
+# a whole three-hole round, the Atari's shots played by the rig hook: every
+# screen on the way
+wait 120
+coldstart
+wait 1500
+shot 01-wait
+trig0 1
+wait 8
+trig0 0
+wait 500
+shot 02-tee
+key m
+wait 10
+nokey
+wait 400
+shot 03-map
+key m
+wait 10
+nokey
+wait 400
+key s
+wait 10
+nokey
+wait 60
+shot 04-card
+key s
+wait 10
+nokey
+wait 60
+poke @play_auto 1
+wait 500
+shot 05-flight
+until @st 2 6000
+shot 06-card
+peek @net_resyncs 1
+peek @net_why 4
+peek @nst_seen 1
+wait 120
+shot 07-card
+poke @play_auto 2
+untilne @st 2 2000
+wait 600
+shot 08-hole2
+until @st+14 4 3000
+peek @net_resyncs 1
+peek @net_why 4
+peek @nst_seen 1
+wait 240
+shot 09-green
+until @st 3 9000
+peek @net_resyncs 1
+peek @net_why 4
+peek @nst_seen 1
+wait 120
+shot 10-final
+until @st 0 4000
+wait 120
+shot 11-wait-again
+peek @st 16
+peek @net_resyncs 1
+peek @net_why 4
+peek @nst_seen 1

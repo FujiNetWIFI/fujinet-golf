@@ -1,0 +1,33 @@
+# the swing gauge and a shot, with its sound: rising, the power taken, the
+# mark falling, the flight
+wait 120
+coldstart
+wait 1500
+trig0 1
+wait 8
+trig0 0
+wait 700
+shot 1-aim
+wav swing.wav
+trig0 1
+wait 8
+trig0 0
+wait 20
+shot 2-rise
+wait 26
+shot 3-high
+trig0 1
+wait 8
+trig0 0
+wait 16
+shot 4-fall
+wait 27
+trig0 1
+wait 8
+trig0 0
+wait 120
+shot 5-flight
+wait 420
+wav off
+shot 6-landed
+peek @net_why 4

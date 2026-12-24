@@ -1,0 +1,233 @@
+// refview draws what a client would show: the reference pictures every
+// real client is held to, and the sheets for judging the look.
+//
+//	refview -course ../courses/sio-springs.json -hole 1 -as atari -o tee.png
+//	refview -course ... -hole 4 -as intv -at 120,300 -o mid.png
+//	refview -course ... -hole 3 -kind map -as mono -o map.png
+//	refview -course ... -sheet out/      (every preset, a few holes)
+package main
+
+import (
+	"flag"
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"fujigolf/internal/course"
+	"fujigolf/internal/look"
+	"fujigolf/internal/project"
+	"fujigolf/internal/sim"
+	"fujigolf/internal/view"
+)
+
+func main() {
+	file := flag.String("course", "", "the course's JSON")
+	hole := flag.Int("hole", 1, "the hole, from 1")
+	as := flag.String("as", "atari", "the client's preset")
+	kind := flag.String("kind", "view", "view, putt or map")
+	at := flag.String("at", "", "the ball: x,y yards (default: the tee; putt: 8 yards short of the pin)")
+	turn := flag.Float64("turn", 0, "degrees right of the line to the pin")
+	out := flag.String("o", "refview.png", "the PNG to write")
+	tall := flag.Int("tall", 0, "screen pixels a row (0: fit about 800 wide)")
+	sheet := flag.String("sheet", "", "write a sheet of pictures into this folder instead")
+	fix := flag.String("fixture", "", "write the test scenes for a client as a C header (and FILE.N.slots: what its picture memory should hold)")
+	flag.Parse()
+	b, err := os.ReadFile(*file)
+	if err != nil {
+		log.Fatal(err)
+	}
+	c, err := course.Parse(b)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *sheet != "" {
+		sheets(c, *sheet)
+		return
+	}
+	if *hole < 1 || *hole > len(c.Holes) {
+		log.Fatalf("the course has %d holes", len(c.Holes))
+	}
+	h := &c.Holes[*hole-1]
+	cp, ok := project.Presets[*as]
+	if !ok {
+		log.Fatalf("no preset %q", *as)
+	}
+	ball := h.Tee
+	if *kind == "putt" {
+		ball = h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(8))
+	}
+	if *at != "" {
+		if _, err := fmt.Sscanf(*at, "%f,%f", &ball.X, &ball.Y); err != nil {
+			log.Fatal("-at x,y")
+		}
+	}
+	if *fix != "" {
+		fixture(h, cp, *fix)
+		return
+	}
+	img, info := shot(h, cp, *as, *kind, ball, *turn, *tall)
+	fmt.Println(info)
+	save(*out, img)
+}
+
+func save(name string, img image.Image) {
+	f, err := os.Create(name)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, img); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// shot renders one picture through the whole path a client's bytes take:
+// camera, picture, fit, SCENE bytes, decode, paint.
+func shot(h *course.Hole, cp project.Caps, as, kind string, ball course.Pt, turn float64, tall int) (*image.RGBA, string) {
+	var cam *project.Camera
+	head := ball.Heading(h.Pin) + turn*math.Pi/180
+	switch kind {
+	case "putt":
+		cam = project.Putt(cp, ball, h.Pin)
+	case "map":
+		cam = project.Map(cp, h)
+	default:
+		cam = project.View(cp, ball, head)
+	}
+	fit := project.Fit(project.Render(h, cam, cp, ball.Heading(h.Pin)), cp)
+	bytes := fit.Scene()
+	sc, err := view.Decode(bytes, cp)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if tall == 0 {
+		tall = max(1, int(math.Round(800/(float64(cp.W)*float64(cp.Par)/64))))
+	}
+	lk, ok := look.Looks[as]
+	if !ok {
+		lk = look.Looks["vga"]
+	}
+	info := fmt.Sprintf("%s %s: %dx%d, %d bytes", as, kind, cp.W, cp.H, len(bytes))
+	if len(fit.Bands) > 0 {
+		info += fmt.Sprintf(", %d bands", len(fit.Bands))
+	}
+	if len(fit.Cells) > 0 {
+		info += fmt.Sprintf(", %d cards", len(fit.Cards))
+	}
+	return look.Draw(sc, cp, lk, tall), info
+}
+
+// sheets writes, for a few holes, every preset's tee view, a mid-hole
+// view, a putt and the map, side by side.
+func sheets(c *course.Course, dir string) {
+	os.MkdirAll(dir, 0o755)
+	var names []string
+	for n := range project.Presets {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, hn := range []int{2, 3, 5} {
+		if hn > len(c.Holes) {
+			break
+		}
+		h := &c.Holes[hn-1]
+		// the second picture: where a straight drive ends, or short of a par 3's green
+		mid := h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(45))
+		if h.Par > 3 {
+			best := -1.0
+			for a := -0.5; a <= 0.5; a += 0.05 {
+				r := sim.Trace(h, h.Tee, sim.LieTee, sim.Swing{Club: 0, Heading: h.Tee.Heading(h.Pin) + a, Power: 1}, sim.Cond{})
+				if r.Kind == course.Fairway && r.Total > best {
+					best, mid = r.Total, r.End
+				}
+			}
+		}
+		for _, n := range names {
+			cp := project.Presets[n]
+			var row []*image.RGBA
+			for _, k := range []struct {
+				kind string
+				ball course.Pt
+			}{{"view", h.Tee}, {"view", mid}, {"putt", h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(7))}, {"map", h.Tee}} {
+				img, info := shot(h, cp, n, k.kind, k.ball, 0, max(1, int(math.Round(420/(float64(cp.W)*float64(cp.Par)/64)))))
+				fmt.Printf("hole %d %s\n", hn, info)
+				row = append(row, img)
+			}
+			w, tallest := 0, 0
+			for _, r := range row {
+				w += r.Bounds().Dx() + 8
+				tallest = max(tallest, r.Bounds().Dy())
+			}
+			all := image.NewRGBA(image.Rect(0, 0, w, tallest))
+			draw.Draw(all, all.Bounds(), image.White, image.Point{}, draw.Src)
+			x := 0
+			for _, r := range row {
+				draw.Draw(all, r.Bounds().Add(image.Pt(x, 0)), r, image.Point{}, draw.Src)
+				x += r.Bounds().Dx() + 8
+			}
+			save(filepath.Join(dir, fmt.Sprintf("hole%d-%s.png", hn, n)), all)
+		}
+	}
+}
+
+// fixture writes the offline test scenes for a client of shape cp: four
+// scenes of hole h (the tee, the fairway, a putt, the map) and a drive's
+// script, as C arrays, and beside it what each scene's pixels are (a byte
+// a pixel: the ink slot for a FamLine client, else the class).
+func fixture(h *course.Hole, cp project.Caps, name string) {
+	head := h.Tee.Heading(h.Pin)
+	mid := h.Tee.Add(h.Pin.Sub(h.Tee).Mul(0.55))
+	green := h.Pin.Add(course.Dir(h.Pin.Heading(h.Tee)).Mul(6))
+	cams := []*project.Camera{
+		project.View(cp, h.Tee, head),
+		project.View(cp, mid, mid.Heading(h.Pin)),
+		project.Putt(cp, green, h.Pin),
+		project.Map(cp, h),
+	}
+	f, err := os.Create(name)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "/* GENERATED by `make fixture` (refview -fixture): the test scenes. */\n")
+	array := func(n string, b []byte) {
+		fmt.Fprintf(f, "static const unsigned char %s[%d] = {", n, len(b))
+		for i, v := range b {
+			if i%20 == 0 {
+				fmt.Fprintf(f, "\n   ")
+			}
+			fmt.Fprintf(f, " %d,", v)
+		}
+		fmt.Fprintf(f, "\n};\n")
+	}
+	var first *project.Picture
+	for i, cam := range cams {
+		fit := project.Fit(project.Render(h, cam, cp, head), cp)
+		if i == 0 {
+			first = fit.Picture
+		}
+		b := fit.Scene()
+		b[0] = byte(i + 1)
+		array(fmt.Sprintf("fx_scene%d", i+1), b)
+		px := fit.Pix
+		if fit.Slot != nil {
+			px = fit.Slot
+		}
+		if err := os.WriteFile(fmt.Sprintf("%s.%d.slots", name, i+1), px, 0o644); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("scene %d: %d bytes, %d bands\n", i+1, len(b), len(fit.Bands))
+	}
+	res := sim.Shot(h, h.Tee, sim.LieTee, sim.Swing{Club: 0, Heading: head, Power: 1}, sim.Cond{Seed: 1})
+	segs := project.Script(first, res, cp, false)
+	array("fx_script", segs[0])
+	fmt.Fprintf(f, "#define FX_SCENES %d\n", len(cams))
+	fmt.Fprintf(f, "static const unsigned char *const fx_scenes[] = { fx_scene1, fx_scene2, fx_scene3, fx_scene4 };\n")
+	fmt.Fprintf(f, "static const unsigned int fx_lens[] = { sizeof(fx_scene1), sizeof(fx_scene2), sizeof(fx_scene3), sizeof(fx_scene4) };\n")
+}

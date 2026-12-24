@@ -1,0 +1,15 @@
+# where do the bad frames start? counters after each step
+wait 120
+coldstart
+wait 1500
+trig0 1
+wait 6
+trig0 0
+wait 600
+peek @net_why 4
+key m
+wait 10
+nokey
+wait 400
+peek @net_why 4
+peek @nst_seen 1

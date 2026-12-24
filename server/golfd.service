@@ -1,0 +1,38 @@
+# systemd unit for the FujiNet Golf server: the game's stream on TCP 9914
+# (FujiNet netstream) -- open it.
+#
+# Install:
+#   go build -o golfd ./cmd/golfd
+#   sudo mkdir -p /srv/fujinet-golf && sudo cp golfd /srv/fujinet-golf/
+#   sudo cp golfd.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now golfd
+[Unit]
+Description=FujiNet Golf server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/srv/fujinet-golf
+ExecStart=/srv/fujinet-golf/golfd
+Environment=GOLF_STREAM_ADDR=:9914
+# The course editor and the library it keeps (the courses in /var/lib/golfd);
+# GOLF_WEB_PROXY=1 behind a proxy that sets X-Forwarded-For.
+#Environment=GOLF_WEB_ADDR=:9915
+#Environment=GOLF_DATA=/var/lib/golfd
+#StateDirectory=golfd
+# ...or the courses of a library kept elsewhere (a golfd with the editor):
+#Environment=GOLF_LIBRARY=https://example.org/golf/
+# Lobby listing (lobby key 0x14): off unless GOLF_LOBBY is qa, prod or a URL.
+#Environment=GOLF_LOBBY=qa
+#Environment=GOLF_REGION=us
+#Environment=GOLF_SERVER_URL=tcp://example.org:9914/
+#Environment=GOLF_CLIENT_ATARI=tnfs://example.org/fujinet-golf/atari/golf.atr
+#Environment=GOLF_CLIENT_ATARI5200=tnfs://example.org/fujinet-golf/atari5200/golf.a52
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+# golfd posts "offline" to the lobby on SIGTERM: give it the time
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,60 @@
+/* view.h -- the picture the server sends, and what moves over it. */
+#ifndef VIEW_INCLUDED
+#define VIEW_INCLUDED
+
+#include <stdint.h>
+
+/* what HELLO says of this machine's picture */
+#if defined(__ATARI__) || defined(__ATARI5200__)
+#define VIEW_W      160
+#define VIEW_H      136
+#define VIEW_PAR    109         /* a pixel is two colour clocks by one line */
+#define VIEW_FAMILY FAM_LINE
+#define VIEW_P1     4           /* four inks a row */
+/* The inks change no nearer than this many rows apart. Each change is a
+ * display list interrupt of about a line and a half. On the 800 the serial
+ * port's IRQ must get in between them: at two rows apart it could not, and
+ * netstream's bytes were overrun wherever a picture had many bands (the
+ * map). The 5200's link is the cartridge's mailbox: no IRQ to starve. */
+#ifdef __ATARI5200__
+#define VIEW_P2     2
+#else
+#define VIEW_P2     3
+#endif
+#define VIEW_P3     40
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    40          /* the golfer's rows */
+#endif
+
+/* The swing gauge, in rows of the picture. Its height is the square root of
+ * the power: a tick every 10% is nearer the next the higher it is, so a soft
+ * shot has as much of the gauge as a hard one. Above 100% is the overswing;
+ * under the line, where the falling mark is caught late. */
+#define BAR_G     90            /* rows from the line to 100% */
+#define BAR_MAX   99            /* ...to the top: (99/90) squared is 121% */
+#define BAR_LOW   30            /* rows under the line */
+#define BAR_ZERO  102           /* the line's row */
+
+extern uint8_t view_sv;         /* the scene held, or coming */
+extern uint8_t view_whole;      /* ...all of it */
+extern uint8_t view_hdr[];      /* its header (proto.h's SN_*) */
+
+void view_init(void);
+void view_begin(uint8_t sv);                    /* a new scene's first bytes follow */
+void view_feed(const uint8_t *p, uint8_t n);
+void view_show(void);                           /* the picture on, with its words */
+void view_blank(void);                          /* the picture is stale: clear it */
+
+void hud_text(uint8_t row, uint8_t col, const char *s);  /* row 0 above, 1-3 under */
+void hud_clear(uint8_t row);
+
+void pm_wipe(void);
+void pm_ball(uint16_t x, uint8_t y, uint8_t size, uint8_t sy);
+void pm_aim(uint16_t xq, uint8_t row);
+void pm_pin(uint16_t x, uint8_t y, uint8_t h);
+void pm_golfer(uint8_t pose, uint16_t bx, uint8_t by);
+void pm_bar(uint8_t level, uint8_t cursor);
+void pm_bar_off(void);
+
+#endif

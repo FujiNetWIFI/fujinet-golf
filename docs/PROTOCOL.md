@@ -1,0 +1,223 @@
+# FujiNet Golf stream protocol (version 1)
+
+One TCP connection per client: FujiNet netstream on the Atari, a socket
+elsewhere. The constants are in `server/internal/proto/`; `make proto` writes
+them as `src/proto.h`. Multi-byte numbers are little-endian.
+
+The server owns the whole game. The world is flat and measured in yards; the
+ball, the rules and the bots are all there. Each client says what its screen
+is (its HELLO), and the server sends it everything **already drawn for that
+screen**: the picture of the hole as rows of pixels it can show, and each
+shot's flight in its own pixels and frames. A client never asks what the
+ground is or where the ball went; it draws what it is told, so every screen
+agrees on every stroke, whatever its resolution or colours.
+
+## Framing
+
+Every frame is COBS-encoded and ends in a `0` byte. Decoded, a frame is
+
+    type, payload..., sum1, sum2
+
+`sum1`/`sum2` are Fletcher-16 (mod 255) over type and payload. A decoded
+frame is at most 128 bytes, so a payload is at most 125. A receiver that
+loses or garbles a byte drops that frame and finds the next at the next `0`.
+
+## Flow control
+
+The server keeps at most 192 encoded bytes in flight to a client. The client
+reports how many bytes it has taken from its receive ring, mod 256 (`C`), at
+least every 48 bytes. A client that is behind gets nothing new built for it.
+
+A client that counts every byte the stream delivers says so (`CAP_EXACT`):
+its `D` and `R` then move only the count of bytes taken. Without it, a `D`
+or an `R` says "nothing is on its way to me": only right for a client that
+stops its link while it plays.
+
+A byte lost on the way is counted by the server and never by the client, so
+the window would stay that much smaller for good. A client that has heard
+nothing for a second says so with a quiet credit; if the server has sent
+nothing for half a second either, it takes the client's count for its own.
+
+## Client → server
+
+| type | payload | meaning |
+|---|---|---|
+| `H` | 33 bytes, below | hello: sit down in a room (or watch) |
+| `T` | (1: dev rooms too) | list the rooms |
+| `L` | first16 | list the courses, eight from that place in the list |
+| `A` | seq, act, args | an action (`ACT_*`); seq is never 0, a repeated seq is acknowledged and not applied again |
+| `D` | sid, seg, taken | segment `seg` of shot `sid` has been played |
+| `R` | taken, cat16 | resync: send the state, the scene and the script again, whole (cat16: catalog bytes held) |
+| `C` | taken (, 1) | credit. With a second byte of 1 it is a quiet credit: nothing has come for a second |
+| `P` | — | keepalive (answered with a commit) |
+| `B` | — | leave and hang up |
+
+### HELLO
+
+| byte | |
+|---|---|
+| 0 | version (1) |
+| 1 | flags: 1 watch only |
+| 2-9 | room id, NUL padded |
+| 10-17 | name, NUL padded |
+| 18-19 | picture width, pixels (32-640) |
+| 20 | picture height, pixels (24-240) |
+| 21 | pixel aspect, width/height in 64ths (64: square; Atari mode E is 109) |
+| 22 | frame rate: 50 or 60 |
+| 23 | display family (below) |
+| 24-26 | the family's three numbers |
+| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any) |
+| 29-30 | script buffer, bytes (64 or more) |
+| 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns) |
+| 32 | platform id (for the logs) |
+
+### Display families
+
+What the picture must obey. The server fits every picture to it before
+sending: classes that cannot be shown become their nearest that can.
+
+| family | numbers | the picture |
+|---|---|---|
+| `FAM_FREE` 0 | — | any class on any pixel. The client owns a fill for each class: a colour, or a dither pattern on a one-bit screen |
+| `FAM_LINE` 1 | inks, gap, bands | at most `inks` classes on a row; the set changes at most every `gap` rows and `bands` times (ANTIC with display list interrupts; the 2600's playfield) |
+| `FAM_CELL` 2 | cell width, height | at most two classes in each cell (attribute screens) |
+| `FAM_CARD` 3 | cell width, height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged |
+
+### Actions
+
+| act | args | when |
+|---|---|---|
+| `ACT_AIM` 1 | x16 | your shot: the aim mark's place, quarter pixels (the others see it move) |
+| `ACT_CLUB` 2 | club | your shot: the club in hand |
+| `ACT_TURN` 3 | dir (0 left, 1 right) | your shot: turn the view; a new scene follows |
+| `ACT_SWING` 4 | club, x16, power, snap, sv | swing: the aim mark's place, power 0-120 (over 100 is an overswing), snap -100..100 (the timing mistake: early hooks, late slices), and the scene it was aimed in. A swing aimed in a scene the client no longer has is not played |
+| `ACT_VIEW` 5 | kind | look at the map (`SK_MAP`) or back at the hole (`SK_VIEW`): this client only |
+| `ACT_SET` 6 | setting, value | the host, in the waiting room |
+| `ACT_COURSE` 7 | num16 | the host picks the course by its number |
+| `ACT_START` 8 | — | the host starts the round |
+| `ACT_DONE` 9 | — | seen the scorecard |
+| `ACT_LEAVE` 10 | — | give up the seat (a bot keeps its card), keep watching |
+
+## Server → client
+
+| type | payload | meaning |
+|---|---|---|
+| `Q` | runs of off16, len, bytes | into the STATE being built |
+| `C` | ack seq | the STATE being built is whole: it becomes the STATE |
+| `T` | index, count, record[24] | a room (count 0: none) |
+| `L` | index16, count16, record[28] | a course (no record: the list ends before `index`) |
+| `E` | code | `ERR_NO_ROOM`, `ERR_VERSION`, `ERR_FULL`, `ERR_CAPS` |
+| `K` | off16, bytes | the CATALOG |
+| `V` | sv, flags, off16, bytes | the SCENE (flags 1: whole after this frame) |
+| `S` | sid, seg, flags, off16, bytes | a SCRIPT segment (flags 1: the segment is whole; 2: the script's last) |
+
+Room record: id[8], name[12], people seated, seats (8), phase, hole.
+Course record: num16, name[16], author[8], holes, par.
+
+## The client's documents
+
+### CATALOG
+
+Sent once after HELLO, in `K` frames: the words and numbers every client
+shows, so they are the server's to change. STATE says its length and
+Fletcher-16.
+
+    version
+    clubs:    n, then carry16 (yards at full power) and a name each
+    lies:     n names (tee, fairway, rough, sand, green)
+    tiers:    n names (the bots' skill)
+    settings: n, then a label, a count and that many choices each
+    messages: n names (MSG_*)
+
+A name is its length, then its letters. A setting's value is an index into
+its choices.
+
+### STATE
+
+363 bytes, patched as it changes (`Q` then `C`). The layout is proto.h's
+`O_*`. In short: the phase (waiting room, a hole, the scorecard, the final
+scorecard); the hole, its par and length; whose ball the view follows (the
+subject) and what that seat is doing; the scene to show (`O_SV`) and the shot
+in the air (`O_SID`); the lie, the distance to the pin (yards, or feet on
+the green), the club, the stroke; the wind relative to the view; where the
+subject's aim mark is; the putting bar's length in feet; the green's fall;
+the shot clock; the last message; the settings and the course; eight seat
+records (name, flags, strokes, score against par, holes done, its ball on
+the map); the pars and every seat's strokes on every hole.
+
+### SCENE
+
+The picture: what the client shows of the hole. `O_SV` in STATE names the
+scene to show; a `V` frame at offset 0 starts a new one (whatever was
+arriving is dropped). A client that turns its view, asks for the map, or
+whose subject moves gets a new scene.
+
+Header (17 bytes):
+
+| byte | |
+|---|---|
+| 0 | sv |
+| 1 | kind: `SK_VIEW` behind the ball, `SK_PUTT` on the green, `SK_MAP` from above |
+| 2 | the horizon's row (255: above the picture) |
+| 3-5 | the ball at rest: x16, y (x 65535: none) |
+| 6-9 | the pin: x16, y of its foot, its height in rows (0: not in sight) |
+| 10 | the row the aim mark slides along |
+| 11-12 | the aim mark at rest (the caddie's line), quarter pixels |
+| 13-16 | the aim mark's lowest and highest x, quarter pixels |
+
+Body, by family:
+
+- **Free, cell:** rows of runs of classes.
+- **Line:** a band table (count; then for each band its first row and one
+  class for each ink slot), then rows of runs of slot numbers.
+- **Card:** a count and that many patterns (a cell's height in bytes each,
+  a set bit foreground, the high bit leftmost); then the cells, row by row,
+  as `n, pattern, fg<<4|bg` for n cells alike (pattern 0: all bg).
+
+Rows of runs: each byte is `ink<<4 | n` for a run of n pixels (1-15); n 0
+means the next byte is the run's length less 16 (16-271). A row ends when
+its pixels are full. `F0|k` repeats the row above k+1 times.
+
+Classes: 0 sky, 1 rough, 2 fairway, 3 green, 4 sand, 5 water, 6 leaf, 7
+dark (pines, shade, beyond the bounds on the map), 8 trunk, 9 cup.
+
+The pin, the ball, the golfer and the aim mark are the client's own to draw
+(sprites, or pens on a bitmap), from the header and the script.
+
+### SCRIPT
+
+A shot as its watchers play it, a frame at a time, in the scene it was
+struck in. Segments fit the client's buffer; each ends in `OP_END`, and the
+client answers each with `D` before the next comes. Positions are fixed
+point: x 16.8, y and the shadow's y 8.8; speeds are 8.8 a frame.
+
+| op | args | |
+|---|---|---|
+| `OP_END` 0 | | the segment is over |
+| `OP_SET` 1 | x(3) y(2) shadow y(2) | put the ball and its shadow |
+| `OP_FLY` 2 | n, vx(2), vy(2), svy(2) | n frames: add the speeds each frame |
+| `OP_SIZE` 3 | s | the ball's size 1-3, 0 hidden (behind a tree, off the picture); +128: no shadow |
+| `OP_SOUND` 4 | id | `SND_*` |
+| `OP_WAIT` 5 | n | n frames still |
+| `OP_SWING` 6 | | the golfer swings (the client's own frames), then the script goes on |
+
+The server holds every frame of the fitted script within a pixel of the true
+flight (`server/internal/project/project_test.go`), and never moves the
+ball's numbers off the picture.
+
+## The swing
+
+The client runs the gauge and the server never sees it move: FIRE starts it
+rising, FIRE again takes the power, a mark falls back to the line, and a
+third FIRE on the line strikes the ball. It is timed in sixtieths of a
+second on every machine. The gauge's height is the square root of the
+power (a tick every 10%, nearer together toward the top), with an overswing
+zone above 100% and a zone under the line where the mark is caught late.
+
+## Turns
+
+By default strict turns: those yet to tee off, then the ball farthest from
+the hole. Everyone sees the shooter's scene and the shot's script, and the
+shot is over when everyone has played it (or a few seconds past its flight).
+With PLAY set to ALL AT ONCE, each seat plays its own ball in its own scene
+and the hole ends when everyone is in; a seat that is in sees the map.

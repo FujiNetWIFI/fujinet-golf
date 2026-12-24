@@ -1,0 +1,17 @@
+# play hole 1 by the hook, then see what happens to hole 2's scenes
+wait 120
+coldstart
+wait 1500
+trig0 1
+wait 6
+trig0 0
+wait 300
+poke @play_auto 2
+until @st 2 6000
+untilne @st 2 2000
+wait 900
+peek @net_why 4
+peek @net_bad 88
+peek @net_bad+136 88
+peek @net_bad+272 88
+shot hole2

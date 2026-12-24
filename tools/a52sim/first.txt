@@ -1,0 +1,17 @@
+# the 5200 live: join dev1 (the lobby's keys are seeded), start, let the rig hook play
+until net_heard 1 3000
+wait 180
+snap 01-wait
+press
+wait 700
+snap 02-tee
+poke play_auto 2
+wait 500
+snap 03-flight
+until st 2 7000
+wait 60
+snap 04-card
+wait 1500
+snap 05-hole2
+peek st 16
+peek net_resyncs 1

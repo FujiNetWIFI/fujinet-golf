@@ -1,0 +1,686 @@
+/*
+ * play.c -- a hole: the picture the server drew, the words around it, the
+ * aim, the club, the swing bar and the shot's flight.
+ *
+ * The bar is Mean 18's kind: FIRE starts it rising, FIRE again takes the
+ * power where it is (past 100 is an overswing: mistakes count for more),
+ * then a mark falls back to the line at the bar's foot and a third FIRE
+ * on the line hits the ball straight: early hooks it, late slices it. It
+ * is timed in sixtieths of a second on every machine. The server gets the
+ * club, where the aim mark was, the power and the timing, and sends back
+ * the flight as a SCRIPT in this screen's own pixels and frames.
+ */
+#include <string.h>
+#include "game.h"
+#include "scr.h"
+#include "input.h"
+#include "plat.h"
+#include "sound.h"
+
+enum { P_IDLE, P_AIM, P_UP, P_DOWN, P_SENT };
+
+#define BAR_SPEED  0x180        /* the gauge's rows a sixtieth, 8.8: the line to 100% in a second */
+#define SNAP_LATE  8            /* this late (or early) is the whole mistake, sixtieths */
+#define AIM_STEP   4            /* quarter pixels a step: a pixel, the least the mark can show */
+#define AIM_FIRST  12           /* sixtieths the stick is held before the mark runs */
+#define SWING_FRAMES 10         /* the golfer's downswing */
+#define EDGE_HOLD  24           /* the stick held at the picture's edge this long turns the view */
+
+static uint8_t mode, placed, card_up, want_map;
+static uint8_t club, shot_key, wait_sv, turn_t, held;
+static uint16_t aim;            /* quarter pixels */
+static uint16_t aim_sent;
+static uint8_t aim_t;
+static uint8_t level, bar_dir, fall_t, fall_n;    /* level: the power taken, per cent */
+static uint16_t bar_p;                  /* the gauge's height, rows 8.8 */
+static uint8_t bar_rows;                /* ...when the power was taken */
+static uint8_t bar_seen;                /* the clock when the gauge last moved */
+static void power_row(void);
+static uint8_t hud_n = 0xFF;
+static char line[LINE_BUF];
+
+/* the script being played */
+static const uint8_t *pc;
+static uint8_t playing, n_fly, n_wait, size, swing_t, vbi_seen;
+static uint16_t bxi, byf, syf;          /* the ball's x (pixels), y and shadow y (8.8) */
+static uint8_t bxf;
+static int16_t vx, vy, vs;
+
+static uint8_t mine(void)
+{
+    return my_seat != NONE && st[O_SUBJECT] == my_seat;
+}
+
+static uint8_t ready(void)
+{
+    /* the scene the server means is here, whole, and a view */
+    return view_whole && view_sv == st[O_SV] && view_hdr[SN_KIND] != SK_MAP;
+}
+
+/* ---- the words ---- */
+static void put(uint8_t row, const char *s)
+{
+    static char b[41];
+    uint8_t n = strlen(s);
+    if (n > 40)
+        n = 40;
+    memset(b, ' ', 40);
+    memcpy(b, s, n);
+    b[40] = 0;
+    hud_text(row, 0, b);
+}
+
+static const char *const arrows[8] = {
+    "\x1C ", "\x1C\x1F", "\x1F ", "\x1D\x1F", "\x1D ", "\x1E\x1D", "\x1E ", "\x1E\x1C",
+};
+
+static void hud(void)
+{
+    char *p, v[24];
+    uint8_t s = st[O_SUBJECT];
+    p = add(line, " HOLE ");
+    p = numstr(p, st[O_HOLE]);
+    p = add(p, "  PAR ");
+    p = numstr(p, st[O_PAR]);
+    p = add(p, "  ");
+    p = numstr(p, ST16(O_YARDS));
+    p = add(p, " YDS");
+    while (p < line + 26)
+        *p++ = ' ';
+    if (st[O_WIND_MPH]) {
+        p = add(p, "WIND ");
+        p = numstr(p, st[O_WIND_MPH]);
+        *p++ = ' ';
+        p = add(p, arrows[((st[O_WIND_DIR] + 1) >> 1) & 7]);
+    } else {
+        p = add(p, "CALM");
+    }
+    if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {
+        while (p < line + 37)
+            *p++ = ' ';
+        numstr(p, st[O_CLOCK]);
+    }
+    put(0, line);
+
+    if (s == NONE) {
+        put(1, view_hdr[SN_KIND] == SK_MAP ? " THE HOLE FROM ABOVE" : "");
+        put(2, "");
+        return;
+    }
+    line[0] = ' ';
+    p = line + 1;
+    if (mine())
+        p = add(p, "YOUR");
+    else {
+        memcpy(p, SEAT_NAME(s), NAME_LEN);
+        p[NAME_LEN] = 0;
+        p += strlen(p);
+        p = add(p, "'S");
+    }
+    p = add(p, " SHOT ");
+    p = numstr(p, st[O_STROKE]);
+    while (p < line + 20)
+        *p++ = ' ';
+    p = numstr(p, ST16(O_DIST));
+    p = add(p, st[O_UNIT] ? " FEET  " : " YARDS  ");
+    cat_lie(st[O_LIE], v);
+    add(p, v);
+    put(1, line);
+
+    p = add(line, " CLUB ");
+    cat_club(mode == P_IDLE ? st[O_CLUB] : club, v);
+    p = add(p, v);
+    if (st[O_PUTT_FT] && (mode == P_IDLE ? st[O_CLUB] : club) + 1 == cat_clubs()) {
+        p = add(p, "  THE BAR IS ");
+        p = numstr(p, st[O_PUTT_FT]);
+        p = add(p, " FEET");
+    } else {
+        p = add(p, "  ");
+        p = numstr(p, cat_carry(mode == P_IDLE ? st[O_CLUB] : club));
+        p = add(p, " YARDS");
+    }
+    if (st[O_FALL_PCT] && st[O_UNIT]) {
+        while (p < line + 29)
+            *p++ = ' ';
+        p = add(p, "FALLS ");
+        p = add(p, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
+        *p++ = ' ';
+        *p++ = '0' + st[O_FALL_PCT] / 10;
+        *p++ = '.';
+        *p++ = '0' + st[O_FALL_PCT] % 10;
+        *p = 0;
+    }
+    put(2, line);
+}
+
+static void message_row(void)
+{
+    char *p, v[24];
+    uint8_t s = st[O_MSG_SEAT];
+    if (mode == P_AIM) {
+        put(3, " STICK: AIM, CLUB   FIRE: SWING   M: MAP");
+        return;
+    }
+    if (mode == P_UP || mode == P_DOWN) {
+        put(3, mode == P_UP ? " POWER    %   FIRE: TAKE IT" : " POWER    %   FIRE ON THE LINE");
+        power_row();
+        return;
+    }
+    if (!st[O_MSG] || s >= SEATS) {
+        put(3, "");
+        return;
+    }
+    line[0] = ' ';
+    memcpy(line + 1, SEAT_NAME(s), NAME_LEN);
+    line[1 + NAME_LEN] = 0;
+    p = line + strlen(line);
+    p = add(p, ": ");
+    cat_msg(st[O_MSG], v);
+    p = add(p, v);
+    if (ST16(O_MSG_VAL) && st[O_MSG] < MSG_GIMME) {
+        p = add(p, ", ");
+        p = numstr(p, ST16(O_MSG_VAL));
+        add(p, " YARDS");
+    }
+    put(3, line);
+}
+
+/* ---- the things on the picture ---- */
+static uint16_t hdr16(uint8_t o)
+{
+    return view_hdr[o] | view_hdr[o + 1] << 8;
+}
+
+static void show_aim(void)
+{
+    if (!ready() || st[O_SUBJECT] == NONE || (st[O_SUB] != SS_AIM && mode == P_IDLE)) {
+        pm_aim(0, 0xFF);
+        return;
+    }
+    pm_aim(mode == P_IDLE ? ST16(O_AIMX) : aim, view_hdr[SN_AIMROW]);
+}
+
+static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
+static void pose(uint8_t n);
+
+/* the scene is whole: the pin, the ball and the golfer go on it */
+static void place(void)
+{
+    uint8_t i, n = 0;
+    placed = view_sv;
+    pm_bar_off();
+    pm_golfer(0xFF, 0, 0);
+    if (view_hdr[SN_KIND] == SK_MAP) {
+        /* the map: our ball, and up to three others */
+        pm_pin(hdr16(SN_PINX), view_hdr[SN_PINY], 5);
+        pm_aim(0, 0xFF);
+        if (my_seat != NONE && (SEAT(my_seat, S_FLAGS) & SF_USED))
+            pm_ball(SEAT(my_seat, S_MAPX) | SEAT(my_seat, S_MAPX + 1) << 8, SEAT(my_seat, S_MAPY), 2, 0xFF);
+        (void)i;
+        (void)n;
+        return;
+    }
+    pm_pin(hdr16(SN_PINX), view_hdr[SN_PINY], view_hdr[SN_PINH]);
+    posed = 0xFF;
+    if (hdr16(SN_BALLX) != 0xFFFFu) {
+        pm_ball(hdr16(SN_BALLX), view_hdr[SN_BALLY], 2, 0xFF);
+        pose(0);
+    }
+    show_aim();
+}
+
+static void pose(uint8_t n)
+{
+    if (n == posed)
+        return;
+    posed = n;
+    if (view_hdr[SN_KIND] == SK_VIEW && hdr16(SN_BALLX) != 0xFFFFu)
+        pm_golfer(n, hdr16(SN_BALLX), view_hdr[SN_BALLY]);
+}
+
+/* it is our shot: the caddie's club and line to begin with */
+static void begin_aim(void)
+{
+    mode = P_AIM;
+    club = st[O_CLUB];
+    aim = ST16(O_AIMX);
+    aim_sent = aim;
+    level = 0;
+    pm_bar_off();
+    snd_cue(UI_TURN, 0);
+}
+
+void play_enter(void)
+{
+    mode = P_IDLE;
+    playing = 0;
+    card_up = want_map = 0;
+    placed = 0;
+    shot_key = 0xFF;
+    wait_sv = 0;
+    hud_clear(0);
+    hud_clear(1);
+    hud_clear(2);
+    hud_clear(3);
+    if (view_sv != st[O_SV])            /* the last hole's picture is not this one's */
+        view_blank();
+    view_show();
+    play_state();
+}
+
+void play_state(void)
+{
+    uint8_t key;
+    if (card_up) {
+        card_draw();
+        return;
+    }
+    /* a turn is a seat's stroke on a hole: a new one starts our aim */
+    key = (uint8_t)(st[O_SUBJECT] * 16 + st[O_STROKE] + st[O_HOLE] * 64);
+    if (mine() && st[O_SUB] == SS_AIM) {
+        if (mode == P_IDLE && !playing && key != shot_key) {
+            shot_key = key;
+            begin_aim();
+        }
+    } else if (mode != P_IDLE && !(mode == P_SENT && st[O_SUB] == SS_FLY)) {
+        mode = P_IDLE;                  /* no longer ours (the clock, or the hole ended) */
+        pm_bar_off();
+    }
+    if (mode == P_SENT && st[O_SUB] == SS_AIM && mine() && net_acked && !playing && !seg_ready && key != shot_key) {
+        shot_key = key;
+        begin_aim();
+    }
+    hud();
+    if (hud_n != st[O_MSG_N] || mode == P_IDLE)
+        message_row();
+    hud_n = st[O_MSG_N];
+    if (ready() && placed == view_sv && !playing)
+        show_aim();
+}
+
+uint8_t play_esc(void)
+{
+    if (card_up) {
+        card_up = 0;
+        view_show();
+        return 1;
+    }
+    if (want_map) {
+        uint8_t a = SK_VIEW;
+        want_map = 0;
+        net_act(ACT_VIEW, &a, 1);
+        return 1;
+    }
+    return 0;
+}
+
+/* ---- the script ---- */
+void play_script(void)
+{
+    if (!seg_ready || !ready() || playing)
+        return;                         /* (play_frame starts it once the scene is whole) */
+    pc = script;
+    playing = 1;
+    n_fly = n_wait = 0;
+    vbi_seen = vbi_count;
+    if (mode != P_IDLE) {
+        mode = P_IDLE;
+        pm_bar_off();
+    }
+    pm_aim(0, 0xFF);
+    message_row();
+}
+
+static void draw_ball(void)
+{
+    pm_ball(bxi, byf >> 8, size & 0x7F, (size & SIZE_NO_SHADOW) ? 0xFF : (uint8_t)(syf >> 8));
+}
+
+static void fly(void)
+{
+    uint16_t f = (uint16_t)bxf + (uint8_t)vx;
+    bxf = (uint8_t)f;
+    bxi += (vx >> 8) + (f >> 8);
+    byf += vy;
+    syf += vs;
+}
+
+/* one frame of the script */
+static void script_frame(void)
+{
+    if (swing_t) {
+        if (--swing_t == SWING_FRAMES / 2)
+            pose(3);
+        if (!swing_t)
+            pose(4);
+        return;
+    }
+    if (n_fly) {
+        --n_fly;
+        fly();
+        draw_ball();
+        return;
+    }
+    if (n_wait) {
+        --n_wait;
+        return;
+    }
+    for (;;) {
+        switch (*pc++) {
+        case OP_END:
+            playing = 0;
+            net_done();
+            return;
+        case OP_SET:
+            bxf = pc[0];
+            bxi = pc[1] | pc[2] << 8;
+            byf = pc[3] | pc[4] << 8;
+            syf = pc[5] | pc[6] << 8;
+            pc += 7;
+            draw_ball();
+            break;
+        case OP_FLY:
+            n_fly = pc[0] - 1;
+            vx = pc[1] | pc[2] << 8;
+            vy = pc[3] | pc[4] << 8;
+            vs = pc[5] | pc[6] << 8;
+            pc += 7;
+            fly();
+            draw_ball();
+            return;
+        case OP_SIZE:
+            size = *pc++;
+            draw_ball();
+            break;
+        case OP_SOUND:
+            snd_cue(*pc++, 0);
+            break;
+        case OP_WAIT:
+            n_wait = *pc++ - 1;
+            return;
+        case OP_SWING:
+            swing_t = SWING_FRAMES;
+            pose(2);
+            return;
+        default:                        /* not a script: end it */
+            playing = 0;
+            net_done();
+            return;
+        }
+    }
+}
+
+/* ---- a frame ---- */
+static void swing(int8_t snap)
+{
+    uint8_t a[6];
+    a[0] = club;
+    a[1] = (uint8_t)aim;
+    a[2] = aim >> 8;
+    a[3] = level;
+    a[4] = (uint8_t)snap;
+    a[5] = view_sv;
+    net_act(ACT_SWING, a, 6);
+    mode = P_SENT;
+    message_row();
+}
+
+/* the power's number alone, where message_row put it (no line is built) */
+static void power_row(void)
+{
+    char v[4];
+    uint8_t n = level;
+    v[0] = n >= 100 ? '1' : ' ';
+    if (n >= 100)
+        n -= 100;
+    v[1] = '0';
+    while (n >= 10) {
+        n -= 10;
+        ++v[1];
+    }
+    if (v[1] == '0' && v[0] == ' ')
+        v[1] = ' ';
+    v[2] = '0' + n;
+    v[3] = 0;
+    hud_text(3, 7, v);
+}
+
+/* the power a gauge rows high is: its height squared (view.h) */
+static uint8_t power_at(uint8_t rows)
+{
+    uint16_t p = (uint16_t)rows * rows / (BAR_G * BAR_G / 100);
+    return p > 120 ? 120 : (uint8_t)p;
+}
+
+/* The gauge goes by the clock (sixtieths, frame_count), not by how often
+ * we get here: a slow pass moves it further, never slower. */
+static void bar_frame(void)
+{
+    int16_t late;
+    uint8_t d = (uint8_t)frame_count - bar_seen, was = level;
+    bar_seen += d;
+    if (d > 6)
+        d = 6;
+    if (mode == P_UP) {
+        while (d--) {
+            if (bar_dir) {
+                bar_p += BAR_SPEED;
+                if (bar_p >= (uint16_t)BAR_MAX << 8) {
+                    bar_p = (uint16_t)BAR_MAX << 8;
+                    bar_dir = 0;
+                }
+            } else if (bar_p <= BAR_SPEED) {
+                mode = P_AIM;           /* it fell back: no swing */
+                pm_bar_off();
+                pose(0);
+                message_row();
+                return;
+            } else {
+                bar_p -= BAR_SPEED;
+            }
+        }
+        bar_rows = bar_p >> 8;
+        level = power_at(bar_rows);
+        pm_bar(bar_rows, 0x80);
+        pose(bar_rows > 60 ? 2 : bar_rows > 20 ? 1 : 0);
+        if (ev_btn) {
+            /* the power is taken; the mark falls to the line as fast as it rose */
+            mode = P_DOWN;
+            fall_n = (bar_p + BAR_SPEED - 1) / BAR_SPEED;
+            fall_t = 0;
+            if (!level)
+                level = 1;
+            snd_cue(UI_SELECT, 0);
+            message_row();
+        } else if (level != was) {
+            power_row();
+        }
+        return;
+    }
+    /* P_DOWN */
+    fall_t += d;
+    late = (int16_t)fall_t - fall_n;
+    pm_bar(bar_rows, (uint8_t)(int8_t)(-late * 3 / 2));
+    if (ev_btn || late * 3 / 2 >= BAR_LOW) {
+        if (late > SNAP_LATE)
+            late = SNAP_LATE;
+        if (late < -SNAP_LATE)
+            late = -SNAP_LATE;
+        snd_cue(late ? UI_SELECT : UI_GO, 0);
+        swing((int8_t)(late * (100 / SNAP_LATE)));
+    }
+}
+
+/* Test hook (the rigs): while play_auto is set the shot is played for us,
+ * the caddie's club along the caddie's line, as hard as the distance asks.
+ * 2: and the scorecard is passed too. */
+uint8_t play_auto;
+
+static void auto_swing(void)
+{
+    uint16_t d = ST16(O_DIST), full = cat_carry(club);
+    if (st[O_PUTT_FT] && club + 1 == cat_clubs())
+        full = st[O_PUTT_FT], d += 2;
+    level = !full || d >= full ? 100 : (uint8_t)(d * 100 / full);
+    if (level < 4)
+        level = 4;
+    swing(0);
+}
+
+static void aim_frame(void)
+{
+    uint8_t a[2], n = cat_clubs();
+    uint16_t lo = hdr16(SN_AIMLO), hi = hdr16(SN_AIMHI);
+    if (play_auto) {
+        auto_swing();
+        return;
+    }
+    /* a push moves the mark a pixel; held, it runs */
+    if (inp_dir & (IN_LEFT | IN_RIGHT)) {
+        if (held < 255)
+            ++held;
+    } else {
+        held = 0;
+        turn_t = 0;
+    }
+    if (held == 1 || held > AIM_FIRST) {
+        if (inp_dir & IN_LEFT) {
+            if (aim >= lo + AIM_STEP) {
+                aim -= AIM_STEP;
+                turn_t = 0;
+            } else if (++turn_t > EDGE_HOLD && view_hdr[SN_KIND] == SK_VIEW) {
+                a[0] = 0;
+                goto turn;
+            }
+        } else {
+            if (aim + AIM_STEP <= hi) {
+                aim += AIM_STEP;
+                turn_t = 0;
+            } else if (++turn_t > EDGE_HOLD && view_hdr[SN_KIND] == SK_VIEW) {
+                a[0] = 1;
+                goto turn;
+            }
+        }
+    }
+#ifdef NAME_WHEEL                       /* (no keyboard: the keypad's 4 and 6 turn the view) */
+    if (ev_key == '4')
+        ev_key = '<';
+    if (ev_key == '6')
+        ev_key = '>';
+#endif
+    if (ev_key == ',' || ev_key == '<' || ev_key == '.' || ev_key == '>') {
+        if (view_hdr[SN_KIND] == SK_VIEW) {
+            a[0] = ev_key == '.' || ev_key == '>';
+        turn:
+            net_act(ACT_TURN, a, 1);
+            wait_sv = view_sv;          /* no swing until the turned view is here */
+            turn_t = 0;
+            snd_cue(UI_TICK, 0);
+            return;
+        }
+    }
+    if (pressed(IN_UP) && club) {
+        --club;
+        goto clubbed;
+    }
+    if (pressed(IN_DOWN) && club + 1 < n) {
+        ++club;
+    clubbed:
+        net_act(ACT_CLUB, &club, 1);
+        snd_cue(UI_TICK, 0);
+        hud();
+    }
+    pm_aim(aim, view_hdr[SN_AIMROW]);
+    if (aim != aim_sent && ++aim_t >= 30) {     /* the others see the mark move */
+        aim_t = 0;
+        aim_sent = aim;
+        a[0] = (uint8_t)aim;
+        a[1] = aim >> 8;
+        net_act(ACT_AIM, a, 2);
+    }
+    if (ev_btn) {
+        mode = P_UP;
+        level = 0;
+        bar_p = 0;
+        bar_dir = 1;
+        bar_seen = (uint8_t)frame_count;
+        pm_bar(0, 0x80);
+        snd_cue(UI_SELECT, 0);
+        message_row();
+    }
+}
+
+uint8_t play_passes;                    /* (for the rigs: how often we get here) */
+
+void play_frame(void)
+{
+    uint8_t d, a;
+    ++play_passes;
+    if (card_up) {
+        if (ev_key == 'S' || ev_btn) {
+            card_up = 0;
+            view_show();
+        } else {
+            card_frame();
+        }
+        tick_dir();
+        return;
+    }
+    if (ev_key == 'S' && mode <= P_AIM && !playing) {
+        card_up = 1;
+        card_enter();
+        tick_dir();
+        return;
+    }
+    if (ev_key == 'M' && mode <= P_AIM && !playing) {
+        want_map = !want_map;
+        a = want_map ? SK_MAP : SK_VIEW;
+        net_act(ACT_VIEW, &a, 1);
+        wait_sv = view_sv;
+        snd_cue(UI_TICK, 0);
+    }
+    if (view_whole && placed != view_sv) {
+        place();
+        if (wait_sv != view_sv)
+            wait_sv = 0;
+        if (view_hdr[SN_KIND] == SK_MAP)
+            want_map = 1;
+        else
+            want_map = 0;
+        hud();
+        if (mode == P_AIM) {            /* the view turned: the line is its middle again */
+            aim = hdr16(SN_AIMX);
+            aim_sent = aim;
+        }
+    }
+    if (playing) {
+        d = vbi_count - vbi_seen;
+        vbi_seen += d;
+        if (d > 4)
+            d = 4;
+        while (d-- && playing)
+            script_frame();
+        tick_dir();
+        return;
+    }
+    vbi_seen = vbi_count;
+    if (seg_ready && ready()) {
+        play_script();
+        tick_dir();
+        return;
+    }
+    if (mode != P_IDLE && (!ready() || (wait_sv && wait_sv == view_sv))) {
+        tick_dir();                     /* our view is on its way */
+        return;
+    }
+    switch (mode) {
+    case P_AIM:
+        aim_frame();
+        break;
+    case P_UP:
+    case P_DOWN:
+        bar_frame();
+        break;
+    }
+    tick_dir();
+}

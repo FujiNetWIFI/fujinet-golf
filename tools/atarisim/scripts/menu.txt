@@ -1,0 +1,70 @@
+# started by itself (no lobby keys: NAME= ROOM= for rig.sh): the title, the
+# name, the room list; then the host's waiting room: a setting, a course by
+# number, the course list's neighbour; ESC back to the rooms
+wait 120
+coldstart
+wait 1300
+shot m1-title
+trig0 1
+wait 8
+trig0 0
+wait 120
+shot m2-name
+key a
+wait 8
+nokey
+wait 8
+key n
+wait 8
+nokey
+wait 8
+key n
+wait 8
+nokey
+wait 8
+shot m3-typed
+keycode 12
+wait 8
+nokey
+wait 700
+shot m4-rooms
+joy0 2
+wait 8
+joy0 0
+wait 30
+shot m5-room2
+trig0 1
+wait 8
+trig0 0
+wait 700
+shot m6-wait
+joy0 2
+wait 8
+joy0 0
+wait 30
+joy0 8
+wait 8
+joy0 0
+wait 90
+shot m7-setting
+key 2
+wait 8
+nokey
+wait 30
+shot m8-typing
+keycode 12
+wait 8
+nokey
+wait 120
+shot m9-course2
+joy0 4
+wait 8
+joy0 0
+wait 180
+shot m10-course-left
+keycode 28
+wait 8
+nokey
+wait 600
+shot m11-back
+peek @net_why 4

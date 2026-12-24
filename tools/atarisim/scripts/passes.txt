@@ -1,0 +1,18 @@
+# how many passes a second does the hole's screen make? (aiming; then the gauge)
+wait 120
+coldstart
+wait 1500
+trig0 1
+wait 8
+trig0 0
+wait 700
+peek @play_passes 1
+wait 240
+peek @play_passes 1
+trig0 1
+wait 8
+trig0 0
+wait 2
+peek @play_passes 1
+wait 40
+peek @play_passes 1

@@ -1,0 +1,11 @@
+build/
+_cache/
+data/
+gen/
+*.lst
+*.map
+*.o
+r2r/
+server/golfd
+server/refview
+tools/atarisim/asim

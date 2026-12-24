@@ -1,0 +1,23 @@
+# the 5200 started by itself (NAME= ROOM= for rig.sh): the title, the name
+# from the wheel of letters, the room list, the waiting room
+wait 300
+snap m1-title
+press
+wait 90
+snap m2-wheel
+press
+wait 30
+hold d
+wait 10
+hold none
+wait 20
+press
+wait 30
+snap m3-name
+key 13
+wait 700
+snap m4-rooms
+press
+wait 700
+snap m5-wait
+peek net_why 4

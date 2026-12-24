@@ -1,0 +1,390 @@
+// Package proto is FujiNet Golf's wire format (docs/PROTOCOL.md): frame
+// types, the per-client documents (STATE layout, SCENE and SCRIPT
+// encodings), and the ids both sides share. CHeader writes the same
+// constants as src/proto.h for the 8-bit clients.
+package proto
+
+const (
+	Version    = 1
+	MaxFrame   = 128          // decoded frame, type and sum included
+	MaxPayload = MaxFrame - 3 // type + 2 sum bytes
+	Window     = 192          // encoded bytes in flight to one client
+	Port       = 9914
+	AppKey     = 0x14 // the FujiNet lobby's key for this game
+	NameLen    = 8
+	RoomLen    = 8
+	Seats      = 8
+	NoSeat     = 0xFF
+	MaxHoles   = 18
+	MaxW       = 640 // a client's picture, pixels
+	MaxH       = 240
+	MinW       = 32
+	MinH       = 24
+	RoomRec    = 24
+	HelloLen   = 33
+	CourseName = 16
+	AuthorLen  = 8
+)
+
+// HELLO (client -> server), HelloLen bytes:
+//
+//	0 version  1 flags  2-9 room  10-17 name
+//	18-19 picture width (px, LE)  20 picture height (px)
+//	21 pixel aspect (width/height, 1/64ths: 64 square)
+//	22 frame rate (50/60)  23 display family (Fam*)
+//	24-26 the family's three numbers (below)
+//	27-28 the classes that may be a card's foreground (bit n: class n; 0 any)
+//	29-30 buffer for a script segment (bytes, LE)
+//	31 capability flags (Cap*)  32 platform id (Plat*)
+const (
+	HFlags  = 1
+	HRoom   = 2
+	HName   = 10
+	HW      = 18
+	HH      = 20
+	HPar    = 21
+	HHz     = 22
+	HFamily = 23
+	HP1     = 24
+	HP2     = 25
+	HP3     = 26
+	HFg     = 27
+	HBuf    = 29
+	HCaps   = 31
+	HPlat   = 32
+)
+
+// HELLO flags.
+const HelloWatch = 1 // watch, never take a seat
+
+// Display families (HELLO byte 23): what the picture must obey. The three
+// numbers that follow mean:
+//
+//	FamFree  -            any class on any pixel (the client owns a fill a
+//	                      class: a colour or a dither pattern)
+//	FamLine  inks, gap, bands   at most `inks` classes on a row; the set
+//	                      changes at most every `gap` rows, `bands` times
+//	FamCell  cw, ch, -    at most two classes in a cell of cw x ch pixels
+//	FamCard  cw, ch, n    the picture is cells of cw x ch pixels: each is one
+//	                      class, or one of at most n two-class patterns
+const (
+	FamFree = iota
+	FamLine
+	FamCell
+	FamCard
+)
+
+// Capability flags (HELLO byte 31).
+const (
+	CapExact = 1 // counts every byte the stream delivers (see docs/PROTOCOL.md)
+	CapPlain = 2 // no ornament: no far treeline, no shade on crowns
+)
+
+// Platform ids (HELLO byte 32): for the logs and the lobby only.
+const (
+	PlatTest = iota
+	PlatAtari
+	PlatAtari5200
+)
+
+// Classes: what a pixel of a picture is. A client owns a fill for each.
+const (
+	CSky = iota
+	CRough
+	CFairway
+	CGreen
+	CSand
+	CWater
+	CLeaf  // a broadleaf crown, a bush, the far treeline
+	CDark  // a pine, a crown's shaded side
+	CTrunk // a trunk
+	CCup   // the hole in the green
+	NClasses
+)
+
+// Scene kinds.
+const (
+	SkView = iota // from behind the ball, toward the target
+	SkPutt        // on the green: low behind the ball, the cup in sight
+	SkMap         // the whole hole from above
+)
+
+// SCENE: a header, then a body by family.
+//
+//	0 sv  1 kind  2 horizon row (FF: above the picture)
+//	3-4 ball x  5 ball y  (pixels; FFFF: no ball)
+//	6-7 pin x  8 pin y (its foot)  9 pin height, rows (0: not in sight)
+//	10 aim row (the row the aim mark slides along)
+//	11-12 aim x at rest, quarter pixels
+//	13-14 the aim mark's range: lowest x, quarter pixels  15-16 highest
+//
+// FamFree and FamCell: rows of runs. FamLine: a band table, then rows of
+// runs of slot numbers. FamCard: patterns, then the cells.
+//
+// Rows of runs: each byte is ink<<4 | n for a run of n pixels (1-15); n 0
+// means the next byte is the run's length less 16 (16-271). A row ends when
+// its pixels are full. F0|k repeats the row above k+1 times.
+//
+// Band table: count, then for each band its first row and one class for
+// each slot.
+//
+// Cards: count, then ch bytes a pattern (a set bit is foreground, the high
+// bit leftmost). Cells, row by row: n, pattern, fg<<4|bg for n cells alike
+// (pattern 0 is none: the cell is all bg).
+const (
+	SnSV       = 0
+	SnKind     = 1
+	SnHorizon  = 2
+	SnBallX    = 3
+	SnBallY    = 5
+	SnPinX     = 6
+	SnPinY     = 8
+	SnPinH     = 9
+	SnAimRow   = 10
+	SnAimX     = 11
+	SnAimLo    = 13
+	SnAimHi    = 15
+	SceneHdr   = 17
+	RowRepeat  = 0xF0
+	NoHorizon  = 0xFF
+	NoBall     = 0xFFFF
+	AimQuarter = 4 // aim x counts quarter pixels
+)
+
+// SCRIPT ops: a shot as the client plays it, a frame at a time. Positions
+// are fixed point: x 16.8, y and the shadow's y 8.8; speeds 8.8 a frame.
+//
+//	OpEnd
+//	OpSet    x(3) y(2) shadow y(2)   put the ball and its shadow
+//	OpFly    n vx(2) vy(2) svy(2)    n frames: add the speeds each frame
+//	OpSize   s                       the ball's size 1-3, 0 hidden; +0x80:
+//	                                 no shadow
+//	OpSound  id                      Snd*
+//	OpWait   n                       n frames still
+//	OpSwing                          the golfer swings (the client's own
+//	                                 frames), then the script goes on
+const (
+	OpEnd = iota
+	OpSet
+	OpFly
+	OpSize
+	OpSound
+	OpWait
+	OpSwing
+)
+
+const SizeNoShadow = 0x80
+
+// CS_SCRIPT flags.
+const (
+	SLastFrame = 1 // the segment is whole after this frame
+	SLastSeg   = 2 // the script's last segment
+)
+
+// CS_SCENE flags.
+const VLast = 1 // the scene is whole after this frame
+
+// Sounds (OpSound).
+const (
+	SndHit = 1 + iota // a full swing meets the ball
+	SndPutt
+	SndBounce
+	SndSand
+	SndSplash
+	SndTree
+	SndCup
+	SndRoll // the ball starts to roll
+)
+
+// Client -> server frame types.
+const (
+	SCHello   = 'H' // HelloLen bytes (above)
+	SCRooms   = 'T' // list the rooms
+	SCAct     = 'A' // seq, act, args
+	SCDone    = 'D' // sid, seg, taken: played a script segment
+	SCResync  = 'R' // taken, sv, scene off16, sid, seg, script off16, cat16
+	SCCredit  = 'C' // bytes taken from the receive ring so far, mod 256
+	SCPing    = 'P' // keepalive
+	SCBye     = 'B' // leave the room and hang up
+	SCCourses = 'L' // first16: list the courses from that place in the list
+)
+
+// Server -> client frame types.
+const (
+	CSPatch   = 'Q' // runs of off16, len, bytes: into the STATE being built
+	CSCommit  = 'C' // ack seq: the STATE being built is whole
+	CSRoom    = 'T' // index, count, room record (count 0: no rooms)
+	CSError   = 'E' // Err*
+	CSCatalog = 'K' // off16, bytes: the CATALOG
+	CSScene   = 'V' // sv, flags (V*), off16, bytes
+	CSScript  = 'S' // sid, seg, flags (S*), off16, bytes
+	CSCourse  = 'L' // index16, count16, course record (count 0: none)
+)
+
+// SC_CREDIT's second byte, if it has one.
+const CreditQuiet = 1 // nothing has come for a second: what is not here by now is lost
+
+// Errors (CS_ERROR).
+const (
+	ErrNoRoom = 1 + iota
+	ErrVersion
+	ErrFull
+	ErrCaps
+)
+
+// Actions (SC_ACT's act byte) and their arguments.
+const (
+	ActAim    = 1 + iota // x16: the aim mark, quarter pixels (the others see it move)
+	ActClub              // club
+	ActTurn              // dir (0 left, 1 right): turn the view
+	ActSwing             // club, x16, power (0-120), snap (signed: -100..100)
+	ActView              // kind (SkView or SkMap): what this client looks at
+	ActSet               // setting, value: the host, in the waiting room
+	ActCourse            // num16: the host picks the course
+	ActStart             // the host starts the round
+	ActDone              // seen the scorecard
+	ActLeave             // give up the seat, keep watching
+)
+
+// Phases.
+const (
+	PhWait = iota // the waiting room
+	PhPlay        // a hole
+	PhCard        // the scorecard between holes
+	PhOver        // the final scorecard
+)
+
+// What a seat is doing in a hole (STATE's sub bytes).
+const (
+	SsWait = iota // waiting for its turn
+	SsAim         // choosing the shot
+	SsFly         // the shot is in the air (a SCRIPT goes with it)
+	SsIn          // holed out or picked up
+)
+
+// Seat flags.
+const (
+	SfUsed = 1 << iota
+	SfHuman
+	SfConn // its player's link is up
+	SfAway // a bot is playing for its player
+	SfIn   // done with this hole
+)
+
+// Lies (STATE's lie byte): sim.Lie's numbers.
+const (
+	LieTee = iota
+	LieFairway
+	LieRough
+	LieSand
+	LieGreen
+	NLies
+)
+
+// Settings (the host's, in the waiting room). Each value is an index into
+// the setting's choices in the CATALOG.
+const (
+	SetHoles  = iota // HolesAll, HolesFront, HolesBack, HolesThree
+	SetPlay          // PlayTurns, PlayTogether
+	SetBots          // 0-7
+	SetSkill         // SkillMixed, then a tier
+	SetWind          // WindCalm, WindBreezy, WindWindy
+	SetClock         // ClockOff, then 30, 45, 60, 90 seconds
+	SetGimme         // GimmeOff, 2 feet, 4 feet
+	SetGreens        // GreensBuilt, GreensFlat
+	NSettings
+)
+
+const (
+	HolesAll = iota
+	HolesFront
+	HolesBack
+	HolesThree
+)
+
+const (
+	PlayTurns = iota
+	PlayTogether
+)
+
+// Messages (STATE's message byte): what the last shot came to.
+const (
+	MsgNone = iota
+	MsgFairway
+	MsgRough
+	MsgSand
+	MsgGreen
+	MsgWater // one stroke, dropped
+	MsgOut   // one stroke, played again
+	MsgTree
+	MsgGimme
+	MsgPickUp
+	MsgAce
+	MsgAlbatross
+	MsgEagle
+	MsgBirdie
+	MsgPar
+	MsgBogey
+	MsgDouble
+	MsgHoled
+	MsgClock // the clock ran out: the caddie swung
+	NMessages
+)
+
+// STATE: one per client, patched as it changes.
+const (
+	OPhase   = 0
+	OSeat    = 1  // this client's seat (NoSeat: watching)
+	OHost    = 2  // the host's seat
+	OHole    = 3  // the hole's number on the course, from 1
+	ORoundAt = 4  // holes of the round already played
+	ORoundOf = 5  // holes in the round
+	OPar     = 6  // this hole's par
+	OYards   = 7  // 16: its length
+	OSubject = 9  // the seat whose ball the view follows (NoSeat: none, show the map)
+	OSub     = 10 // what that seat is doing (Ss*)
+	OTurn    = 11 // whose turn it is (NoSeat when all play at once)
+	OSV      = 12 // the scene to show (0: none yet)
+	OSID     = 13 // the shot in the air (0: none)
+	OLie     = 14
+	ODist    = 15 // 16: to the pin, yards; feet when OUnit is 1
+	OUnit    = 17
+	OClub    = 18
+	OStroke  = 19 // the stroke the subject plays next, from 1
+	OWindDir = 20 // where the wind blows toward, in 16ths of a turn clockwise from straight ahead in the view
+	OWindMph = 21
+	OAimX    = 22 // 16: the subject's aim mark, quarter pixels
+	OPuttFt  = 24 // the putting bar's full length, feet (0: not putting)
+	OFallDir = 25 // the green's fall, 16ths of a turn clockwise from straight ahead
+	OFallPct = 26 // and its steepness, tenths of a per cent (0: flat)
+	OClock   = 27 // seconds left to swing (FF: no clock)
+	OMsg     = 28 // Msg*
+	OMsgSeat = 29
+	OMsgVal  = 30 // 16: yards the shot went
+	OMsgN    = 32 // counts messages: a change means a new one
+	OSet     = 33 // NSettings bytes
+	OCourse  = 41 // 16: the course's number
+	OCName   = 43 // CourseName bytes
+	OCAuthor = 59 // AuthorLen bytes
+	OCPar    = 67
+	OCHoles  = 68
+	OCatLen  = 69 // 16: the CATALOG's length
+	OCatSum  = 71 // 2: its Fletcher-16
+	OSeats   = 73 // Seats records of SeatRec bytes
+	SeatRec  = 16
+	// a seat's record
+	SName    = 0  // NameLen bytes
+	SFlags   = 8  // Sf*
+	SStrokes = 9  // this hole
+	SToPar   = 10 // signed: the round so far against par
+	SThru    = 11 // holes finished
+	SSub     = 12
+	SMapX    = 13 // 16: its ball on the map, pixels
+	SMapY    = 15
+	OCardPar = OSeats + Seats*SeatRec // ORoundOf pars
+	OCard    = OCardPar + MaxHoles    // Seats rows of MaxHoles strokes (0: not played)
+	StateLen = OCard + Seats*MaxHoles
+)
+
+// Course record (CS_COURSE): num16, name, author, holes, par.
+const CourseRec = 2 + CourseName + AuthorLen + 2

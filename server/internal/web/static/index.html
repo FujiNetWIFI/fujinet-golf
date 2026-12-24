@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FujiNet Golf course editor</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <h1>FujiNet Golf <span>course editor</span></h1>
+  <div class="bar">
+    <button id="new" title="Start a new course">New</button>
+    <button id="open" title="Start from a published course">Open&hellip;</button>
+    <button id="import" title="Load a course file">Import</button>
+    <button id="export" title="Save the course as a file">Export</button>
+    <span class="gap"></span>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    <span class="gap"></span>
+    <button id="save" title="Keep this course on the server; you get a private edit link">Save</button>
+    <button id="try" title="A bot plays every hole">Test play</button>
+    <button id="publish" class="go" title="Make this course available to every room">Publish</button>
+  </div>
+</header>
+<main>
+  <aside id="tools">
+    <h2>Tools</h2>
+    <div class="tools">
+      <button data-tool="select" class="on" title="Select and move (V)">Select</button>
+      <button data-tool="shape" title="Draw ground: click points or drag freehand (S)">Draw</button>
+      <button data-tool="tree" title="Plant trees: click, or drag for a row (T)">Trees</button>
+      <button data-tool="tee" title="Place the tee">Tee</button>
+      <button data-tool="pin" title="Place the pin (on a green)">Pin</button>
+      <button data-tool="look" title="Preview the view from a spot (L)">Look</button>
+    </div>
+    <div id="shapeopts" class="opts">
+      <h3>Ground</h3>
+      <div class="grounds">
+        <button data-ground="fairway" class="on"><i class="sw fairway"></i>Fairway</button>
+        <button data-ground="green"><i class="sw green"></i>Green</button>
+        <button data-ground="sand"><i class="sw sand"></i>Sand</button>
+        <button data-ground="water"><i class="sw water"></i>Water</button>
+        <button data-ground="rough"><i class="sw rough"></i>Rough</button>
+      </div>
+      <label><input type="checkbox" id="smooth" checked> Rounded outline</label>
+    </div>
+    <div id="treeopts" class="opts">
+      <h3>Tree</h3>
+      <select id="treekind"><option value="0">Broadleaf</option><option value="1">Pine</option><option value="2">Bush</option></select>
+      <label>Height <input type="range" id="treeh" min="3" max="25" step="0.5" value="12"> <output id="treehv">12</output> yd</label>
+    </div>
+    <div id="selopts" class="opts">
+      <h3 id="seltitle">Selection</h3>
+      <div id="selshape">
+        <select id="selground"><option>fairway</option><option>green</option><option>sand</option><option>water</option><option>rough</option></select>
+        <label><input type="checkbox" id="selsmooth"> Rounded outline</label>
+        <div class="row"><button id="raise" title="Draw over the others">Raise</button><button id="lower" title="Draw under the others">Lower</button></div>
+      </div>
+      <div class="row"><button id="del" title="Delete (Del)">Delete</button></div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </aside>
+  <section id="stage">
+    <canvas id="map"></canvas>
+    <div id="coords"></div>
+  </section>
+  <aside id="side">
+    <h2>Course</h2>
+    <label>Name <input id="cname" maxlength="16" spellcheck="false"></label>
+    <label>Author <input id="cauthor" maxlength="8" spellcheck="false"></label>
+    <div id="holes"></div>
+    <div class="row">
+      <button id="addhole" title="Add a hole after this one">+ Hole</button>
+      <button id="duphole" title="Copy this hole">Copy</button>
+      <button id="delhole" title="Delete this hole">Delete</button>
+      <button id="holeup" title="Move this hole earlier">&#9664;</button>
+      <button id="holedown" title="Move this hole later">&#9654;</button>
+    </div>
+    <h2>Hole <span id="holeno">1</span></h2>
+    <div class="grid">
+      <label>Par <select id="par"><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Yards <output id="yards">0</output></label>
+      <label>Width <input type="number" id="hw" min="60" max="500" step="10"></label>
+      <label>Length <input type="number" id="hl" min="60" max="800" step="10"></label>
+      <label>Green falls toward <input type="number" id="sdir" min="0" max="359" step="15">&deg;</label>
+      <label>by <input type="number" id="spct" min="0" max="4" step="0.5">%</label>
+    </div>
+    <h2>Preview</h2>
+    <div class="row">
+      <select id="pas"></select>
+      <select id="pkind"><option value="view">From the tee</option><option value="spot">From the Look spot</option><option value="putt">A putt</option><option value="map">The map</option></select>
+    </div>
+    <img id="preview" alt="How the machine draws this hole">
+    <p id="status" class="status"></p>
+    <p id="link" class="link"></p>
+  </aside>
+</main>
+<dialog id="opendlg">
+  <h2>Start from a published course</h2>
+  <p>You get a copy to change; saving it makes a new course of your own.</p>
+  <div id="courselist"></div>
+  <div class="row"><button id="openclose">Cancel</button></div>
+</dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script src="editor.js"></script>
+</body>
+</html>
