@@ -38,6 +38,7 @@
  *   shot FILE                 the picture (PPM) to OUTDIR/FILE
  *   joy HI LO                 controller 1's word (idle 0x7F 0x7F)
  *   key CODE                  a character from the Adam's keyboard
+ *   reset                     the machine's RESET (a cartridge never sees it)
  *   wav FILE                  the sound from here to the end, OUTDIR/FILE
  *   prof LO HI N              N frames, the cycles spent with the PC in LO..HI-1
  *   hist FILE N               N frames, the cycles at each PC, most first
@@ -553,6 +554,8 @@ int main(int argc, char **argv)
             adamcore_set_joystick(mc, 0, (uint16_t)(strtol(a, NULL, 0) << 8 | strtol(b, NULL, 0)));
         } else if (!strcmp(cmd, "key")) {
             adamcore_inject_key(mc, (uint8_t)strtol(a, NULL, 0));
+        } else if (!strcmp(cmd, "reset")) {
+            adamcore_request_reset(mc, adam ? 0 : 1);
         } else if (!strcmp(cmd, "wav")) {
             static const uint8_t hdr[44];
             wavf = out(a, "wb");

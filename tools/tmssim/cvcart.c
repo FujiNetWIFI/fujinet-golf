@@ -162,8 +162,12 @@ static void c_arm_swap(void)
 
 static void c_on_txn(const fujimail_txn_t *t)
 {
-    fprintf(stderr, "cvcart: dev=%02X cmd=%02X nparam=%u txlen=%u seq=%u -> err=%d reply=%02X rxlen=%u\n",
-            t->device, t->command, t->nparam, t->txlen, t->seq, t->status, t->reply_cmd, t->rxlen);
+    fprintf(stderr, "cvcart: frame %llu dev=%02X cmd=%02X nparam=%u txlen=%u seq=%u -> err=%d reply=%02X rxlen=%u",
+            (unsigned long long)now_frame, t->device, t->command, t->nparam, t->txlen, t->seq, t->status,
+            t->reply_cmd, t->rxlen);
+    if (t->command == 'S' && t->rxlen >= 4 && t->rx)
+        fprintf(stderr, " (waiting %u, connected %u, error %u)", t->rx[0] | t->rx[1] << 8, t->rx[2], t->rx[3]);
+    fprintf(stderr, "\n");
 }
 
 static fujimail_port_t port = {

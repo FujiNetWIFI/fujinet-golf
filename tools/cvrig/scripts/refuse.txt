@@ -1,0 +1,12 @@
+# the lobby's key names a room the server does not have: it says no, the
+# key is cleared, and the rooms are listed (ROOM=tcp://127.0.0.1:9914/?table=nosuch)
+wait 420
+shot n1-no.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+shot n2-rooms.ppm
+peek srvtbl 9
+peek flags 1
+guard
