@@ -22,7 +22,10 @@
 # (AUTOEXEC.BAS). The copied FujiNet config loses its cloud sections (they
 # hold tokens). NOAUTO=1 takes AUTOEXEC.BAS off the rig's copy of the disk,
 # so HDB-DOS stops at OK; COCO_BOOT (cocosim.py) types the command, e.g.
-# RUNM"GOLF" as the lobby does. Never the production server or the lobby.
+# RUNM"GOLF" as the lobby does. GOLF2=1: the maps are the CoCo 1/2
+# program's though the machine is a CoCo 3 (COCO_BOOT='LOADM"GOLF2":EXEC',
+# or COCO_HOLD=2 through the launcher). Never the production server or the
+# lobby.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 SCRIPT=$(realpath "$1")
@@ -32,9 +35,9 @@ FNPC=${FNPC:-$HOME/Workspace/fujinet-pc-coco/build/dist}
 MACHINE=${MACHINE:-coco2b}
 DISK=${DISK:-$HERE/r2r/coco/golf.dsk}
 MAPDIR=${MAPDIR:-$HERE/build/coco}
-if [ "${MACHINE#coco3}" != "$MACHINE" ] && [ -z "${COCO_HOLD:-}" ]; then    # coco3, coco3p (PAL)
+if [ "${MACHINE#coco3}" != "$MACHINE" ] && [ -z "${COCO_HOLD:-}${GOLF2:-}" ]; then    # coco3, coco3p (PAL)
     NAME=${NAME-CC3}; MAP=$MAPDIR/golf3.map; BIOS=${COCO_BIOS:-hdbk3}
-elif [ "${MACHINE#coco3}" != "$MACHINE" ]; then         # (a key held: the CoCo 1/2's program on it)
+elif [ "${MACHINE#coco3}" != "$MACHINE" ]; then         # (a key held, or GOLF2=1: the CoCo 1/2's program on it)
     NAME=${NAME-CC}; MAP=$MAPDIR/golf2.map; BIOS=${COCO_BIOS:-hdbk3}
 else
     NAME=${NAME-CC}; MAP=$MAPDIR/golf2.map; BIOS=${COCO_BIOS:-hdbk12}

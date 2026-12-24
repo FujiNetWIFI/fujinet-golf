@@ -42,7 +42,12 @@ static void fx_next(uint8_t k)
     }
     fx_left[k] = p[0];
     fx_p[k] = p + 5;
+#ifdef COCO3
     eng_voice(k, (uint16_t)p[3] << 8 | p[4], p[1], p[2]);
+#else
+    /* (on a CoCo 3 the mixer makes twice the samples a second: half the step) */
+    eng_voice(k, ((uint16_t)p[3] << 8 | p[4]) >> on_three, p[1], p[2]);
+#endif
 }
 
 void snd_cue(uint8_t id, uint8_t size)

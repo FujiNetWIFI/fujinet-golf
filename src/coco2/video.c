@@ -24,14 +24,14 @@ extern const uint8_t vdg3_rgb[], vdg3_cmp[];    /* ...the four colours as a CoCo
 /* This program on a CoCo 3 (the launcher's held 2): the GIME shows the
  * VDG's four colours through its palette's first four slots, which power
  * on set for a composite monitor. They are set here for the monitor there
- * is (coco_swap: 1 composite), as the CoCo 3's own program does. */
-static uint8_t on3;
+ * is (coco_swap: 1 composite), as the CoCo 3's own program does.
+ * (on_three: src/coco/plat.c.) */
 
 static void video_palette(void)
 {
     const uint8_t *p = coco_swap ? vdg3_cmp : vdg3_rgb;
     uint8_t i;
-    if (on3)
+    if (on_three)
         for (i = 0; i < 4; ++i)
             ((volatile uint8_t *)0xFFB0)[i] = p[i];
 }
@@ -57,7 +57,6 @@ static void sam_set(void)
 
 void video_init(void)
 {
-    on3 = *(uint8_t *)0xFFF8 == 0xFE;   /* (a CoCo 3's IRQ vector is $FEF7) */
     memset(SCREEN, 0xAA, 6144);         /* blue: the words' ground */
     video_palette();
     sam_set();
@@ -102,5 +101,5 @@ void video_swap(void)
 /* 1: the monitor is to be asked for (a CoCo 3) */
 uint8_t video_asks(void)
 {
-    return on3;
+    return on_three;
 }

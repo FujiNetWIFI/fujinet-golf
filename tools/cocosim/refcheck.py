@@ -11,7 +11,9 @@ compares the picture's bytes with src/cocoN/test/fixture.h.N.page (what
 refview says the memory holds). Prints the pixels that differ: 0 is the
 gate. Scene 1 is also run with the drive's script (16 + 1): it must end,
 with the ball where the fixture says the reference player leaves it.
-MACHINE50=1 runs it all on the 50 Hz machines (coco2bp, coco3p).
+MACHINE50=1 runs it all at 50 Hz: MAME has a PAL CoCo 3 (coco3p) and no PAL
+CoCo 1/2, so the CoCo 1/2's program is run on the PAL CoCo 3 (the launcher's
+held 2).
 """
 import os
 import re
@@ -25,7 +27,7 @@ FIFTY = bool(os.environ.get("MACHINE50"))
 # the machine, MAME's name, its map, the picture's width and height in
 # pixels, and pixels a byte
 KINDS = {
-    "coco2": ("coco2bp" if FIFTY else "coco2b", "golf2.map", 128, 136, 4),
+    "coco2": ("coco3p" if FIFTY else "coco2b", "golf2.map", 128, 136, 4),
     "coco3": ("coco3p" if FIFTY else "coco3", "golf3.map", 320, 168, 2),
 }
 TOP = 8                     # the picture's first line of the screen
@@ -39,6 +41,8 @@ def run(kind, name, lines, out):
     scen = os.path.join(d, "scenario.txt")
     open(scen, "w").write("\n".join(lines) + "\n")
     env = dict(os.environ, MACHINE=machine)
+    if kind == "coco2" and machine.startswith("coco3"):
+        env["COCO_HOLD"] = "2"
     r = subprocess.run([sys.executable, os.path.join(HERE, "cocosim.py"), DISK,
                         os.path.join(ROOT, "build/coco-test", mapf), scen, d],
                        capture_output=True, text=True, timeout=1200, env=env)

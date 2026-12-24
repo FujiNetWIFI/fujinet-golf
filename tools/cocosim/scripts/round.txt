@@ -1,0 +1,33 @@
+# A whole round of three holes against a bot (rig.sh's default room): the
+# monitor question answered, the waiting room, the host's start, then the
+# test hook plays our shots and passes the scorecards (play_auto 2).
+boot
+wait 300
+snap question
+key 13
+until cat_ok 1 3000
+wait 120
+snap waitroom
+press
+until st 1 3000
+until view_whole 1 3000
+wait 60
+snap hole1
+poke play_auto 2
+until st 2 15000
+wait 120
+snap card1
+until st 1 3000
+until view_whole 1 3000
+wait 200
+snap hole2
+until st 2 15000
+until st 1 3000
+until view_whole 1 3000
+wait 200
+snap hole3
+until st 3 15000
+wait 120
+snap over
+peek net_resyncs
+peek st 20

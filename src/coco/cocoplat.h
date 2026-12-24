@@ -20,6 +20,9 @@ extern uint8_t kb_q[8], kb_head, kb_tail;
 extern uint8_t coco_swap;           /* the CoCo 3's monitor: 1 composite (src/coco/fixed.asm) */
 extern uint16_t coco_asked;         /* COCO_ASKED: the question was answered */
 #define COCO_ASKED 0xC33C
+#ifndef COCO3
+extern uint8_t on_three;            /* the CoCo 1/2's program finds itself on a CoCo 3, at 1.79 MHz */
+#endif
 
 /* the machine's display (src/coco2/video.c, src/coco3/video.c) */
 void video_init(void);

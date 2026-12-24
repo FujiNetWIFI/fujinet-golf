@@ -33,7 +33,10 @@ LOW_START = 0x1F00 if COCO3 else 0x2800
 LOW_END = 0x7D00        # the stack is the 768 bytes below $8000 (--initial-s;
                         # src/coco/bank.c marks it, so a dump shows how deep it went)
 HIGH_END = 0xC000 if COCO3 else 0xBFF0   # (the SAM's vectors at $BFF0 on a CoCo 1/2)
-ART_END = 0xFE00 if COCO3 else 0xFF00    # (the CoCo 3's constant page; the I/O page)
+# (the CoCo 3's constant page; on the CoCo 1/2 the I/O page, less the 18
+# bytes a CoCo 3 jumps to its interrupt vectors through, $FEEE-$FEFF: the
+# CoCo 1/2's program runs on one too)
+ART_END = 0xFE00 if COCO3 else 0xFEEE
 REGIONS = [
     ("fixed", 0x0EF0, 0x1000),      # src/coco/fixed.asm: the clock, the test hook, the link's ring
     ("low", LOW_START, LOW_END),

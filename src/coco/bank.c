@@ -232,12 +232,17 @@ const char *bank_init(void)
     if (load_try(pad8(FILE_A)))
         return "CAN'T LOAD " FILE_A ".BIN";
 #else
-    asm { orcc #$50 }
-    rom_to_ram(0xC000, 0x2000);
-    rom_to_ram(0xBFF0, 0x10);
-    asm {
-        sta     $FFDF               ; all RAM from here on
-        andcc   #$EF
+    /* (This program on a CoCo 3, the launcher's held 2: it is all RAM
+     * already, and its Disk ROM's copy is not the ROM's bytes any more:
+     * HDB-DOS keeps things of its own in it. Nothing is copied.) */
+    if (*(uint8_t *)0xFFF8 != 0xFE) {
+        asm { orcc #$50 }
+        rom_to_ram(0xC000, 0x2000);
+        rom_to_ram(0xBFF0, 0x10);
+        asm {
+            sta     $FFDF               ; all RAM from here on
+            andcc   #$EF
+        }
     }
     {   /* a 32K machine has nothing at $8000 */
         volatile uint8_t *t = (volatile uint8_t *)0x9000;

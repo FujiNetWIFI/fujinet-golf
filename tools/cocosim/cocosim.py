@@ -21,7 +21,7 @@ the scenario, one command a line; times are in jiffies of the game's clock
     key CHAR|NUM            a key (ENTER = 13, BREAK = 27), through the test hook
     type TEXT               keys typed on MAME's keyboard (the matrix, as a person
                             would: input.c's own mapping), MAME's {CODES} too
-    peek SYMBOL [N]         print N bytes at a symbol (from the map) or $ADDR
+    peek SYMBOL [N]         print N bytes at a symbol (from the map), SYMBOL+N or $ADDR
     poke SYMBOL VALUE
     dump FROM TO FILE       save memory (hex addresses) to OUTDIR/FILE
     dumpblk BLOCK FILE      (CoCo 3) save an 8K block of RAM (hex: 30 the screen's
@@ -39,7 +39,11 @@ for a FujiNet (DISK "-": the FujiNet's disk; always port 65504: MAME 0.289
 aborts when the drivewire_port setting moves it); COCO_MONITOR=0 a CoCo 3's
 composite monitor (1, the default: RGB); COCO_HOLD=2 holds that key down
 while the program loads (the launcher's: the CoCo 1/2's program on a CoCo
-3); COCOWAV=FILE records the sound.
+3), from COCO_HOLD_AFTER frames after the typing starts (150), or with
+COCO_HOLD_AFTER=typed from the moment the last typed key is let go (a
+FujiNet's disk loads too fast for a fixed time), for COCO_HOLD_FOR frames
+(300: let go before the game reads the keyboard); COCOWAV=FILE records the
+sound.
 MAME's settings go in a config directory of our own under OUTDIR, so the
 user's are left alone.
 
@@ -83,6 +87,9 @@ def main():
     def sym(n):
         if n.startswith("$"):
             return int(n[1:], 16)           # a raw address
+        if "+" in n:                        # a symbol and an offset: st+3
+            a, b = n.split("+", 1)
+            return sym(a) + int(b, 0)
         return syms["_" + n] if "_" + n in syms else syms[n]
 
     steps = []
@@ -167,7 +174,8 @@ def main():
         elif s[0] == "peek":
             lua.append('{"peek", "%s", %d, %d},' % s[1:])
     hold = json.dumps(os.environ.get("COCO_HOLD", ""))
-    hold_at = int(os.environ.get("COCO_TYPE_AT", "90")) + int(os.environ.get("COCO_HOLD_AFTER", "150"))
+    after = os.environ.get("COCO_HOLD_AFTER", "150")
+    hold_at = -1 if after == "typed" else int(os.environ.get("COCO_TYPE_AT", "90")) + int(after)
     lua.append("}")
     lua.append("""
 local fc = %d
@@ -179,6 +187,8 @@ local wait_until = nil
 local frames = 0
 local framedump = 0
 local held = nil
+local holding = false
+local hold_from = 0
 local buzz = 0
 _G.COCOSIM = emu.add_machine_frame_notifier(function()
   frames = frames + 1
@@ -186,7 +196,9 @@ _G.COCOSIM = emu.add_machine_frame_notifier(function()
   if frames == %d and %s then manager.machine.natkeyboard:post(%s) end
   -- COCO_HOLD: a key held down from just after the command is typed (the
   -- launcher reads the keyboard when it starts), for fifteen seconds
-  if frames == %d and %s ~= "" then
+  if not holding and %s ~= "" and (frames == %d or (%s and frames > %d + 5 and not manager.machine.natkeyboard.is_posting)) then
+    holding = true
+    hold_from = frames
     for tag, port in pairs(manager.machine.ioport.ports) do
       if tag:find("row") then
         for name, f in pairs(port.fields) do
@@ -195,7 +207,7 @@ _G.COCOSIM = emu.add_machine_frame_notifier(function()
       end
     end
   end
-  if held ~= nil and frames == %d + 900 then held:set_value(0); held = nil end
+  if held ~= nil and frames == hold_from + %d then held:set_value(0); held = nil end
   -- "mame N": MAME's own frames, whatever the banks
   if started and steps[i] ~= nil and steps[i][1] == "mame" then
     if frames >= steps[i][2] then i = i + 1 end
@@ -285,7 +297,8 @@ end)
        int(os.environ.get("COCO_TYPE_AT", "90")),
        "false" if disk == "-" and not (os.environ.get("COCO_TYPE_AT") or os.environ.get("COCO_BOOT")) else "true",
        json.dumps(os.environ.get("COCO_BOOT", 'RUN"AUTOEXEC"') + "\n"),
-       hold_at, hold, hold, hold, hold_at))
+       hold, hold_at, "true" if os.environ.get("COCO_HOLD_AFTER") == "typed" else "false",
+       int(os.environ.get("COCO_TYPE_AT", "90")), hold, hold, int(os.environ.get("COCO_HOLD_FOR", "300"))))
     luafile = os.path.join(out, "scenario.lua")
     open(luafile, "w").write("\n".join(lua))
     snapdir = os.path.join(out, "raw")

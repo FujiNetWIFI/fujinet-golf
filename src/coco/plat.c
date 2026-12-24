@@ -188,6 +188,13 @@ void plat_irq_init(void)
  * from one field sync to the next, less the IRQ's time (MAME: a CoCo 1/2
  * 1138 at 60, about 1355 at 50; a CoCo 3 2285 and 2724) */
 static uint16_t hz_n;
+#ifndef COCO3
+/* This program on a CoCo 3 (the launcher's held 2) runs at the CoCo 3's
+ * 1.79 MHz, as HDB-DOS there does and its link may need: the loop counts
+ * what the CoCo 3's program counts, and the sound's steps are halved
+ * (src/coco/sound.c). */
+uint8_t on_three;
+#endif
 
 static void hz_measure(void)
 {
@@ -205,7 +212,7 @@ hz_b    leax    1,x
 #ifdef COCO3
     hz = hz_n > 2500 ? 50 : 60;
 #else
-    hz = hz_n > 1250 ? 50 : 60;
+    hz = hz_n > (on_three ? 2500 : 1250) ? 50 : 60;
 #endif
 }
 
@@ -219,6 +226,11 @@ void plat_init(void)
     }
 #ifdef COCO3
     *(volatile uint8_t *)0xFFD9 = 0;    /* 1.79 MHz (HDB-DOS has it on already) */
+#else
+    if (*(uint8_t *)0xFFF8 == 0xFE) {   /* (a CoCo 3's IRQ vector is $FEF7) */
+        on_three = 1;
+        *(volatile uint8_t *)0xFFD9 = 0;
+    }
 #endif
     inp_hook = inp_hook_dir = inp_hook_btn = inp_hook_key = 0;   /* (fixed.asm: no bss) */
     hz_measure();
