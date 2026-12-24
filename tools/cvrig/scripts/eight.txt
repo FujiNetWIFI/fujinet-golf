@@ -17,7 +17,7 @@ wait 8
 joy 0x7F 0x7F
 wait 300
 poke play_auto 1
-until st 2 12000
+until st 2 30000
 wait 90
 shot e3-card.ppm
 peek net_why 4

@@ -27,6 +27,7 @@ poke _play_auto 1
 wait 500
 shot 06-flight.ppm
 until _st 2 6000
+wait 60
 shot 07-card.ppm
 peek _net_resyncs 1
 peek _net_why 4
@@ -38,9 +39,18 @@ shot 08-hole2.ppm
 until _st+14 4 3000
 wait 240
 shot 09-green.ppm
-until _st 3 9000
-wait 60
+poke _play_auto 1
+until _st 2 9000
+wait 90
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until _st 3 12000
+wait 120
 shot 10-final.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until _st 0 4000
 wait 120
 shot 11-wait-again.ppm

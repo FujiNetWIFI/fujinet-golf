@@ -3,7 +3,8 @@
 ; _test_scene (1-4) and the fixture's scene is fed to the picture's decoder
 ; a frame's worth at a time, as the link would feed it; _test_done says it
 ; is whole; +16: then the fixture's drive is played over it (play.asm's
-; script player). Then _test_bar and _test_cur show the swing gauge.
+; script player). Then _test_bar and _test_cur show the swing gauge. 64: no
+; scene, every sound in turn.
 
 test:   call    scr_view
         ld      hl,ts_name
@@ -15,6 +16,8 @@ ts_wait:
         ld      a,(_test_scene)
         or      a
         jr      z,ts_wait
+        cp      64
+        jp      z,ts_snd
         and     15
         dec     a
         cp      4
@@ -114,5 +117,29 @@ ts_4:   ld      a,(_test_scene)
         ld      a,2                     ; the script has ended
         ld      (_test_done),a
         jr      ts_loop
+
+; 64: no scene, every sound in turn, a second and a half apart: the shot's
+; by their numbers, then the screens'
+ts_snd: ld      c,1
+ts_s1:  ld      a,c
+        cp      SND_ROLL+1
+        jr      c,ts_s2
+        add     a,UI_TICK-SND_ROLL-1
+ts_s2:  push    bc
+        call    cue
+        ld      b,90
+ts_s3:  push    bc
+        call    wait1
+        pop     bc
+        djnz    ts_s3
+        pop     bc
+        inc     c
+        ld      a,c
+        cp      SND_ROLL+6
+        jr      c,ts_s1
+        ld      a,3
+        ld      (_test_done),a
+ts_s4:  call    wait1
+        jr      ts_s4
 
 ts_name: defb   "TEST SCENE", 0

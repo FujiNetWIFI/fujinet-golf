@@ -18,6 +18,9 @@
 # from the fujinet-pc's SD. EXTRA: a command run in the namespace first (a
 # proxy in front of the server). ALIAS=name: the private golfd answers to
 # that host name too (an image built with SERVER=name:9914).
+# EMU=mame: MAME's coleco with its FujiNet cartridge instead (the same
+# mailbox code in another console; MACHINE=colecop is the 50 Hz one), driven
+# by tools/coleco/colsim.py: its own scenario language (tools/cvrig/mame/).
 # The copied fujinet-pc config loses its cloud sections (they hold tokens).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
@@ -67,12 +70,20 @@ fi
 [ -n "$NAME" ] && printf '%s' "$NAME" > "$RIG/fn/SD/FujiNet/00010100.key"
 [ -n "$ROOM" ] && printf '%s' "$ROOM" > "$RIG/fn/SD/FujiNet/00010114.key"
 
-export RIG OUT HERE SCEN MAP DEVSET EXTRA ALIAS CART BOIP
+EMU=${EMU:-}
+export RIG OUT HERE SCEN MAP DEVSET EXTRA ALIAS CART BOIP EMU
+export COLSIM_MACHINE=${MACHINE:-coleco}
+[ "${CONFIG:-0}" = 1 ] && [ "$EMU" = mame ] && export COLSIM_CART=$CART
 export TMSRUN_CARTLAG=${CARTLAG:-} TMSRUN_CARTLOG=${CARTLOG:-}
 [ -n "$TMSRUN_CARTLAG" ] || unset TMSRUN_CARTLAG
 [ -n "$TMSRUN_CARTLOG" ] || unset TMSRUN_CARTLOG
-unshare -rn ${ALIAS:+-m} bash -c '
+[ "$EMU" = mame ] && MNT=-m || MNT=${ALIAS:+-m}
+unshare -rn $MNT bash -c '
     ip link set lo up
+    if [ "$EMU" = mame ]; then      # no gamepads: a pad on the desk would play (SDL opens them)
+        mount -t tmpfs tmpfs /dev/input 2>/dev/null || true
+        for h in /dev/hidraw*; do [ -e "$h" ] && mount --bind /dev/null "$h" 2>/dev/null || true; done
+    fi
     if [ -n "${ALIAS:-}" ]; then
         printf "127.0.0.1 localhost %s\n" "$ALIAS" > "$RIG/hosts"
         printf "hosts: files\n" > "$RIG/nsswitch.conf"
@@ -86,9 +97,15 @@ unshare -rn ${ALIAS:+-m} bash -c '
     trap "kill \$pids 2>/dev/null; true" EXIT
     for i in $(seq 60); do ss -ltn | grep -q ":9914 " && ss -ltn | grep -q ":$BOIP " && break; sleep 0.25; done
     if [ -n "${EXTRA:-}" ]; then bash -c "$EXTRA" > "$OUT/extra.log" 2>&1 & pids="$pids $!"; fi
-    FUJINET_TCP=127.0.0.1:$BOIP "$HERE/tools/tmssim/tmsrun" cvnet "$CART" "$MAP" "$SCEN" "$OUT" > "$OUT/tmsrun.log" 2>&1
-    echo "tmsrun exit $?"
-    tail -40 "$OUT/tmsrun.log"
+    if [ "$EMU" = mame ]; then
+        COLSIM_FUJINET=127.0.0.1:$BOIP python3 "$HERE/tools/coleco/colsim.py" "$SCEN" "$OUT" "$CART" "$MAP" > "$OUT/colsim.log" 2>&1
+        echo "colsim exit $?"
+        tail -40 "$OUT/colsim.log"
+    else
+        FUJINET_TCP=127.0.0.1:$BOIP "$HERE/tools/tmssim/tmsrun" cvnet "$CART" "$MAP" "$SCEN" "$OUT" > "$OUT/tmsrun.log" 2>&1
+        echo "tmsrun exit $?"
+        tail -40 "$OUT/tmsrun.log"
+    fi
 '
 python3 - "$OUT" <<'PY'
 import glob, os, sys

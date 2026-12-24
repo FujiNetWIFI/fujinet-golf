@@ -80,7 +80,9 @@ These are starting points, not promises: each port begins with step 1.
 | Atari 7800 | free | MARIA 160A; a palette a zone |
 | Atari 2600 | line, 2 inks | the 40-pixel playfield; text on the 36-column kernel |
 | Apple II | palette 7x1; free | done: `src/apple2`. Hi-res (any Apple II with 64K) and double hi-res (128K) |
-| ColecoVision, Adam, MSX | cell 8x1 | TMS9918 Graphics II; ColecoVision has 1K of RAM |
+| Coleco Adam | cell 8x1 | done: `src/adam` (the shared C) on `src/tms9918`, `src/sn76489` |
+| ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
+| MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
 | ZX Spectrum | cell 8x8 | (or 8x2 with a multicolour engine) |
 | Intellivision | card 8x8 | 20x12 cards, 64 definable shared with sprites |
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
@@ -185,3 +187,79 @@ the one for the machine.
   with a FujiNet in it, live against a private server). AppleWin answers a
   SmartPort call in no time at all: the real card's cost is not in any
   measurement made there.
+
+## The TMS9918A machines: one bitmap, two colours a cell, and 1K
+
+The Coleco Adam and the ColecoVision share the screen and the chip code
+(`src/tms9918`, `src/sn76489`: Z80 assembler with register interfaces).
+The Adam's client is the shared C (`src/adam`, zsdcc); the ColecoVision's
+is assembler throughout (`src/coleco`), because a stock console has 1K.
+
+- **Graphics II is `FAM_CELL` 8 by 1**: in each eight pixels of a row, two
+  colours. The first class met is the cell's paper, the other its ink. The
+  name table counts 0-255 three times and is never written again; a cell's
+  eight rows lie together in the pattern table, so a picture row is 32
+  bytes eight apart, patterns then colours. The picture is 256 by 136 with
+  a row of words over it and six under: at 32 columns each thing gets a row
+  of its own.
+- **The VDP gives the CPU one access every 8 microseconds while it draws**
+  (29 T-states; no limit in the blank). Emulators do not model it, so a
+  loop that is too fast works there and corrupts on a console. Every loop
+  here is 37 T-states or more a byte, and the rigs count violations
+  (`tmsrun`'s guard: 0 is the gate, offline and through whole live rounds).
+- **The frame interrupt is the NMI and cannot be held off.** The VDP has
+  one address register: an interrupt that touched it inside a run of writes
+  would send the rest somewhere else. So a lock: the NMI that finds it set
+  only notes that a frame went by, and the unlock runs the frame's work.
+  The NMI's own work is the clock and the sound; sprites are written by the
+  main program, once a frame.
+- **There is one bitmap.** A screen of words (the scorecard asked for in
+  the middle of a hole) goes over the picture. The Adam keeps the scene's
+  bytes (2K) and draws them again; the ColecoVision cannot, and asks the
+  server (RESYNC: the state, the scene and any script come again, whole).
+  While words show, an arriving scene is read (its header, how far it has
+  come) and not drawn.
+- **Sprites**: the ball and its shadow, the aim mark, the pin (its flag
+  and the top of its pole are drawn for each scene, the rest is a column of
+  one image) and the golfer, two 16 by 16 sprites, the top one in his
+  seat's colour. Four show on a line: the table's order says who gives way.
+  The swing gauge is not a sprite: it is drawn into the second column of
+  cells, which are kept in spare VRAM and put back.
+- **The ColecoVision's 1K** (764 bytes of variables, a stack that went 46
+  deep in a round): the STATE lives in the VDP's spare RAM and is patched
+  there; its first 73 bytes (all but the seats and the card) are copied to
+  RAM at each commit, and a screen reads a seat or a row of the card out
+  of the VRAM when it draws it. A script's segment is in the VRAM too; an
+  op's bytes are fetched as it is met. The CATALOG is in the ROM
+  (`golfd -catalog`, tools/coleco/mkcat.py), held to the server's by the
+  length and sum the STATE carries. The link's bytes are decoded straight
+  out of the cartridge's reply window, a frame at a time; decoding stops at
+  a commit so the screen can change before the scene that follows is drawn.
+- **A row of words is 256 bytes of VRAM.** The ColecoVision keeps a sum of
+  each row under the picture as drawn and skips a row that has not changed:
+  a STATE comes every time anyone's aim moves.
+- **The cartridge's link** is one mailbox transaction a frame: a WRITE if a
+  frame of ours is due, else a READ of exactly what a STATUS said is
+  waiting, else a STATUS. Nothing waits for an answer in a loop but the
+  appkeys and the socket's open and close. A real cartridge answers in real
+  time: `CARTLAG=N` on the rig holds its answers N frames.
+- **Controllers** are read from their port with no BIOS: the stick is the
+  port's resting state, the keypad is read 76 T-states after its strobe and
+  the port turned back (a real console's lines take microseconds to follow
+  the strobe; emulators switch at once).
+- **The clock** is the NMI: sixtieths (a 50 Hz machine counts every fifth
+  frame twice; the rate is found by counting a loop over one frame), and
+  display frames for the scripts.
+- **Sound**: the Atari's cues, converted (tools/tms/mksnd.py): a POKEY tone
+  is an SN76489A tone, its noise and its buzz are the noise channel white
+  or periodic, clocked by tone 3.
+- **The Adam**: EOS boots the program from the FujiNet's tape or disk.
+  Booted from CONFIG the VDP's interrupt line can be stuck low (EOS's boot
+  left the status unread): the status is read once at start-up. AdamNet
+  reads are whole packets. `src/adam/nstrans.c` drives the FujiNet's DCB
+  itself, so the frame clock never stops for the network.
+- **The rigs**: tools/tmssim (`tmsrun`: adamcore, the core of the FujiNet Go
+  Adam and Coleco desktops, with the guard; offline TEST builds, the Adam
+  live over AdamNet, the ColecoVision live with the cartridge's own
+  firmware code compiled in), tools/adamrig, tools/cvrig (and MAME for a
+  second opinion and a 50 Hz console).
