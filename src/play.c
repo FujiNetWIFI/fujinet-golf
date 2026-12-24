@@ -58,15 +58,33 @@ static uint8_t ready(void)
 }
 
 /* ---- the words ---- */
+/* Where they go: the Atari has three rows of 40 under the picture; a
+ * 32-column machine has six, and each thing its own row. */
+#if HUD_ROWS >= 6
+#define R_WHO  1
+#define R_DIST 2
+#define R_CLUB 3
+#define R_FALL 4
+#define R_MSG  5
+#define R_HELP 6
+#define C_WIND 22
+#else
+#define R_WHO  1
+#define R_CLUB 2
+#define R_MSG  3
+#define R_HELP 3
+#define C_WIND 26
+#endif
+
 static void put(uint8_t row, const char *s)
 {
-    static char b[41];
+    static char b[SCR_COLS + 1];
     uint8_t n = strlen(s);
-    if (n > 40)
-        n = 40;
-    memset(b, ' ', 40);
+    if (n > SCR_COLS)
+        n = SCR_COLS;
+    memset(b, ' ', SCR_COLS);
     memcpy(b, s, n);
-    b[40] = 0;
+    b[SCR_COLS] = 0;
     hud_text(row, 0, b);
 }
 
@@ -80,12 +98,18 @@ static void hud(void)
     uint8_t s = st[O_SUBJECT];
     p = add(line, " HOLE ");
     p = numstr(p, st[O_HOLE]);
+#if SCR_COLS < 40
+    p = add(p, " PAR ");
+    p = numstr(p, st[O_PAR]);
+    p = add(p, " ");
+#else
     p = add(p, "  PAR ");
     p = numstr(p, st[O_PAR]);
     p = add(p, "  ");
+#endif
     p = numstr(p, ST16(O_YARDS));
     p = add(p, " YDS");
-    while (p < line + 26)
+    while (p < line + C_WIND)
         *p++ = ' ';
     if (st[O_WIND_MPH]) {
         p = add(p, "WIND ");
@@ -95,16 +119,22 @@ static void hud(void)
     } else {
         p = add(p, "CALM");
     }
+#if SCR_COLS >= 40
     if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {
         while (p < line + 37)
             *p++ = ' ';
         numstr(p, st[O_CLOCK]);
     }
+#endif
     put(0, line);
 
     if (s == NONE) {
-        put(1, view_hdr[SN_KIND] == SK_MAP ? " THE HOLE FROM ABOVE" : "");
-        put(2, "");
+        put(R_WHO, view_hdr[SN_KIND] == SK_MAP ? " THE HOLE FROM ABOVE" : "");
+        put(R_CLUB, "");
+#if HUD_ROWS >= 6
+        put(R_DIST, "");
+        put(R_FALL, "");
+#endif
         return;
     }
     line[0] = ' ';
@@ -119,13 +149,28 @@ static void hud(void)
     }
     p = add(p, " SHOT ");
     p = numstr(p, st[O_STROKE]);
+#if HUD_ROWS >= 6
+    if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {   /* the shot clock, at the row's end */
+        while (p < line + SCR_COLS - 3)
+            *p++ = ' ';
+        numstr(p, st[O_CLOCK]);
+    }
+    put(R_WHO, line);
+    line[0] = ' ';
+    p = line + 1;
+#else
     while (p < line + 20)
         *p++ = ' ';
+#endif
     p = numstr(p, ST16(O_DIST));
     p = add(p, st[O_UNIT] ? " FEET  " : " YARDS  ");
     cat_lie(st[O_LIE], v);
     add(p, v);
+#if HUD_ROWS >= 6
+    put(R_DIST, line);
+#else
     put(1, line);
+#endif
 
     p = add(line, " CLUB ");
     cat_club(mode == P_IDLE ? st[O_CLUB] : club, v);
@@ -139,10 +184,18 @@ static void hud(void)
         p = numstr(p, cat_carry(mode == P_IDLE ? st[O_CLUB] : club));
         p = add(p, " YARDS");
     }
+#if HUD_ROWS >= 6
+    put(R_CLUB, line);
+    line[0] = 0;
+    p = line;
+    if (st[O_FALL_PCT] && st[O_UNIT]) {
+        p = add(p, " THE GREEN FALLS ");
+#else
     if (st[O_FALL_PCT] && st[O_UNIT]) {
         while (p < line + 29)
             *p++ = ' ';
         p = add(p, "FALLS ");
+#endif
         p = add(p, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
         *p++ = ' ';
         *p++ = '0' + st[O_FALL_PCT] / 10;
@@ -150,13 +203,27 @@ static void hud(void)
         *p++ = '0' + st[O_FALL_PCT] % 10;
         *p = 0;
     }
+#if HUD_ROWS >= 6
+    put(R_FALL, line);
+#else
     put(2, line);
+#endif
 }
 
 static void message_row(void)
 {
     char *p, v[24];
     uint8_t s = st[O_MSG_SEAT];
+#if R_HELP != R_MSG                     /* its own row: the last message stays in sight */
+    if (mode == P_AIM) {
+        put(R_HELP, TXT_AIM);
+    } else if (mode == P_UP || mode == P_DOWN) {
+        put(R_HELP, mode == P_UP ? " POWER    %   FIRE: TAKE IT" : " POWER    %   FIRE ON THE LINE");
+        power_row();
+    } else {
+        put(R_HELP, "");
+    }
+#else
     if (mode == P_AIM) {
         put(3, TXT_AIM);
         return;
@@ -166,8 +233,9 @@ static void message_row(void)
         power_row();
         return;
     }
+#endif
     if (!st[O_MSG] || s >= SEATS) {
-        put(3, "");
+        put(R_MSG, "");
         return;
     }
     line[0] = ' ';
@@ -182,7 +250,7 @@ static void message_row(void)
         p = numstr(p, ST16(O_MSG_VAL));
         add(p, " YARDS");
     }
-    put(3, line);
+    put(R_MSG, line);
 }
 
 /* ---- the things on the picture ---- */
@@ -262,6 +330,11 @@ void play_enter(void)
     hud_clear(1);
     hud_clear(2);
     hud_clear(3);
+#if HUD_ROWS >= 6
+    hud_clear(4);
+    hud_clear(5);
+    hud_clear(6);
+#endif
     if (view_sv != st[O_SV])            /* the last hole's picture is not this one's */
         view_blank();
     view_show();
@@ -442,7 +515,7 @@ static void power_row(void)
         v[1] = ' ';
     v[2] = '0' + n;
     v[3] = 0;
-    hud_text(3, 7, v);
+    hud_text(R_HELP, 7, v);
 }
 
 /* the power a gauge rows high is: its height squared (view.h) */

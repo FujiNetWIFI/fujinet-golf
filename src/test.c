@@ -6,7 +6,7 @@
  *
  * A test build waits at start-up for the rig to poke test_scene (a button
  * goes on to the game): 1-4 a scene; +16: then the fixture's drive is played
- * over it.
+ * over it. Then test_bar and test_cur show the swing gauge.
  */
 #ifdef TEST_SCENES
 #include <string.h>
@@ -22,6 +22,7 @@
 #endif
 
 uint8_t test_scene, test_done;
+uint8_t test_bar, test_cur = 0x80;      /* the rig's: the gauge filled test_bar - 1 rows, its mark at test_cur */
 
 void test_check(void)
 {
@@ -60,6 +61,10 @@ void test_check(void)
     for (;;) {
         tick();
         play_frame();
+        if (test_bar)
+            pm_bar(test_bar - 1, test_cur);
+        else
+            pm_bar_off();
         if (!seg_ready && (test_scene & 16))
             test_done = 2;              /* the script has ended */
     }

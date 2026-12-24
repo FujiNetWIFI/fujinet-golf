@@ -206,13 +206,16 @@ bar_as: ld      a,c
         jr      c,bar_row       ; above the fill
         ; fall into bar_full
 
-; row C filled, in A: solid, a gap where the empty gauge has a mark
+; row C filled, in A: solid, a gap where the empty gauge has a tick or a
+; line (the hatch over 100% fills solid: the overswing shows red)
 bar_full:
         call    bar_row
-        cp      $81
+        cp      $BD
+        jr      z,bf_gap
+        cp      $FF
         ld      a,$FF
-        ret     z
-        ld      a,$81
+        ret     nz
+bf_gap: ld      a,$81
         ret
 
 ; row C (rows above the line, signed) of the empty gauge, in A

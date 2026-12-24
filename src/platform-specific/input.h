@@ -17,7 +17,12 @@
 
 /* What this machine's screens call them, and the hole's help line (a
    machine with no keyboard has stand-ins: its input.c says which). */
-#ifdef __ATARI5200__
+#if defined(TMS9918)            /* 32 columns; the Adam has a keyboard */
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "RETURN"
+#define TXT_AIM    " STICK:AIM/CLUB FIRE:SWING M:MAP"
+#elif defined(__ATARI5200__)
 #define TXT_ESC    "*"
 #define TXT_CARD   "#"
 #define TXT_RETURN "START"
