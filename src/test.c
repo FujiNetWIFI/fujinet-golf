@@ -13,9 +13,13 @@
 #include "game.h"
 #include "plat.h"
 #include "input.h"
+#ifdef __CC65__
 #pragma rodata-name (push, "FIXTURE")   /* (its own segment: the 5200 keeps it in the main ROM) */
-#include "fixture.h"
+#endif
+#include "fixture.h"                    /* (this machine's: its own on the include path) */
+#ifdef __CC65__
 #pragma rodata-name (pop)
+#endif
 
 uint8_t test_scene, test_done;
 

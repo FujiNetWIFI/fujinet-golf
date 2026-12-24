@@ -9,3 +9,5 @@ r2r/
 server/golfd
 server/refview
 tools/atarisim/asim
+tools/tmssim/tmsrun
+__pycache__/

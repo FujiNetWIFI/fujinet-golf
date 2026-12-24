@@ -28,7 +28,8 @@ func CHeader(w io.Writer) {
 		"H_PLAT", HPlat, "HELLO_WATCH", HelloWatch)
 	group("display families", "FAM_FREE", FamFree, "FAM_LINE", FamLine, "FAM_CELL", FamCell, "FAM_CARD", FamCard)
 	group("capabilities", "CAP_EXACT", CapExact, "CAP_PLAIN", CapPlain)
-	group("platforms", "PLAT_TEST", PlatTest, "PLAT_ATARI", PlatAtari, "PLAT_ATARI5200", PlatAtari5200)
+	group("platforms", "PLAT_TEST", PlatTest, "PLAT_ATARI", PlatAtari, "PLAT_ATARI5200", PlatAtari5200,
+		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)

@@ -1,0 +1,8 @@
+# a fixture scene on a TEST=1 build: SCENE is put in by the caller (sed)
+wait 90
+poke _test_scene SCENE
+until _test_done 1 3000
+wait 30
+vram vram.bin
+shot shot.ppm
+guard
