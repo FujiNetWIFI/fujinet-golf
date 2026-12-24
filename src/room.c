@@ -53,7 +53,7 @@ static void wait_draw(void)
     p = add(line, " COURSE ");
     if (typed_n) {
         p = numstr(p, typed);
-        add(p, "_   (RETURN)");
+        add(p, "_   (" TXT_RETURN ")");
     } else {
         p = numstr(p, ST16(O_COURSE));
         p = add(p, "  ");
@@ -98,9 +98,9 @@ static void wait_draw(void)
     if (host())
         row(ROW_HELP, PAL_HEAD, " FIRE: PLAY  STICK: CHANGE  0-9: COURSE");
     else if (my_seat == NONE)
-        row(ROW_HELP, PAL_HEAD, " WATCHING.   ESC: LEAVE");
+        row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
     else
-        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE HOST.   ESC: LEAVE");
+        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE HOST.   " TXT_ESC ": LEAVE");
 }
 
 void wait_enter(void)
@@ -297,7 +297,7 @@ void card_draw(void)
             i == my_seat ? PAL_SEAT + i : PAL_TEXT, line);
     }
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, n > 9 ? " STICK: THE OTHER NINE   S: BACK" : " S: BACK TO THE HOLE");
+        row(ROW_HELP, PAL_HEAD, n > 9 ? " STICK: THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
         row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
     else

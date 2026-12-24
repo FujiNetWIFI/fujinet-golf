@@ -158,7 +158,7 @@ static void message_row(void)
     char *p, v[24];
     uint8_t s = st[O_MSG_SEAT];
     if (mode == P_AIM) {
-        put(3, " STICK: AIM, CLUB   FIRE: SWING   M: MAP");
+        put(3, TXT_AIM);
         return;
     }
     if (mode == P_UP || mode == P_DOWN) {

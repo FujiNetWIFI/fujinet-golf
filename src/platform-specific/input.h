@@ -15,6 +15,20 @@
 #define KEY_ESC    27
 #define KEY_BACK   8
 
+/* What this machine's screens call them, and the hole's help line (a
+   machine with no keyboard has stand-ins: its input.c says which). */
+#ifdef __ATARI5200__
+#define TXT_ESC    "*"
+#define TXT_CARD   "#"
+#define TXT_RETURN "START"
+#define TXT_AIM    " STICK: AIM/CLUB  FIRE: SWING LOWER: MAP"
+#else
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "RETURN"
+#define TXT_AIM    " STICK: AIM, CLUB   FIRE: SWING   M: MAP"
+#endif
+
 extern uint8_t inp_dir;     /* held */
 extern uint8_t inp_btn;     /* held */
 extern uint8_t ev_btn;      /* pressed since the last input_take */

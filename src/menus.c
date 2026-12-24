@@ -169,7 +169,7 @@ uint8_t room_list(void)
     scr_row(1, PAL_TITLE);
     centre(1, "FUJINET GOLF: THE ROOMS");
     scr_text(4, 4, "ROOM          PLAYERS");
-    centre(21, "UP/DOWN, THEN FIRE.  ESC: BACK");
+    centre(21, "UP/DOWN, THEN FIRE.  " TXT_ESC ": BACK");
     scr_show();
     for (;;) {
         for (i = 0; i < n; ++i) {

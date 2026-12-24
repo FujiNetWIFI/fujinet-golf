@@ -15,7 +15,10 @@ flight in the client's pixels and frames. What a client owns:
    golfer if there is room for one, and the swing gauge.
 5. **Text screens** (`scr.h`): the title, the name, the rooms, the waiting
    room, the scorecard.
-6. **Sound** (`sound.h`) and **input** (`input.h`).
+6. **Sound** (`sound.h`) and **input** (`input.h`). A machine with no
+   keyboard gives its buttons the keys' jobs (the 5200: `*` is ESC, `#`
+   the scorecard, the lower button the map) and its names for them in
+   `input.h`'s `TXT_` lines, which the help on every screen is made of.
 
 `src/` (main.c, net.c, cat.c, menus.c, room.c, play.c) is shared by every
 port in C; a console too small for it writes its own in assembly against

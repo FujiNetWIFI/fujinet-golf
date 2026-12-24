@@ -22,6 +22,9 @@
 # before asim, e.g. a proxy in front of the server. The ports
 # are the namespace's alone. The copied fujinet-pc config loses its cloud
 # sections (they hold tokens). Kills what it started when asim ends.
+# ALIAS=name: the private golfd answers to that host name too, in the
+# namespace alone (its own /etc/hosts): for an image built with
+# SERVER=name:9914, before it goes anywhere.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 SCRIPT=$(realpath "$1")
@@ -77,9 +80,15 @@ cp "$HERE/r2r/atari/golf.atr" "$RIG/fn/SD/golf.atr"
 [ -n "$ROOM" ] && printf '%s' "$ROOM" > "$RIG/fn/SD/FujiNet/00010114.key"
 
 DEVSET=${DEVSET-holes=3,bots=1,clock=0}
-export RIG OUT ASIM XL PAL TABLE EXTRA DEVSET
-exec unshare -rn bash -c '
+export RIG OUT ASIM XL PAL TABLE EXTRA DEVSET ALIAS
+exec unshare -rn ${ALIAS:+-m} bash -c '
     ip link set lo up
+    if [ -n "${ALIAS:-}" ]; then
+        printf "127.0.0.1 localhost %s\n" "$ALIAS" > "$RIG/hosts"
+        printf "hosts: files\n" > "$RIG/nsswitch.conf"
+        mount --bind "$RIG/hosts" /etc/hosts
+        mount --bind "$RIG/nsswitch.conf" /etc/nsswitch.conf
+    fi
     GOLF_STREAM_DEBUG=${DEBUG:-} "$RIG/golfd" -stream :9914 -seed 7 -devset "$DEVSET" > "$RIG/server.log" 2>&1 &
     srv=$!
     ( cd "$RIG/fn" && exec setsid ./run-fujinet -u http://127.0.0.1:8013 -c fnconfig.ini -s SD ) \
