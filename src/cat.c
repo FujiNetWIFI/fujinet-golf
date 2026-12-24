@@ -83,7 +83,7 @@ uint16_t cat_carry(uint8_t club)
     if (!cat_ok || club >= catalog[at_clubs])
         return 0;
     p = club_at(club);
-    return catalog[p] | catalog[p + 1] << 8;
+    return catalog[p] | W16(catalog[p + 1]) << 8;
 }
 
 void cat_club(uint8_t club, char *out)

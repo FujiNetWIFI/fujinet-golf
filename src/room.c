@@ -310,7 +310,7 @@ void card_draw(void)
         while (p < line + 9)
             *p++ = ' ';
         for (k = from; k < to; ++k) {
-            v = st[O_CARD + i * MAX_HOLES + k];
+            v = st[O_CARD + W16(i) * MAX_HOLES + k];
             if (v)
                 p = two(p, v);
             else

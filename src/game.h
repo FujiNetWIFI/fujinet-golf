@@ -16,8 +16,16 @@
 extern uint8_t st[STATE_LEN];
 #define SEAT(s, f)  st[O_SEATS + ((s) << 4) + (f)]
 #define SEAT_NAME(s) ((const char *)st + O_SEATS + ((s) << 4) + S_NAME)
-#define LE16(p)     ((p)[0] | (p)[1] << 8)
-#define ST16(o)     (st[o] | st[(o) + 1] << 8)
+/* CMOC (the CoCo's compiler) works a byte and a byte, or a byte and a
+ * small constant, out in a byte, where C's rule is an int: W16 widens one
+ * of them first. For every other compiler it is nothing. */
+#ifdef _CMOC_VERSION_
+#define W16(x)      ((uint16_t)(x))
+#else
+#define W16(x)      (x)
+#endif
+#define LE16(p)     ((p)[0] | W16((p)[1]) << 8)
+#define ST16(o)     (st[o] | W16(st[(o) + 1]) << 8)
 
 extern char my_name[NAME_LEN + 1];
 extern char srv_host[61];

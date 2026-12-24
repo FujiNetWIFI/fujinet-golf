@@ -198,7 +198,7 @@ static uint8_t frame(uint8_t n)
     switch (nst_buf[0]) {
     case CS_PATCH:
         for (i = 1; i + 3 <= n; i += len) {
-            off = nst_buf[i] | nst_buf[i + 1] << 8;
+            off = nst_buf[i] | W16(nst_buf[i + 1]) << 8;
             len = nst_buf[i + 2];
             i += 3;
             if (i + len > n || off + len > STATE_LEN)
