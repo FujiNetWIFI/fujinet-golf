@@ -81,15 +81,13 @@ $(foreach p,$(PROGS),$(eval $(call PROG_template,$(p))))
 # where the modules go: the low core holds what bank_init needs (it loads
 # the rest) and all the C's variables
 $(foreach p,$(PROGS),$(B)/$(p)/src/play.o $(B)/$(p)/src/room.o $(B)/$(p)/src/menus.o): export GF_SECT = hi
-$(foreach p,$(PROGS),$(B)/$(p)/src/coco/sound.o): export GF_SECT = hi
+$(B)/golf3/src/coco/sound.o: export GF_SECT = hi
 # (the picture: beside the tables it draws from. Nothing there calls the
 # bus: FujiDOS on a 512K CoCo 3 leaves another block in that slot)
 $(foreach p,$(PROGS),$(B)/$(p)/src/coco/view.o): export GF_SECT = art
 # (the CoCo 1/2's low core is the tight one, with a TEST build's scenes in it)
 $(B)/golf2/src/cat.o: export GF_SECT = art
 $(B)/golf2/src/coco2/video.o: export GF_SECT = hi
-# (...and the CoCo 3's, with its bigger scenes)
-$(B)/golf3/src/coco/input.o: export GF_SECT = hi
 ifeq ($(TEST),1)
 # (a TEST build: the scenes are test.c's own data. The CoCo 1/2's go where
 # the rooms were; the CoCo 3's are too big for that, and stay low with the

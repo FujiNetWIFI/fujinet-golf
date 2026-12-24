@@ -28,6 +28,7 @@ void eng_play(uint8_t seen);            /* sounds until the jiffy is over */
 
 static const uint8_t *fx_p[2];          /* each voice's next step (0: none) */
 static uint8_t fx_left[2];
+static uint8_t fx_new[2];               /* begun since the last tick: that tick is not counted */
 static uint8_t muted, on;
 static uint8_t last;                    /* frame_count's low byte at the last tick */
 
@@ -71,6 +72,7 @@ void snd_cue(uint8_t id, uint8_t size)
     if (!p)
         return;
     fx_p[k] = p;
+    fx_new[k] = 1;              /* (a sound one jiffy long, a tick, would end before it was heard) */
     fx_next(k);
 }
 
@@ -89,16 +91,21 @@ void snd_stop(void)
 /* once a pass: a jiffy of the sound for each that passed */
 void snd_tick(void)
 {
-    uint8_t k, n = (uint8_t)((uint8_t)frame_count - last);
+    uint8_t k, i, n = (uint8_t)((uint8_t)frame_count - last);
     last = (uint8_t)frame_count;
     if (n > 8)
         n = 8;
     if (!on || muted)
         return;
-    while (n--)
-        for (k = 0; k < 2; ++k)
-            if (fx_p[k] && !--fx_left[k])
+    for (k = 0; k < 2; ++k) {
+        if (fx_new[k]) {
+            fx_new[k] = 0;
+            continue;
+        }
+        for (i = n; i && fx_p[k]; --i)
+            if (!--fx_left[k])
                 fx_next(k);
+    }
 }
 
 /* the wait for the end of jiffy seen (frame_wait), sounding meanwhile */
