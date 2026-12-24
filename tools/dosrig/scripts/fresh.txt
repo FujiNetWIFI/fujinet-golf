@@ -1,0 +1,39 @@
+# started by itself (NAME= ROOM= for rig.sh: no lobby keys): the title, a
+# name, the rooms, the first room, three holes set, the round started, the
+# first hole played by the rig's hook to its scorecard
+wait 300
+snap f1-title
+press
+wait 120
+key D
+wait 10
+key O
+wait 10
+key S
+wait 10
+key 13
+wait 600
+snap f2-rooms
+press
+wait 600
+snap f3-room
+hold r
+wait 4
+hold none
+wait 40
+hold r
+wait 4
+hold none
+wait 40
+snap f3-wait
+press
+wait 900
+snap f4-tee
+peek st 8
+poke play_auto 1
+until st 0 2 14000
+wait 60
+snap f5-card
+peek st 8
+peek net_resyncs 1
+peek net_why 4

@@ -26,6 +26,13 @@ uint8_t plat_hz(void);          /* 50 or 60: the display's frames a second */
 void plat_title(void);
 uint8_t __fastcall__ plat_title_key(uint8_t key);
 #endif
+#ifdef __MSDOS__
+/* The title has a key of the PC's own: ESC goes back to the FujiNet lobby
+ * (src/msdos/plat.c). */
+#define PLAT_TITLE
+void plat_title(void);
+uint8_t plat_title_key(uint8_t key);
+#endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
 
 /* what HELLO says this machine is */
@@ -39,6 +46,14 @@ extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock
 #define PLAT_ID   PLAT_COCO3
 #elif defined(_COCO_BASIC_)
 #define PLAT_ID   PLAT_COCO
+#elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
+#ifdef DOS_VGA
+#define PLAT_ID   PLAT_MSDOS_VGA
+#elif defined(DOS_JR)
+#define PLAT_ID   PLAT_MSDOS_JR
+#else
+#define PLAT_ID   PLAT_MSDOS
+#endif
 #else
 #define PLAT_ID   PLAT_ATARI
 #endif

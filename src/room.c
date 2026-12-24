@@ -112,7 +112,7 @@ static void wait_draw(void)
         row(ROW_HELP, PAL_HEAD, TXT_WAIT_HOST);
 #else
     if (host())
-        row(ROW_HELP, PAL_HEAD, " FIRE: PLAY  STICK: CHANGE  0-9: COURSE");
+        row(ROW_HELP, PAL_HEAD, " " TXT_FIRE ": PLAY" TXT_GAP TXT_STICK ": CHANGE" TXT_GAP "0-9: COURSE");
     else if (my_seat == NONE)
         row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
     else
@@ -331,11 +331,11 @@ void card_draw(void)
         row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " FIRE: GO ON  STICK: MORE HOLES" : " FIRE: GO ON");
 #else
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, n > 9 ? " STICK: THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
+        row(ROW_HELP, PAL_HEAD, n > 9 ? " " TXT_STICK ": THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
         row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
     else
-        row(ROW_HELP, PAL_HEAD, n > 9 ? " FIRE: GO ON   STICK: THE OTHER NINE" : " FIRE: GO ON");
+        row(ROW_HELP, PAL_HEAD, n > 9 ? " " TXT_FIRE ": GO ON   " TXT_STICK ": THE OTHER NINE" : " " TXT_FIRE ": GO ON");
 #endif
 }
 

@@ -1,0 +1,17 @@
+# a round is going on when we come (another player hosts and starts at
+# once: EXTRA='sleep 1; GOLFBOT 127.0.0.1:9914 dev1 ANN' for rig.sh, with
+# DEVSET=holes=9,bots=1,clock=0; GOLFBOT is server/cmd/golfbot's program):
+# what a late player is shown, then the hole played to its scorecard
+wait 700
+snap t1-joined
+peek st 20
+peek my_seat 1
+wait 900
+snap t2-later
+poke play_auto 2
+until st 0 2 30000
+wait 100
+snap t3-card
+peek net_resyncs 1
+peek net_why 4
+peek st 4

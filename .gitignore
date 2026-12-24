@@ -5,6 +5,7 @@ gen/
 *.lst
 *.map
 *.o
+*.err
 r2r/
 server/golfd
 server/refview
@@ -12,6 +13,9 @@ tools/atarisim/asim
 tools/tmssim/tmsrun
 tools/a2rig/a2rig
 src/apple2/test/*/*.slots
+src/msdos/test/*.slots
+# (the PC's reference screens: 2 MB that `make fixture-msdos` writes again)
+src/msdos/test/fixture.h.[0-9]*
 __pycache__/
 *.lis
 src/coco2/test/*.slots

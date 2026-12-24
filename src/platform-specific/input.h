@@ -42,11 +42,26 @@
 #define TXT_AIM    " ARROWS:AIM/CLUB SPACE:HIT M:MAP"
 #define TXT_WAIT_HOST " WAIT FOR THE HOST. BREAK: LEAVE"    /* (BREAK is two letters more than ESC) */
 #endif
+#elif defined(__MSDOS__)        /* (arrows or A and Z; a joystick's buttons: swing, map) */
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "ENTER"
+#define TXT_AIM    " ARROWS: AIM, CLUB  SPACE: SWING  M: MAP"
+#define TXT_FIRE   "SPACE"
+#define TXT_STICK  "ARROWS"
+#define TXT_GAP    " "
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"
 #define TXT_RETURN "RETURN"
 #define TXT_AIM    " STICK: AIM, CLUB   FIRE: SWING   M: MAP"
+#endif
+/* the button and the stick in the other screens' help lines, and the space
+   between a line's parts (a machine whose names are longer has one less) */
+#ifndef TXT_FIRE
+#define TXT_FIRE   "FIRE"
+#define TXT_STICK  "STICK"
+#define TXT_GAP    "  "
 #endif
 
 #ifndef TXT_WAIT_HOST           /* a guest's waiting room, in 32 columns */

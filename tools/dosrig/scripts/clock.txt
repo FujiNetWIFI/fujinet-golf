@@ -1,0 +1,21 @@
+# the shot clock runs out with the gauge up (DEVSET=holes=3,bots=1,clock=1
+# for rig.sh: 30 seconds): the gauge goes, the server plays on
+wait 700
+press
+wait 700
+snap k1-tee
+until st 27 2 3000
+snap k2-late
+press
+wait 30
+snap k3-gauge
+peek dos_steady 1
+peek st 28
+wait 200
+snap k4-out
+wait 500
+snap k5-after
+peek st 20
+peek net_resyncs 1
+peek net_why 4
+peek dos_steady 1

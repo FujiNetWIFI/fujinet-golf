@@ -1,0 +1,72 @@
+# a whole three-hole round: the waiting room, the tee, the map, the
+# scorecard, a swing by hand (the aim, the gauge), then our shots played by
+# the rig's hook (play.c's play_auto; the scorecards passed by a button):
+# every screen on the way
+wait 700
+snap 01-wait
+press
+wait 700
+snap 02-tee
+peek view_whole 1
+peek view_lost 1
+key M
+wait 400
+snap 03-map
+key M
+wait 400
+key S
+wait 60
+snap 04-card
+key S
+wait 120
+snap 04b-back
+hold r
+wait 30
+hold none
+wait 30
+snap 05-aim
+press
+wait 40
+snap 06-gauge-rising
+press
+wait 16
+snap 07-gauge-mark-falling
+wait 150
+snap 08-flight
+poke play_auto 1
+until st 0 2 6000
+wait 60
+snap 09-card
+peek net_resyncs 1
+peek net_why 4
+wait 120
+press
+untilne st 0 2 2000
+wait 600
+snap 10-hole2
+until st 0 2 9000
+wait 60
+press
+untilne st 0 2 2000
+until st 14 4 6000
+peek net_resyncs 1
+peek net_why 4
+wait 240
+snap 11-green
+until st 0 3 9000
+peek net_resyncs 1
+peek net_why 4
+wait 120
+snap 12-final
+press
+until st 0 0 4000
+wait 120
+snap 13-wait-again
+peek st 16
+peek net_resyncs 1
+peek net_why 4
+peek frame_count 2
+peek plat_late 2
+peek plat_mem 8
+peek fb_cnt 4
+stack

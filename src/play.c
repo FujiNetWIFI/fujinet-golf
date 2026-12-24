@@ -220,7 +220,7 @@ static void message_row(void)
     if (mode == P_AIM) {
         put(R_HELP, TXT_AIM);
     } else if (mode == P_UP || mode == P_DOWN) {
-        put(R_HELP, mode == P_UP ? " POWER    %   FIRE: TAKE IT" : " POWER    %   FIRE ON THE LINE");
+        put(R_HELP, mode == P_UP ? " POWER    %   " TXT_FIRE ": TAKE IT" : " POWER    %   " TXT_FIRE " ON THE LINE");
         power_row();
     } else {
         put(R_HELP, "");
@@ -231,7 +231,7 @@ static void message_row(void)
         return;
     }
     if (mode == P_UP || mode == P_DOWN) {
-        put(3, mode == P_UP ? " POWER    %   FIRE: TAKE IT" : " POWER    %   FIRE ON THE LINE");
+        put(3, mode == P_UP ? " POWER    %   " TXT_FIRE ": TAKE IT" : " POWER    %   " TXT_FIRE " ON THE LINE");
         power_row();
         return;
     }

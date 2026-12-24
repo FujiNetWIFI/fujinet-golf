@@ -1,0 +1,33 @@
+# started by itself (no lobby keys: NAME= ROOM= for rig.sh): the title, the
+# name, the room list, the host's waiting room, ESC back to the rooms
+wait 300
+snap m1-title
+press
+wait 120
+snap m2-name
+key D
+wait 10
+key O
+wait 10
+key S
+wait 10
+snap m3-typed
+key 13
+wait 600
+snap m4-rooms
+hold d
+wait 4
+hold none
+wait 30
+snap m5-room2
+press
+wait 700
+snap m6-wait
+peek srv_table 8
+peek my_name 8
+key 27
+wait 500
+snap m7-rooms-again
+peek net_resyncs 1
+peek net_why 4
+peek fb_cnt 4

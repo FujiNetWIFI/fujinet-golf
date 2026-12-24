@@ -1,0 +1,20 @@
+# the first minute: the boot, the lobby's keys, the waiting room, the host
+# starts, the tee
+wait 700
+snap 01-wait
+peek plat_prog 8
+peek my_seat 1
+peek nt_dropped 2
+press
+wait 700
+snap 02-tee
+peek net_resyncs 1
+peek net_why 4
+peek view_whole 1
+peek view_sv 1
+peek view_lost 1
+peek st 16
+peek fb_cnt 4
+peek plat_mem 8
+peek plat_late 2
+stack

@@ -92,7 +92,7 @@ These are starting points, not promises: each port begins with step 1.
 | Odyssey 2 | card | characters only: the hardest |
 | RCA Studio II | free | 64x32, one bit |
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
-| IBM PC | free | CGA 4 colours by dither; VGA |
+| IBM PC | free | done: `src/msdos`. Three programs: CGA's 4 colours by dither, the PCjr's and the Tandy 1000's 16, VGA's and MCGA's 256 shaded |
 | Heathkit H89 | free | the H19's block characters, one bit |
 | OSI Challenger 1P | free | character-ROM blocks, one bit |
 | TRS-80 Model I | free | 128x48 blocks, one bit |
@@ -354,3 +354,107 @@ launcher.
   has no PAL CoCo 1/2: its program's 50 Hz run is on the PAL CoCo 3. The
   Becker port answers at once: the bit-banger's time on a real machine is
   in no measurement made here.
+
+## The IBM PC: three screens from one tree
+
+`src/msdos` is three programs (tools/msdos/build.mk): GOLF for CGA's mode
+4, GOLFJR for the PCjr's and the Tandy 1000's mode 9, GOLFVGA for mode 13h.
+The C is shared; a screen's own is its folder (`cga`, `jr`, `vga`): the
+mode and palette, the letters, and the picture's engine. All three say the
+same shape in HELLO (320 by 168, free, exact), so the server fits a scene
+once for a room of them.
+
+- **One disk, no DOS on it**: the lobby mounts it and the PC's own boot
+  disk runs its AUTOEXEC.BAT. GSEL.COM looks at the machine (INT 10h
+  AX=1A00h for a VGA or an MCGA, the BIOS's model byte for a PCjr, its
+  signature for a Tandy) and types the program's name into the BIOS's
+  keyboard buffer. Each program checks for itself and hands over the same
+  way. A PCjr's sixteen colours take 32K at the top of its first 128K,
+  which DOS hands out: GOLFJR sets the mode without clearing, and if its
+  own block or any interrupt vector is in those 32K it leaves the machine
+  to GOLF.
+- **The fills are the server's**, as the Apple II's. `server/internal/ibmpc`
+  has each class on each screen and builds the screen bytes a scene
+  becomes; `cmd/pcgen` writes the clients' tables from it. A fill is four
+  pixels square: a byte a row on CGA, two on the sixteen colours, so a run
+  is one byte (or one word) over and over with a mask at each end.
+- **VGA's shading is the client's**: the server sends classes. The sky is
+  a ramp of DAC entries from the top to the horizon, a ground class a ramp
+  from the horizon down, a tree's down the whole picture; a level is a step
+  and two bits of the way to the next, shared out between a row's even and
+  odd pixels; grass, sand, water and leaves have a grain from two 64-byte
+  tables. The client makes the same integers a row at a time
+  (`src/msdos/vga/vw.c`, `ibmpc/vga.go`), so its screen is held to the
+  reference byte for byte too. The DAC is loaded once through the BIOS (an
+  MCGA has no attribute controller); its first sixteen are the mode's own,
+  for the letters.
+- **The gate compares memory with what moves on it**: the picture alone,
+  then the pin, the golfer and the ball, the golfer taken through his five
+  poses where he stands, the gauge after it has been filled, emptied and
+  filled again, the gauge off (what was under it is back), the aim mark
+  (`tools/dossim/refcheck.py`, references from `make fixture-msdos`).
+- **What moves is the Apple II's seven layers.** A box under a layer is
+  kept as screen bytes (`vwdef.h` says where a line is and how many pixels
+  a byte holds; `vw_blit` copies its rows). The golfer is kept as runs,
+  1.6K for his five poses, not as bitmaps: a 128K PCjr has 6K to spare with
+  DOS 2.1 and FUJINET.SYS loaded (`tools/msdos/memcheck.py` fails a GOLFJR
+  that would not fit one).
+- **A pose changes while the gauge rises**, so it must be quick on a
+  4.77 MHz 8088, whose screen memory is slow as well: a row of him is made
+  in memory, from the bytes kept under him and his runs, and goes to the
+  screen in one copy (no blink, and a pixel is no read and write of the
+  screen); a row that is the same in both poses is left alone. The gauge's
+  rows are whole bytes on every screen (it begins and ends on a multiple of
+  four pixels) and are copied in. In 86Box a pose costs 40 to 60 ms on a
+  5150 and 60 to 90 on a PCjr (three times that when it was C and pixel by
+  pixel); the gauge's rise loses 1 pass in 99 on the 5150, 3 on the PCjr,
+  none on a Tandy 1000 or an 8 MHz 8086.
+- **A scene is drawn in 0.5 to 0.7 s on a 5150** (0.6 a Tandy 1000, 0.8 to
+  1.0 a PCjr, 0.8 an 8 MHz 8086 with VGA, 1.5 an XT with an 8-bit VGA); the
+  picture back after the scorecard takes a quarter more. Most of it is the
+  C between the stream's bytes and the runs, not the screen.
+- **The ball has the dark all round it**: CGA's ball is the palette's
+  yellow, and the green is yellow and green checked.
+- **The screen is one bitmap**, so a text screen (the scorecard in
+  mid-hole) is drawn over the picture: a scene's bytes are kept as they
+  come (4K) and run through the decoder again when the picture comes back.
+  A scene longer than that is sent again: `net_again` (src/net.c, under
+  `VIEW_AGAIN`) is a RESYNC that counts no lost frame. ACT_VIEW would not
+  do: the server sends a scene only when what a client looks at changes.
+  The text screens write into a table of cells, and once a pass only the
+  cells that differ from the screen are drawn.
+- **CGA has two palettes here**: the picture's (the server's choice of
+  mode 4's) and the text screens'. Both have the same background colour,
+  and the screen is cleared to it before the palette changes, so nothing
+  shows the change. An EGA, a VGA and a PCjr are given the four colours in
+  their palette registers; a CGA and a Tandy by INT 10h AH=0Bh.
+- **The clock** is the PIT's channel 0 at 60 Hz (four times that with the
+  speaker, whose noise is a new divisor each tick); every 65536 counts the
+  BIOS's own tick is passed on. The gauge is timed by it, not by passes.
+- **The link**: FUJINET.SYS's serial port is found and driven by its
+  interrupt, a request written and its reply gathered on the passes after,
+  never waited on. Where no UART answers (the FujiNet card's ROM on the
+  ISA bus or the PCjr's sidecar) the calls are fujinet-lib's, each one
+  waited on: then nothing is asked of the link while the gauge moves, and
+  the joystick's axes, a timing loop, are left alone then on every machine.
+- **Sound**: the Atari's cues, converted (tools/msdos/mksfx.py). The
+  speaker has one voice: two cues take turns, a noise is a random divisor
+  each tick, and nothing goes under 60 Hz (it only clicks). The PCjr and
+  the Tandy 1000 have the SN76496 at C0h, as the TMS machines'; the PCjr's
+  audio multiplexer (port 61h) must be turned to it.
+- **Watcom**: `#pragma aux ... parm [al]` for a `uint8_t` argument is not
+  honoured (it went to the next register and the one after it to the
+  stack): `[ax]`. The compiler writes NAME.err in the working directory
+  for any warning (`-fr`).
+- **A row put twice in a pass flickers**, and a memory dump catches it in
+  between: the gauge's mark row is put only when it changes.
+- **The rigs**: tools/dossim (MAME, offline: the IBM PC with CGA, with
+  `-isa1 vga`, and a 128K PCjr on an older MAME), tools/dosrig (the same
+  machines live against a private server; `scripts/` has a round, the menu
+  path, a start from the title, a cut link, the shot clock, the joystick,
+  a scene too long to keep, and with `server/cmd/golfbot` a late player, a
+  guest and a full room). `XFLAGS=-DFB_LIB_ONLY` builds a program that
+  uses only fujinet-lib's calls, the card's ROM's way, on any machine.
+  MAME's 8088 runs two to three times too fast: speed is measured in 86Box
+  (`tools/dosrig/86box.sh` with a `STATS=1` build, `src/msdos/stats.c`:
+  what each step costs by the PIT's own count, and a profile).

@@ -1,0 +1,28 @@
+# the link drops in the middle of a hole (EXTRA="python3 tools/rigs/
+# cutproxy.py 9915 9914 60 connect" ROOM='tcp://127.0.0.1:9915/?table=dev1'
+# for rig.sh: a minute after the PC's call): CONNECTION LOST, the redial,
+# the seat again, the hole as it was
+wait 700
+press
+wait 700
+snap c1-tee
+wait 600
+snap c2
+wait 600
+snap c3
+wait 600
+snap c4
+wait 600
+snap c5
+wait 600
+snap c6
+wait 600
+snap c7
+peek st 20
+peek net_resyncs 1
+peek net_why 4
+poke play_auto 1
+wait 1500
+snap c8-playing
+peek st 20
+peek view_whole 1

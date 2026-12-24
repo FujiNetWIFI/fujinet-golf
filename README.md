@@ -10,9 +10,9 @@ rows of cards all see the same shot land in the same place.
 - **Course editor**: a web page `golfd` serves. Anyone can draw a course;
   a published course gets a number, and any room's host can play it.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
-  Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision
-  and the Color Computer 1, 2 and 3. The rest are ports to come
-  (docs/PORTING.md).
+  Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
+  the Color Computer 1, 2 and 3, and the IBM PC (CGA, the PCjr and Tandy
+  1000, VGA and MCGA). The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -100,6 +100,22 @@ version too. The arrows or the right joystick aim and pick the club; SPACE
 or the joystick's button is FIRE; `M`, `S` and `<` `>` are as above; ENTER
 is RETURN and BREAK is ESC. SHIFT-CLEAR turns the sound off and on.
 
+**On an IBM PC** (`tnfs://apps.irata.online/fujinet-golf/msdos/golf.img`,
+a 360K disk with no DOS on it: the lobby mounts it and runs its
+`AUTOEXEC.BAT`, the PC's own boot disk with FUJINET.SYS staying in charge;
+your own build is `r2r/msdos/golf.img`): the disk holds three programs and
+`GSEL` starts the one for the machine. `GOLFVGA` is for a VGA or an MCGA:
+256 colours, the sky and the ground shaded. `GOLFJR` is for a PCjr or a
+Tandy 1000: their sixteen colours, and the sounds on their three-voice
+chip. `GOLF` is for everything else, a CGA or an EGA: four colours, a PC or
+XT with 128K is enough. One typed on the wrong machine starts the right
+one; a PCjr with too little free memory for its sixteen colours (a 128K
+PCjr with much loaded) runs `GOLF`. The arrows aim; up and down, or `A` and
+`Z`, pick the club and move down lists; SPACE is FIRE; `M`, `S`, `<` `>`,
+ENTER and ESC are as above, and ESC at the title goes back to the lobby. A
+joystick works too: its first button is FIRE, its second the map. `GOLF`
+and `GOLFVGA` play the sounds on the speaker.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -159,6 +175,7 @@ every server has are in `server/courses/` (drafts made by
     make coleco                  r2r/coleco/golf.col (the FujiNet cartridge's image; z88dk's z80asm)
     make coco                    r2r/coco/golf.dsk (the CoCo 1/2's and the CoCo 3's programs and their
                                  launcher; CMOC, lwtools and toolshed's decb, on the host)
+    make msdos                   r2r/msdos/golf.img (an IBM PC: three programs on one disk; Open Watcom in the defoogi container)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -225,11 +242,26 @@ defaults to `us`.
   hand and on the machine's own keys, the link cut, the shot clock, the
   menus, a full room, a guest, a late player and a room refused;
   `server/cmd/golfbot` is the other player in those.
+- `make fixture-msdos && make msdos TEST=1 && tools/dossim/refcheck.py`:
+  the PC's screen memory (CGA's, the PCjr's sixteen colours', VGA's)
+  against the bytes the server's reference makes, byte for byte (0 is the
+  gate), in MAME: the picture alone, then with the pin, the golfer and the
+  ball on it, the golfer through his poses, the swing gauge filled and
+  emptied, and the aim mark; and a drive's script played to its end.
+  `refcheck.py cga`, `jr` or `vga` runs one program's.
+- `tools/dosrig/rig.sh SCRIPT OUT`: the PC client live in MAME against a
+  private `golfd` and a fujinet-pc (FUJINET.SYS on the serial port).
+  `VER=cga`, `jr` (a 128K PCjr at 9600) or `vga` picks the program and its
+  machine; `scripts/round.txt` is a whole round, and the others the menus,
+  the link cut, the shot clock, the joystick, a guest, a late player and a
+  full room. `tools/dosrig/86box.sh` times a `STATS=1` build in 86Box (a
+  4.77 MHz 8088's speed: MAME's is too fast to time anything).
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
   `-as coco3 -words` (`-screen cmp`: a composite monitor) the Color
-  Computer's.
+  Computer's; `-as cga`, `pcjr` and `vga` (with `-words -pose 0 -gauge 60`)
+  the PC's.
 
 ## Layout
 
@@ -252,4 +284,6 @@ defaults to `us`.
 | `src/coleco/` | the stock ColecoVision: the whole client in assembler, for 1K of RAM |
 | `src/coco/`, `src/coco2/`, `src/coco3/` | the Color Computer: the shared C under CMOC, the launcher and loader, the words, the layers; each machine's display, 6809 scene decoder and sound |
 | `server/internal/coco` | the Color Computer's fills, palettes, letters, gauge and golfer: the clients' tables are written from it (`cmd/cocogen`) |
+| `src/msdos/` | the IBM PC: three programs from one tree (`cga`, `jr`, `vga`: each screen's runs, pixels and letters), layers kept and put back for what moves |
+| `server/internal/ibmpc` | the PC's fills, shading, golfer, gauge and screens: the clients' tables are written from it (`cmd/pcgen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

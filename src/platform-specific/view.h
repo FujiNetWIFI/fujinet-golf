@@ -100,6 +100,24 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 #define HUD_ROWS    3
 #endif
 
+/* The IBM PC: three programs from src/msdos (CGA's four colours, the
+ * PCjr's and the Tandy 1000's sixteen, VGA's and MCGA's mode 13h), each
+ * 320 pixels by 168 rows of any class (a class's fill is the program's
+ * own), under a row of words and over three. */
+#ifdef __MSDOS__
+#define VIEW_W      320
+#define VIEW_H      168
+#define VIEW_PAR    53          /* 320 x 200 on a 4:3 screen */
+#define VIEW_FAMILY FAM_FREE
+#define VIEW_P1     0
+#define VIEW_P2     0
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  1024
+#define GOLFER_H    48
+#define VIEW_AGAIN              /* a text screen is drawn over the picture: net.c's net_again */
+#endif
+
 /* The swing gauge, in rows of the picture. Its height is the square root of
  * the power: a tick every 10% is nearer the next the higher it is, so a soft
  * shot has as much of the gauge as a hard one. Above 100% is the overswing;

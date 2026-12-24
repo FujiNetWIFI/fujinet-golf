@@ -91,7 +91,7 @@ void title(void)
     centre(16, "IN THE COURSE EDITOR.");
 #endif
     scr_row(20, PAL_HILITE);
-    centre(20, "PRESS FIRE");
+    centre(20, "PRESS " TXT_FIRE);
 #ifdef PLAT_TITLE
     plat_title();
 #endif
@@ -189,7 +189,7 @@ uint8_t room_list(void)
 #define ROOM_NAME 14
     scr_text(4, 4, "ROOM          PLAYERS");
 #endif
-    centre(21, "UP/DOWN, THEN FIRE.  " TXT_ESC ": BACK");
+    centre(21, "UP/DOWN, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
     scr_show();
     for (;;) {
         for (i = 0; i < n; ++i) {

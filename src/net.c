@@ -122,6 +122,18 @@ static void resync(void)
     resync_owed = 0;
 }
 
+#ifdef VIEW_AGAIN
+/* The picture went under a text screen (one bitmap for both) and was too
+ * long to keep: the state, the scene and the script again, though no frame
+ * was lost. */
+void net_again(void)
+{
+    uint8_t n = net_resyncs;
+    resync();
+    net_resyncs = n;
+}
+#endif
+
 uint8_t net_open(void)
 {
     if (link)

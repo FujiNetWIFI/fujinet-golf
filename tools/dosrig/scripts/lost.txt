@@ -1,0 +1,29 @@
+# a scene too long to keep (a build with XFLAGS=-DKEEP=512, BDIR= for
+# rig.sh): after the scorecard the picture is asked for again and comes
+# whole; the same on the map
+wait 700
+press
+wait 700
+snap l1-tee
+peek view_lost 1
+key S
+wait 60
+snap l2-card
+key S
+wait 500
+snap l3-back
+peek view_whole 1
+peek view_lost 1
+peek net_resyncs 1
+key M
+wait 400
+snap l4-map
+key S
+wait 60
+key S
+wait 500
+snap l5-map-back
+peek view_whole 1
+peek view_lost 1
+peek net_resyncs 1
+peek net_why 4

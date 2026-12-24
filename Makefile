@@ -14,6 +14,13 @@
 #                                  launcher picks; CMOC and lwtools on the host)
 #   make coco TEST=1               r2r/coco-test/golf.dsk: with the offline test scenes (tools/cocosim)
 #   make fixture-coco              src/coco2/test and src/coco3/test: its test scenes
+#   make msdos                     r2r/msdos/golf.img (an IBM PC: GOLF.EXE for CGA and any
+#                                  PC with 128K, GOLFJR.EXE for the PCjr's and the Tandy
+#                                  1000's 16 colours, GOLFVGA.EXE for VGA and MCGA; GSEL.COM
+#                                  picks; Open Watcom in defoogi: tools/msdos/build.mk)
+#   make msdos TEST=1              r2r/msdos-test/golf.img: with the offline test scenes
+#                                  (tools/dossim)
+#   make fixture-msdos             src/msdos/test/fixture.h: its test scenes
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -27,7 +34,8 @@ SERVER ?=
 PYTHON ?= python3
 export FUJINET_LIB
 
-.PHONY: server test proto atari atari5200 apple2 adam coleco coco gen gen-apple2 gen-coco fixture fixture-apple2 fixture-coco editor-test FORCE
+.PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos gen gen-apple2 gen-coco gen-msdos fixture \
+	fixture-apple2 fixture-coco fixture-msdos editor-test FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -39,6 +47,7 @@ proto:
 	cd server && go run ./cmd/golfd -cheader > ../src/proto.h
 	sed -n 's/^#define \([A-Z_0-9]*\) *\([0-9][0-9]*\)$$/\1 = \2/p' src/proto.h > src/atari/proto.inc
 	sed -n 's/^#define \([A-Z_0-9]*\) *\([0-9][0-9]*\)$$/        defc    \1 = \2/p' src/proto.h > src/tms9918/proto.inc
+	sed -n 's/^#define \([A-Z_0-9]*\) *\([0-9][0-9]*\)$$/\1 EQU \2/p' src/proto.h > src/msdos/proto.inc
 
 gen: gen/config.h gen/atari/golfer.s
 
@@ -123,6 +132,34 @@ fixture-coco:
 	  mkdir -p ../src/$$m/test; \
 	  go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as $$m -fixture ../src/$$m/test/fixture.h -o ../build/fixture-$$m.png; \
 	done
+
+# The IBM PC: three programs on one disk (tools/msdos/build.mk: Open Watcom,
+# the whole make in defoogi). fujinet-lib is its msdos release (small model).
+MSDOS_FNLIB = _cache/fujinet-lib/$(FUJINET_LIB)-msdos
+
+$(MSDOS_FNLIB)/fujinet-msdos-$(FUJINET_LIB).lib:
+	@mkdir -p $(MSDOS_FNLIB)
+	curl -sSL -o _cache/fujinet-lib/fujinet-lib-msdos-$(FUJINET_LIB).zip \
+	    https://github.com/FujiNetWIFI/fujinet-lib/releases/download/v$(FUJINET_LIB)/fujinet-lib-msdos-$(FUJINET_LIB).zip
+	cd $(MSDOS_FNLIB) && unzip -oq ../fujinet-lib-msdos-$(FUJINET_LIB).zip
+
+# Its tables (the fills, the moving things' colours, the gauge's rows, the
+# golfer, VGA's DAC and shading) are written from the server's own
+# (server/internal/ibmpc), which the reference pictures are drawn with.
+gen-msdos: gen/config.h FORCE
+	cd server && go run ./cmd/pcgen -o ../gen/msdos
+
+msdos: gen-msdos $(MSDOS_FNLIB)/fujinet-msdos-$(FUJINET_LIB).lib
+	defoogi $(MAKE) -f tools/msdos/build.mk FUJINET_LIB=$(FUJINET_LIB) $(if $(TEST),TEST=$(TEST)) \
+	    $(if $(XFLAGS),XFLAGS="$(XFLAGS)") $(if $(AFLAGS),AFLAGS="$(AFLAGS)")
+
+# its test scenes (the three programs' picture is one shape, the preset
+# vga's), and beside each what each program's screen should hold
+# (fixture.h.N.cga, .jr, .vga: rows of screen bytes)
+fixture-msdos:
+	@mkdir -p src/msdos/test build
+	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as vga \
+	    -fixture ../src/msdos/test/fixture.h -o ../build/fixture-msdos.png
 
 # its test scenes: hi-res (and what its other fills make of them), double hi-res
 fixture-apple2:
