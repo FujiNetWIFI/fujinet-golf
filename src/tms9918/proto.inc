@@ -37,6 +37,16 @@
         defc    FAM_CELL = 2
         defc    FAM_CARD = 3
         defc    FAM_PAL = 4
+        defc    FAM_SPLIT = 5
+        defc    SPLIT_WHITE = 10
+        defc    SPLIT_FLAG = 11
+        defc    SPLIT_GOLFER = 12
+        defc    SPLIT_NONE = 13
+        defc    SPLIT_INKS = 14
+        defc    SPLIT_MASK = 15
+        defc    SPLIT_TARGET = 8
+        defc    SPLIT_MARGIN = 6
+        defc    SPLIT_GRID = 4
         defc    CAP_EXACT = 1
         defc    CAP_PLAIN = 2
         defc    PLAT_TEST = 0
@@ -53,6 +63,7 @@
         defc    PLAT_INTV = 11
         defc    PLAT_H89 = 12
         defc    PLAT_ATARI2600 = 13
+        defc    PLAT_ASTROCADE = 14
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

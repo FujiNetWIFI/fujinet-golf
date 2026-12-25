@@ -45,8 +45,9 @@ func (c Caps) Key() string {
 	return fmt.Sprintf("%dx%d/%d/%d/f%d.%d.%d.%d.%x.%x/b%d/%x", c.W, c.H, c.Par, c.Hz, c.Family, c.P1, c.P2, c.P3, c.Fg, c.Fg2, c.Buf, c.Flags)
 }
 
-// Inks, Gap and Bands are FamLine's numbers; CellW and CellH FamCell's and
-// FamCard's (and FamPal's); Cards FamCard's budget.
+// Inks, Gap and Bands are FamLine's numbers (and FamSplit's, whose Writes
+// and Rest are fitsplit.go's); CellW and CellH FamCell's and FamCard's (and
+// FamPal's); Cards FamCard's budget.
 func (c Caps) Inks() int  { return c.P1 }
 func (c Caps) Gap() int   { return max(1, c.P2) }
 func (c Caps) Bands() int { return c.P3 }
@@ -56,7 +57,7 @@ func (c Caps) Cards() int { return c.P3 }
 
 // HelloLen is how long this client's HELLO is.
 func (c Caps) HelloLen() int {
-	if c.Family == proto.FamPal || (c.Family == proto.FamCard && c.Fg2 != 0) {
+	if c.Family == proto.FamPal || (c.Family == proto.FamCard && c.Fg2 != 0) || (c.Family == proto.FamSplit && c.Fg2 != 0) {
 		return proto.HelloLenPal
 	}
 	return proto.HelloLen
@@ -136,6 +137,11 @@ func (c Caps) Check() error {
 		}
 		if all := 1<<proto.NClasses - 1; c.Fg&all == 0 || c.Fg2&all == 0 {
 			return fmt.Errorf("palette family: halves %x and %x", c.Fg, c.Fg2)
+		}
+	case proto.FamSplit:
+		if c.P1 < 2 || c.P1 > 4 || c.P3 < 3 || c.W%proto.SplitGrid != 0 || c.W/proto.SplitGrid > 63 ||
+			c.Writes() < 2 || c.Writes() > proto.MaxWrites || c.Rest() < 1 || c.Rest() > 8 {
+			return fmt.Errorf("split family: %d inks, %d bands, %d writes, %d rows of rest, %d wide", c.P1, c.P3, c.Writes(), c.Rest(), c.W)
 		}
 	default:
 		return fmt.Errorf("display family %d", c.Family)

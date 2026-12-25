@@ -24,9 +24,11 @@ type Scene struct {
 	Pix          []uint8 // a class a pixel
 	Slot         []uint8 // FamLine: the slot a pixel
 	Bands        []project.Band
-	Cards        int            // FamCard: patterns sent
-	Pats         []byte         // ...their rows, a cell's height in bytes each
-	Cells        []project.Cell // ...and the cells
+	Cards        int                 // FamCard: patterns sent
+	Pats         []byte              // ...their rows, a cell's height in bytes each
+	Cells        []project.Cell      // ...and the cells
+	Split        []project.SplitBand // FamSplit: the bands, the end's last (Pix: an ink a pixel)
+	Writes       []int               // ...and how many registers each writes
 }
 
 var errShort = errors.New("scene: short")
@@ -84,6 +86,66 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 				s.Pix[y*cp.W+x] = s.Bands[band].Inks[v]
 			}
 		}
+	case proto.FamSplit:
+		if len(b) < 1 {
+			return nil, errShort
+		}
+		num := int(b[0])
+		b = b[1:]
+		var now project.SplitBand
+		for band := 0; band < num; band++ {
+			if len(b) < 2 || len(b) < 2+2*int(b[1]&15+b[1]>>4) {
+				return nil, errShort
+			}
+			now.Row = int(b[0])
+			right, writes := int(b[1]&15), int(b[1]&15+b[1]>>4)
+			b = b[2:]
+			for write := 0; write < writes; write++ {
+				target, value := int(b[0]), b[1]
+				b = b[2:]
+				switch {
+				case target < 4 && write < right:
+					now.Right[target] = value
+				case target >= 4 && target < 8 && write >= right:
+					now.Left[target-4] = value
+				case target == proto.SplitTarget && write == writes-1 && write >= right:
+					now.Split, now.Margin = int(value&63), value>>proto.SplitMargin
+				default:
+					return nil, errors.New("scene: bad band write")
+				}
+			}
+			if (band == 0) != (now.Row == 0) || (band == 0 && writes != 9) || now.Split*proto.SplitGrid > cp.W ||
+				(band > 0 && now.Row <= s.Split[band-1].Row) || now.Row > cp.H || (band == num-1) != (now.Row == cp.H) {
+				return nil, errors.New("scene: bad band")
+			}
+			s.Split = append(s.Split, now)
+			s.Writes = append(s.Writes, writes)
+		}
+		if num < 2 {
+			return nil, errors.New("scene: no bands")
+		}
+		s.Slot = make([]uint8, cp.W*cp.H)
+		if b, err = rows(b, s.Slot, cp.W, cp.H); err != nil {
+			return nil, err
+		}
+		band := 0
+		for y := 0; y < cp.H; y++ {
+			for s.Split[band+1].Row <= y {
+				band++
+			}
+			at := s.Split[band]
+			for x := 0; x < cp.W; x++ {
+				v := s.Slot[y*cp.W+x]
+				if int(v) >= cp.Inks() {
+					return nil, errors.New("scene: no such slot")
+				}
+				ink := at.Right[v]
+				if x < at.Split*proto.SplitGrid {
+					ink = at.Left[v]
+				}
+				s.Pix[y*cp.W+x] = ink & proto.InkMask
+			}
+		}
 	case proto.FamCard:
 		cw, ch := cp.CellW(), cp.CellH()
 		if len(b) < 1 || len(b) < 1+int(b[0])*ch {
@@ -128,8 +190,12 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 	if len(b) != 0 {
 		return nil, errors.New("scene: bytes left over")
 	}
+	most := uint8(proto.NClasses)
+	if cp.Family == proto.FamSplit {
+		most = proto.InkNone // (a split picture has the pin in it: its white and its flag's ink)
+	}
 	for _, c := range s.Pix {
-		if c >= proto.NClasses {
+		if c >= most {
 			return nil, errors.New("scene: no such class")
 		}
 	}

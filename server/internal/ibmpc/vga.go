@@ -209,3 +209,17 @@ func (r *VGARows) Colour(c uint8, x, y int) uint8 {
 // three.
 var VGAThings = Things{Ball: 15, Edge: 0, Pole: 15, Flag: 12, Aim: 15, Ink: 15, Paper: 0, Head: 14, HeadP: 0,
 	Rail: 7, Tick: 15, Hollow: 0, Zone: [GaugeZones]uint8{12, 10, 9}}
+
+// VGAEnds is the two ends of a class's ramp, eight bits a gun: the sky's at
+// the top of the picture and at the horizon, a ground class's and a tree's
+// far and near. A class with no ramp (the cup) has its one colour twice.
+// (For a machine whose picture is shaded after this one: internal/astro.)
+func VGAEnds(class uint8) (far, near uint32) {
+	if class == proto.CSky {
+		return skyTop, skyHorizon
+	}
+	if ends := vgaRamp[class]; ends != [2]uint32{} {
+		return ends[0], ends[1]
+	}
+	return 0, 0
+}

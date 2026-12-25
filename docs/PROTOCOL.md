@@ -42,7 +42,7 @@ nothing for half a second either, it takes the client's count for its own.
 
 | type | payload | meaning |
 |---|---|---|
-| `H` | 33 bytes, below (35 for a palette family, or a card family that names its cards' backgrounds) | hello: sit down in a room (or watch) |
+| `H` | 33 bytes, below (35 for a palette family, a card family that names its cards' backgrounds, or a split family that limits its writes) | hello: sit down in a room (or watch) |
 | `T` | (1: dev rooms too) | list the rooms |
 | `L` | first16 | list the courses, eight from that place in the list |
 | `A` | seq, act, args | an action (`ACT_*`); seq is never 0, a repeated seq is acknowledged and not applied again |
@@ -66,11 +66,11 @@ nothing for half a second either, it takes the client's count for its own.
 | 22 | frame rate: 50 or 60 |
 | 23 | display family (below) |
 | 24-26 | the family's three numbers |
-| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show |
+| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show; split family: byte 27 the most writes a band may make, byte 28 the rows a slot rests before it is written |
 | 29-30 | script buffer, bytes (64 or more) |
 | 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns) |
 | 32 | platform id (for the logs) |
-| 33-34 | palette family: the classes the second half can show, a bit each; card family, when sent and not 0: the classes that may be a card's background |
+| 33-34 | palette family: the classes the second half can show, a bit each; card family, when sent and not 0: the classes that may be a card's background; split family, when sent and not 0: the most writes all the bands after the first may make |
 
 ### Display families
 
@@ -84,6 +84,7 @@ sending: classes that cannot be shown become their nearest that can.
 | `FAM_CELL` 2 | cell width, height | at most two classes in each cell (attribute screens) |
 | `FAM_CARD` 3 | cell width, height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged. A client whose cards can only be some classes on some others names both in HELLO (the Heathkit H89: its terminal's block characters are white on black, so its white classes are the foregrounds and its black ones the backgrounds). The classes of each of the two masks then count as one where a cell is weighed; a cell whose heaviest two are a foreground and a background is a card, any other cell is all its heaviest class; and on the map what is outside the hole is the sky, not the dark |
 | `FAM_PAL` 4 | cell width, height | a cell shows the classes of one palette half only (Apple II hi-res: a byte is seven dots and one palette bit, so blue and green cannot share it). HELLO names each half's classes; a class in both (black, white) sits beside either. Where a cell held classes of both halves, the half that weighs more keeps it and the other's pixels are an outline: the darkest class both halves show |
+| `FAM_SPLIT` 5 | inks, gap, bands | bands as a line family's, and in each a column on a 4-pixel boundary that splits it: `inks` inks to its left and `inks` others to its right (the Astrocade's colour boundary, and its eight colour registers written by a line interrupt). A register is written while the display goes by, and no write falls exactly between two rows; so a slot is written (its ink, or only its ink's shade) only after nothing on its side has been drawn in it for the rows of rest the client asks for, and the split moves only across pixels both sides show in one colour: whenever in those rows a write comes, nothing changes that can be seen. What a slot showed in those rows, if it had to be taken all the same, is drawn in another's ink there. An ink has the same slot on both sides wherever it can. The client has no sprites: the server puts the pin in the picture, and gives the bands the inks of what the client draws on it (below) |
 
 ### Actions
 
@@ -172,6 +173,27 @@ Body, by family:
 - **Free, cell, palette:** rows of runs of classes.
 - **Line:** a band table (count; then for each band its first row and one
   class for each ink slot), then rows of runs of slot numbers.
+- **Split:** a band table, then rows of runs of slot numbers (a pixel left
+  of its band's split is one of the left's slots, right of it one of the
+  right's). The table: a count, then for each band its first row, a byte
+  of two counts (low four bits the writes to the right's slots, high four
+  the writes to the left's and to the split), and the writes, the right's
+  first: a target and a value. Targets 0-3 are the right's slots and 4-7
+  the left's, the value an ink; target 8 is the split, the value its
+  column in units of four pixels with, in its top two bits, the slot the
+  display's margins show (0 or 1). What a band does not write stays as it
+  was. The first band is at row 0 and writes all nine; slot 0 holds
+  `SPLIT_NONE` in it on both sides (the rows over the picture are the
+  client's, and keep that slot until the picture has begun). The last
+  band's row is the picture's height: it writes `SPLIT_NONE` to slot 0 of
+  each side again, for the rows under the picture.
+
+  An ink is a class, or 10 white (the ball, the pin's pole, the aim mark),
+  11 the pin's flag, 12 the golfer (the colour of whose shot it is), 13
+  nothing. Its high four bits are its shade: which step of the client's
+  ramp for the class the band is on (the server knows a client's ramps by
+  its platform id; 0 where it has none). A slot may hold the same ink as
+  another, with an older shade: nothing is drawn in it then.
 - **Card:** a count and that many patterns (a cell's height in bytes each,
   a set bit foreground, the high bit leftmost); then the cells, row by row,
   as `n, pattern, fg<<4|bg` for n cells alike (pattern 0: all bg).

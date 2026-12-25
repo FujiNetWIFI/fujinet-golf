@@ -47,6 +47,18 @@
 #define FAM_CELL           2
 #define FAM_CARD           3
 #define FAM_PAL            4
+#define FAM_SPLIT          5
+
+/* a split family's inks */
+#define SPLIT_WHITE        10
+#define SPLIT_FLAG         11
+#define SPLIT_GOLFER       12
+#define SPLIT_NONE         13
+#define SPLIT_INKS         14
+#define SPLIT_MASK         15
+#define SPLIT_TARGET       8
+#define SPLIT_MARGIN       6
+#define SPLIT_GRID         4
 
 /* capabilities */
 #define CAP_EXACT          1
@@ -67,6 +79,7 @@
 #define PLAT_INTV          11
 #define PLAT_H89           12
 #define PLAT_ATARI2600     13
+#define PLAT_ASTROCADE     14
 
 /* classes */
 #define C_SKY              0

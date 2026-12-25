@@ -39,6 +39,7 @@ const (
 //	29-30 buffer for a script segment (bytes, LE)
 //	31 capability flags (Cap*)  32 platform id (Plat*)
 //	33-34 FamPal only: the classes the second palette half can show
+//	      (a FamCard client's papers; a FamSplit client's most writes)
 const (
 	HFlags  = 1
 	HRoom   = 2
@@ -75,12 +76,45 @@ const HelloWatch = 1 // watch, never take a seat
 //	                      palette half only (Apple II hi-res: a byte's seven
 //	                      dots share a palette bit). HELLO names each half's
 //	                      classes; a class in both is in neither's way
+//	FamSplit inks, gap, bands   bands as FamLine's, and each has a column, on
+//	                      a 4-pixel boundary, that splits it: `inks` inks to
+//	                      its left and `inks` others to its right (the
+//	                      Astrocade's colour boundary). Bytes 27-28 are not
+//	                      classes here: 27 is the most writes a band may make
+//	                      (a slot's ink or the split, each is one), 28 the
+//	                      rows a slot must be out of the picture before its
+//	                      ink is changed (so no change shows, whenever in
+//	                      those rows the client makes it); bytes 33-34, if the
+//	                      HELLO has them, are the most writes all the bands
+//	                      after the first may make. The server puts the
+//	                      pin in the picture, and gives a band the inks of
+//	                      what the client draws there (Ink*)
 const (
 	FamFree = iota
 	FamLine
 	FamCell
 	FamCard
 	FamPal
+	FamSplit
+)
+
+// A FamSplit HELLO's bytes 27-28.
+const (
+	SplitGrid = 4 // the split's boundary, pixels
+	MaxWrites = 8 // the most a band's writes can be asked to be
+)
+
+// Inks (FamSplit): what a band's slot holds. A class, or the colour of
+// something the client draws itself. The high four bits of an ink in a band
+// table are its shade: which step of the client's ramp for it the band is
+// on (0 where it has none).
+const (
+	InkWhite  = NClasses + iota // the ball, the pin's pole, the aim mark
+	InkFlag                     // the pin's flag
+	InkGolfer                   // the golfer: the colour of whose shot it is
+	InkNone                     // nothing: the slot is not in the picture
+	NInks
+	InkMask = 0x0F
 )
 
 // Capability flags (HELLO byte 31).
@@ -111,6 +145,7 @@ const (
 	PlatIntv      = 11 // the Intellivision
 	PlatH89       = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
 	PlatAtari2600 = 13 // the Atari 2600, NTSC and PAL
+	PlatAstrocade = 14 // the Bally Astrocade
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
@@ -154,10 +189,28 @@ const (
 // Band table: count, then for each band its first row and one class for
 // each slot.
 //
+// FamSplit: a band table, then rows of runs of slot numbers (a pixel left
+// of its band's split is its left slot, one right of it its right). The
+// table: count, then for each band its first row, a byte of two counts
+// (low four bits the writes to the right's slots, high four the writes to
+// the left's and the split), and the writes, the right's first: a target
+// and a value. Targets 0-3 are the right's slots and 4-7 the left's, the
+// value an ink; target 8 is the split, the value its column in units of
+// four pixels with, in its top two bits, the slot the display's margins
+// show (0 or 1). Whatever a band does not write stays as it was. The first band is
+// at row 0 and writes everything; slot 0 holds InkNone there on both sides
+// (the rows above the picture are the client's, and keep that slot until
+// the picture has begun). The last band's row is the picture's height: it
+// writes InkNone to slot 0 of each side (if they are not that already),
+// which the rows below then have again.
+//
 // Cards: count, then ch bytes a pattern (a set bit is foreground, the high
 // bit leftmost). Cells, row by row: n, pattern, fg<<4|bg for n cells alike
 // (pattern 0 is none: the cell is all bg).
 const (
+	SplitTarget = 8 // a FamSplit write's target: the split
+	SplitMargin = 6 // ...its value's shift to the margins' slot
+
 	SnSV       = 0
 	SnKind     = 1
 	SnHorizon  = 2

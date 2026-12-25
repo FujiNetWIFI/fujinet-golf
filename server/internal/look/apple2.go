@@ -35,6 +35,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 			return img
 		}
 	}
+	if Astro(as) {
+		// the Astrocade's own picture: its bands' colours, the pin and the ball
+		return astroPicture(s, tall)
+	}
 	if H19(as) {
 		// the terminal's own characters, in the look called screen
 		if img := h19Paint(screen, s, tall); img != nil {

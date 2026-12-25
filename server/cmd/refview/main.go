@@ -121,6 +121,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.Astro(*as) && *words {
+		img, info := astroShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	var under []string
 	if *words && look.Coco(*as) {
 		look.Golfer = golferArt(*golfer)

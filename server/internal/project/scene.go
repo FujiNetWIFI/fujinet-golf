@@ -34,6 +34,28 @@ func (f *Fitted) Scene() []byte {
 			b = append(b, band.Inks...)
 		}
 		b = appendRows(b, f.Slot, f.W, f.H)
+	case proto.FamSplit:
+		b = append(b, byte(len(f.Split)))
+		var was SplitBand
+		for num, band := range f.Split {
+			var right, left []byte
+			for slot := 0; slot < 4; slot++ {
+				if num == 0 || band.Right[slot] != was.Right[slot] {
+					right = append(right, byte(slot), band.Right[slot])
+				}
+				if num == 0 || band.Left[slot] != was.Left[slot] {
+					left = append(left, byte(4+slot), band.Left[slot])
+				}
+			}
+			if num == 0 || band.Split != was.Split || band.Margin != was.Margin {
+				left = append(left, proto.SplitTarget, byte(band.Split)|band.Margin<<proto.SplitMargin)
+			}
+			b = append(b, byte(band.Row), byte(len(right)/2|len(left)/2<<4))
+			b = append(b, right...)
+			b = append(b, left...)
+			was = band
+		}
+		b = appendRows(b, f.Slot, f.W, f.H)
 	case proto.FamCard:
 		cw, ch := f.Caps.CellW(), f.Caps.CellH()
 		b = append(b, byte(len(f.Cards)))

@@ -102,6 +102,8 @@ func obeys(t *testing.T, name string, cp project.Caps, fit *project.Fitted, sc *
 				t.Fatalf("%s: row %d has %d classes", name, y, n)
 			}
 		}
+	case proto.FamSplit:
+		splitObeys(t, name, cp, sc)
 	case proto.FamCell, proto.FamCard:
 		cw, ch := cp.CellW(), cp.CellH()
 		for cy := 0; cy < cp.H; cy += ch {

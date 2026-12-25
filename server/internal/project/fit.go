@@ -65,6 +65,12 @@ type Fitted struct {
 	// FamCard: the patterns and the cells
 	Cards []uint64 // a pattern: bit (cw*ch-1) is the top left pixel
 	Cells []Cell
+
+	// FamSplit: the bands, the last of them the picture's end (its Row is
+	// the picture's height); Slot holds a slot number a pixel, and Pix an
+	// ink (a class, or the pin's white or its flag's)
+	Split []SplitBand
+	True  []uint8 // ...and the picture before it was fitted, the pin in it
 }
 
 // Band says which class each ink slot holds from row Row down.
@@ -95,6 +101,8 @@ func Fit(pic *Picture, cp Caps) *Fitted {
 		f.fitCards()
 	case proto.FamPal:
 		f.fitPal()
+	case proto.FamSplit:
+		f.fitSplit()
 	}
 	return f
 }
