@@ -126,7 +126,11 @@ func (c Caps) Check() error {
 			return fmt.Errorf("line family: %d inks, %d bands", c.P1, c.P3)
 		}
 	case proto.FamCell, proto.FamCard:
-		if c.P1 < 2 || c.P1 > 8 || c.P2 < 1 || c.P2 > 16 || c.W%c.P1 != 0 || c.H%c.P2 != 0 {
+		narrow := 2
+		if c.Family == proto.FamCard {
+			narrow = 1 // (the Challenger 1P's 48 columns: a column of eight)
+		}
+		if c.P1 < narrow || c.P1 > 8 || c.P2 < 1 || c.P2 > 16 || c.W%c.P1 != 0 || c.H%c.P2 != 0 {
 			return fmt.Errorf("cells of %dx%d in %dx%d", c.P1, c.P2, c.W, c.H)
 		}
 		if c.Family == proto.FamCard && (c.P3 < 4 || c.P1*c.P2 > 64 || c.W/c.P1*(c.H/c.P2) > 4096) {

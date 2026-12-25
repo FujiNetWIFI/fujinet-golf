@@ -83,6 +83,7 @@
 #define PLAT_ASTROCADE     14
 #define PLAT_CHANNELF      15
 #define PLAT_STUDIO2       16
+#define PLAT_OSIC1P        17
 #define PLAT_ZXSPECTRUM    18
 
 /* classes */

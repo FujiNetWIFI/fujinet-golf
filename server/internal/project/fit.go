@@ -484,7 +484,11 @@ func (f *Fitted) fitCards() {
 	if f.Caps.Paper() != 0 {
 		f.fitPairs(cw, ch)
 	} else {
-		f.fitCells(cw, ch, 2, fg)
+		few := 2
+		if cw*ch <= 8 {
+			few = 0 // (a cell of a few pixels: each is a good part of it)
+		}
+		f.fitCells(cw, ch, few, fg)
 	}
 	cols, rows := f.W/cw, f.H/ch
 	f.Cells = make([]Cell, cols*rows)

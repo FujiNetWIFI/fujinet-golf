@@ -140,16 +140,16 @@ const (
 	PlatCoco  = 6 // the CoCo 1 and 2
 	PlatCoco3 = 7 // the CoCo 3
 	// the IBM PC's three programs (src/msdos)
-	PlatMsdos     = 8  // CGA: four colours
-	PlatMsdosJr   = 9  // the PCjr and the Tandy 1000: their sixteen
-	PlatMsdosVga  = 10 // VGA and MCGA: mode 13h
-	PlatIntv      = 11 // the Intellivision
-	PlatH89       = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
-	PlatAtari2600 = 13 // the Atari 2600, NTSC and PAL
-	PlatAstrocade = 14 // the Bally Astrocade
-	PlatChannelF  = 15 // the Fairchild Channel F
-	PlatStudio2   = 16 // the RCA Studio II
-	// (17: the OSI Challenger 1P's)
+	PlatMsdos      = 8  // CGA: four colours
+	PlatMsdosJr    = 9  // the PCjr and the Tandy 1000: their sixteen
+	PlatMsdosVga   = 10 // VGA and MCGA: mode 13h
+	PlatIntv       = 11 // the Intellivision
+	PlatH89        = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
+	PlatAtari2600  = 13 // the Atari 2600, NTSC and PAL
+	PlatAstrocade  = 14 // the Bally Astrocade
+	PlatChannelF   = 15 // the Fairchild Channel F
+	PlatStudio2    = 16 // the RCA Studio II
+	PlatOsic1p     = 17 // the Ohio Scientific Challenger 1P
 	PlatZXSpectrum = 18 // the ZX Spectrum, 48K to +3
 )
 

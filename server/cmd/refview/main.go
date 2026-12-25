@@ -65,6 +65,10 @@ func main() {
 		h19Main(c, *hole, *kind, *at, *turn, *out, *sheet, *set, *cost)
 		return
 	}
+	if shape := osiShape(*as); shape != nil && (*sheet != "" || *words) {
+		osiMain(c, *hole, shape, *kind, *turn, *out, *sheet, *set)
+		return
+	}
 	if *sheet != "" {
 		sheets(c, *sheet, *as)
 		return
@@ -496,6 +500,13 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 			if err := os.WriteFile(fmt.Sprintf("%s.%d.page", name, i+1), page, 0o644); err != nil {
 				log.Fatal(err)
 			}
+		}
+		if shape := osiShape(as); shape != nil {
+			sc, err := view.Decode(b, cp)
+			if err != nil {
+				log.Fatal(err)
+			}
+			osiFixture(shape, sc, fmt.Sprintf("%s.%d", name, i+1))
 		}
 		if look.PC(as) {
 			// what each of the three programs' screens should hold: the

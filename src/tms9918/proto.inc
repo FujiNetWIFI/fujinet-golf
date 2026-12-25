@@ -67,6 +67,7 @@
         defc    PLAT_ASTROCADE = 14
         defc    PLAT_CHANNELF = 15
         defc    PLAT_STUDIO2 = 16
+        defc    PLAT_OSIC1P = 17
         defc    PLAT_ZXSPECTRUM = 18
         defc    C_SKY = 0
         defc    C_ROUGH = 1
