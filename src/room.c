@@ -175,8 +175,13 @@ static void wait_draw(void)
     else
         row(ROW_HELP, PAL_HEAD, TXT_WAIT_HOST);
 #else
+#ifdef __ATARI7800__                    /* (no digits: the stick goes along the courses) */
+    if (host())
+        row(ROW_HELP, PAL_HEAD, " 1: PLAY  STICK: CHANGE  RESET: LEAVE");
+#else
     if (host())
         row(ROW_HELP, PAL_HEAD, " " TXT_FIRE ": PLAY" TXT_GAP TXT_STICK ": CHANGE" TXT_GAP "0-9: COURSE");
+#endif
     else if (my_seat == NONE)
         row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
     else

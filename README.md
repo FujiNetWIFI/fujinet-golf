@@ -15,7 +15,7 @@ rows of cards all see the same shot land in the same place.
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
   Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001,
-  the NES and the Sega Master System.
+  the NES, the Sega Master System and the Atari 7800.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -267,6 +267,22 @@ settings, left and right change them, and 1 starts the round. The title's
 tune is on the YM2413 where there is one (a Japanese console, a Mark III's
 FM unit).
 
+**On the Atari 7800** (an image for the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/atari7800/golf.a78`, your own build
+`r2r/atari7800/golf.a78`): there is no such cartridge yet, so it plays in
+FujiNet Go Atari 7800 and in MAME. The picture is 160 dots by 144 with a
+color to each dot, its sky and ground shaded, a row of words over it and six
+under it. The stick's left and right aim (a dot a tap; held they run, and at
+the picture's edge they turn the view), up and down pick the club, button 1
+swings: once to start, once for the power, once at the line. Button 2 is the
+hole from above, and back; held with left or right it turns the view. PAUSE
+is the scorecard, and back; RESET goes back, and twice on the hole leaves
+the round. A name is picked on a wheel of letters: up and down turn it, 1
+takes a letter, left or 2 rubs one out, PAUSE is done. In the waiting room
+up and down go through the course and the host's settings, left and right
+change them, and 1 starts the round. The tune and the sounds are the
+cartridge's POKEY.
+
 **On the RCA Studio II** (the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
 `r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
@@ -402,6 +418,9 @@ every server has are in `server/courses/` (drafts made by
                                  the defoogi container, and fujinet-lib from ~/Workspace/fnlib-nes)
     make sms                     r2r/sms/golf.sms (the FujiNet cartridge's image, Sega's mapper, 128K;
                                  z88dk, in the defoogi container)
+    make atari7800               r2r/atari7800/golf.a78 (the FujiNet cartridge's image, a 128K SuperGame
+                                 with RAM and a POKEY; cc65, in the defoogi container, and fujinet-lib
+                                 from ~/Workspace/fnlib-7800)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -634,6 +653,22 @@ defaults to `us`.
   PAL, a Japanese console with its FM chip, and through each bad link; every
   filmed screen is held to the model by `server/cmd/smscheck`, words too.
   `tools/smssim/play.sh` opens it in the desktop's window to play by hand.
+- `make atari7800 TEST=1 && tools/a78sim/scenecheck.py`: the 7800's picture
+  in MAME: 364 scenes (`server/cmd/a78gen` writes them) through the client's
+  decoder, five sets of things put on each, with the words: 0 of the
+  screen's 65,280 dots different from the server's own model is the gate.
+  `--machine a7800p` is a PAL console. Where more stands on a line than
+  MARIA has time for, a color may change up to three lines late: those
+  lines are counted, not hidden.
+- `tools/a78sim/rig.sh SCENARIO OUT`: the 7800 live: MAME (or with
+  `A78SIM_GO=1` FujiNet Go Atari 7800's own core), a FujiNet-PC (the RS232
+  build), a private `golfd` and a tap in a network namespace, driven by a
+  scenario of `tools/a78sim/scenes`. `CONFIG=1` starts from the cartridge's
+  CONFIG. In MAME no byte may be written to a display list on show.
+  `tools/a78sim/rounds.sh OUT` plays eight whole rounds side by side: NTSC
+  and PAL in both, and through each bad link; every filmed screen is held to
+  the model by `server/cmd/a78check`, words too. `tools/a78sim/play.sh`
+  opens it in the desktop's window to play by hand.
 - `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
   Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
   device): eight scenes fed through the client's decoder with the aim
@@ -686,7 +721,7 @@ defaults to `us`.
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
   Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
   -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
-  the Arcadia's `-as nes -words` the NES's and `-as sms -words` the Master System's (`-with` likewise); `-as h19 -words` the H19's,
+  the Arcadia's `-as nes -words` the NES's and `-as sms -words` the Master System's (`-with` likewise); `-as atari7800 -words` the Atari 7800's (likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -730,6 +765,8 @@ defaults to `us`.
 | `server/internal/nes` | the NES's colours, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/nesgen`), and the screens the rigs hold it to (`cmd/nescheck`) |
 | `src/sms/` | the Master System with the FujiNet cartridge: the shared C under z88dk; in Z80 assembler the frame's interrupt, the scene's decoder with its store of tiles, the sprites, the words and the title's tune |
 | `server/internal/sms` | the Master System's colors, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/smsgen`), and the screens the rigs hold it to (`cmd/smscheck`) |
+| `src/atari7800/` | the Atari 7800 with the FujiNet cartridge: the shared C under cc65, in the fixed banks and overlays of a SuperGame image; in 6502 assembler the display lists and their interrupts, the scene's decoder, the objects and the words; the Atari 800's sound on the cartridge's POKEY |
+| `server/internal/a78` | the Atari 7800's colors, shades, objects, gauge, golfer and words, dot for dot: the client's tables and its test scenes are written from it (`cmd/a78gen`), and the screens the rigs hold it to (`cmd/a78check`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |

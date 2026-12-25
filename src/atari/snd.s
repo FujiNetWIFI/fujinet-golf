@@ -23,7 +23,11 @@
         .segment "ZEROPAGE"
 _snd_ptr:  .res 8       ; slot n at +2n (0 high: none)
 
+.ifdef __ATARI7800__
+        .segment "SNDBSS"
+.else
         .segment "BSS2"
+.endif
 _snd_left: .res 8       ; frames left of the step
 _snd_all: .res 1       ; 1: all four voices and AUDCTL
 _snd_ctl:  .res 1       ; AUDCTL while full

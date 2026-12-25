@@ -15,7 +15,7 @@ void frame_wait(void);
 
 uint8_t plat_rand(void);
 uint8_t plat_hz(void);          /* 50 or 60: the display's frames a second */
-#if defined(__ATARI5200__) || defined(__NES__) || defined(__SMS__)
+#if defined(__ATARI5200__) || defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)
 #define NAME_WHEEL              /* no keyboard: the name from a letter wheel (menus.c) */
 #endif
 #ifdef __APPLE2__
@@ -45,7 +45,7 @@ uint8_t plat_title_key(uint8_t key);
 uint8_t test_tour(void);
 #endif
 #endif
-#ifdef __NES__                  /* (its tune) */
+#if defined(__NES__) || defined(__ATARI7800__)    /* (its tune) */
 #define PLAT_TITLE
 void plat_title(void);
 #define plat_title_key(key) 0
@@ -57,8 +57,8 @@ void plat_title(void);
 uint8_t plat_title_key(uint8_t key);
 #define CREDIT_FIRST            /* (net.c: the next bytes set off while these are decoded) */
 #endif
-#if (defined(__NES__) || defined(__SMS__)) && defined(TEST_SCENES)
-#define TEST_TOUR               /* (the rig's own scenes: src/nes/nestest.c, src/sms/smstest.c) */
+#if (defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)) && defined(TEST_SCENES)
+#define TEST_TOUR               /* (the rig's own scenes: src/nes/nestest.c, src/sms/smstest.c, src/atari7800/a78test.c) */
 uint8_t test_tour(void);
 #endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
@@ -105,6 +105,8 @@ uint8_t __fastcall__ plat_title_key(uint8_t key);
 #define PLAT_ID   PLAT_NES
 #elif defined(__SMS__)
 #define PLAT_ID   PLAT_SMS
+#elif defined(__ATARI7800__)
+#define PLAT_ID   PLAT_ATARI7800
 #elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
 #ifdef DOS_VGA
 #define PLAT_ID   PLAT_MSDOS_VGA

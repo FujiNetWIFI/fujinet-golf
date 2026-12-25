@@ -4,10 +4,18 @@
  * $80 noise, $C0 a buzz, $20 a rumble; the low nibble the volume.
  *
  * Two slots only: netstream clocks the serial port with POKEY's voices 3
- * and 4. Slot 0 is the shot's sounds, slot 1 the screens'.
+ * and 4. (The 7800's link is a mailbox: its title has a tune, on slots 2
+ * and 3.) Slot 0 is the shot's sounds, slot 1 the screens'.
  */
 #include <string.h>
+#ifdef __ATARI7800__
+#include "a78.h"
+#define AUDCTL (*(volatile uint8_t *)0x0458)
+#define SKCTL  (*(volatile uint8_t *)0x045F)
+extern const uint8_t t_title1[], t_title2[];    /* tools/atari7800/mksnd.py */
+#else
 #include "atari.h"
+#endif
 #include "sound.h"
 #include "proto.h"
 
@@ -46,16 +54,41 @@ static void play(uint8_t slot, const uint8_t *s)
 void snd_init(void)
 {
     memset(snd_c, 0, sizeof(snd_c));
+#ifdef __ATARI7800__
+    SKCTL = 0;
+    AUDCTL = 0;
+    SKCTL = 3;
+    snd_all = 1;                        /* (all four voices are ours) */
+    snd_pal = !m_ntsc;
+#else
     snd_pal = (GTIA_PAL & 0x0E) == 0;   /* GTIA: 1 on NTSC, 0 on PAL */
+#endif
 }
 
 static const uint8_t *const shot[] = { 0, s_hit, s_putt, s_bounce, s_sand, s_splash, s_tree, s_cup, 0 };
 static const uint8_t *const ui[5] = { s_tick, s_select, s_go, s_error, s_turn };
 
+#ifdef __ATARI7800__
+static void quiet(void)
+{
+    snd_ptr[5] = snd_ptr[7] = 0;
+}
+
+void snd_tune(void)
+{
+    play(2, t_title1);
+    play(3, t_title2);
+}
+#endif
+
 void snd_cue(uint8_t id, uint8_t size)
 {
     (void)size;
     if (id >= UI_TICK) {
+#ifdef __ATARI7800__
+        if (id == UI_GO)
+            quiet();
+#endif
         id -= UI_TICK;
         if (id < 5)
             play(1, ui[id]);
@@ -68,5 +101,8 @@ void snd_cue(uint8_t id, uint8_t size)
 void snd_stop(void)
 {
     snd_ptr[1] = snd_ptr[3] = 0;
+#ifdef __ATARI7800__
+    quiet();
+#endif
     memset(snd_c, 0, sizeof(snd_c));
 }

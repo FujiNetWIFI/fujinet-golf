@@ -84,7 +84,11 @@ static uint8_t ready(void)
 #define R_FALL 4
 #define R_MSG  5
 #define R_HELP 6
+#ifdef __ATARI7800__
+#define C_WIND 26
+#else
 #define C_WIND 22
+#endif
 #else
 #define R_WHO  1
 #define R_CLUB 2
@@ -356,7 +360,7 @@ static void hud(void)
     } else {
         p = add(p, "CALM");
     }
-#if SCR_COLS >= 40
+#if SCR_COLS >= 40 && !defined(__ATARI7800__)    /* (there it is in whose shot's row) */
     if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {
         while (p < line + 37)
             *p++ = ' ';
@@ -557,7 +561,7 @@ static void show_aim(void)
 #endif
 
 static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
-#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)
 static uint8_t posed_s;                 /* ...and for whom: he wears his seat's colour */
 #endif
 static void pose(uint8_t n);
@@ -598,7 +602,7 @@ static void pose(uint8_t n)
     if (n == posed)
         return;
     posed = n;
-#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)
     posed_s = st[O_SUBJECT];
 #endif
     if (view_hdr[SN_KIND] == SK_VIEW && hdr16(SN_BALLX) != 0xFFFFu)
@@ -679,7 +683,7 @@ void play_state(void)
         message_row();
     hud_n = st[O_MSG_N];
     if (ready() && placed == view_sv && !playing) {
-#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)
         /* the next player from the same spot: the picture is the same one,
          * the golfer is not (his colour; at address) */
         if (st[O_SUBJECT] != NONE && st[O_SUBJECT] != posed_s && mode < P_UP) {

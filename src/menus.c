@@ -9,7 +9,7 @@
 #include "plat.h"
 #include "sound.h"
 
-#ifdef __NES__                          /* (the helpers are every overlay's: the fixed banks) */
+#if defined(__NES__) || defined(__ATARI7800__)    /* (the helpers are every overlay's: the fixed banks) */
 #pragma code-name (push, "CODE")
 #endif
 static uint8_t prev_dir;
@@ -101,7 +101,7 @@ void message(const char *a, const char *b, uint8_t frames)
         tick();
 }
 
-#ifdef __NES__
+#if defined(__NES__) || defined(__ATARI7800__)
 #pragma code-name (pop)
 #endif
 #ifdef __OSIC1P__                /* (from here on: the ROOM overlay, src/osic1p/ovl.s) */
@@ -222,7 +222,7 @@ void name_entry(void)
 #endif
 #ifdef NAME_WHEEL
     centre(16, "UP/DOWN: LETTER  " TXT_FIRE ": TAKE IT");
-#ifdef __SMS__
+#if defined(__SMS__) || defined(__ATARI7800__)
     centre(18, "LEFT: BACK  PAUSE: DONE");
 #else
     centre(18, "LEFT: BACK  START: DONE");
@@ -251,12 +251,21 @@ void name_entry(void)
             scr_text(11, (SCR_COLS - NAME_LEN) / 2 + n, c);
         }
 #endif
+#ifdef __ATARI7800__                    /* (its letters fill their cells: arrows, not an inverse one) */
+        scr_clear_row(10);
+        scr_clear_row(12);
+        if (n < NAME_LEN) {
+            scr_text(10, (SCR_COLS - NAME_LEN) / 2 + n, "\x1C");
+            scr_text(12, (SCR_COLS - NAME_LEN) / 2 + n, "\x1D");
+        }
+#else
         scr_inverse(11, (SCR_COLS - NAME_LEN) / 2 + n, 1);
+#endif
 #endif
         tick();
 #ifdef __NES__                          /* (START, B: src/nes/input.c's ESC and M) */
         ev_key = ev_key == KEY_ESC ? KEY_RETURN : ev_key == 'M' ? KEY_BACK : KEY_NONE;
-#elif defined(__SMS__)                  /* (Pause, 2: src/sms/input.c's S and M) */
+#elif defined(__SMS__) || defined(__ATARI7800__)    /* (Pause, 2: src/sms/input.c's and src/atari7800/input.c's S and M) */
         ev_key = ev_key == 'S' || ev_key == KEY_ESC ? KEY_RETURN : ev_key == 'M' ? KEY_BACK : KEY_NONE;
 #endif
         if (ev_key == KEY_RETURN && n)

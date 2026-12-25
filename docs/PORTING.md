@@ -81,7 +81,7 @@ These are starting points, not promises: each port begins with step 1.
 |---|---|---|
 | Atari 400/800/XL/XE | line, 4 inks | done: `src/atari` |
 | Atari 5200 | line, 4 inks | done: `src/atari` with `src/atari5200`; a flat 32K cartridge, nearly full |
-| Atari 7800 | free | MARIA 160A; a palette a zone |
+| Atari 7800 | free | done: `src/atari7800` (the shared C). MARIA's 160B, 160 by 144, a color a pixel, shaded by interrupts, as `FAM_FREE`; objects of the same mode for what moves, 320A words. No cartridge yet: emulation only |
 | Atari 2600 | line, 2 inks | done: `src/atari2600`, all assembler, for the FujiNet cartridge. The 40-pixel playfield, eighty rows; its words on the cartridge's 36-column kernel |
 | Apple II | palette 7x1; free | done: `src/apple2`. Hi-res (any Apple II with 64K) and double hi-res (128K) |
 | Coleco Adam | cell 8x1 | done: `src/adam` (the shared C) on `src/tms9918`, `src/sn76489` |
@@ -1210,3 +1210,43 @@ FujiNet Go SMS and MAME, and nothing else.
   between two views; whole rounds with every filmed screen held to the
   model, the first frame lost, a byte garbled, the link cut and stalled;
   eight players, eighteen holes' card, the name, the rooms.
+
+## The Atari 7800: a color a pixel, shaded by the line
+
+`src/atari7800` is the shared C under cc65, for the FujiNet 7800 cartridge:
+a 128K SuperGame image with 16K of RAM and a POKEY. Its start-up, banking and
+link are FujiBarrage's 7800 client's. There is no cartridge yet: everything
+here is true of MAME and FujiNet Go Atari 7800, and nothing else.
+
+- **160B**: four bits a pixel, any of twelve colors and the background on any
+  of 160 by 144. The ten ground classes have a color each, so it is
+  `FAM_FREE` with nothing dithered. The 320 modes have too few colors.
+- **Shaded**: an interrupt every eight lines may change up to three colors
+  (`Steps` in `server/internal/a78`): the sky pales to the horizon and the
+  ground darkens toward the golfer. The map and a putt are flat.
+- **One picture**: it takes 12K of the cartridge's RAM, so a new view is
+  written over the old one from the top, and what stood on the old one is
+  taken off first.
+- **What moves is objects** of the same mode in the other four palettes. Two
+  sets of the zones' lists: one is on show, the next is made in the other,
+  and they change places in the blank. The rig holds that no byte is ever
+  written to the one on show.
+- **MARIA's time**: the picture takes 286 of a line's 426 cycles; with
+  everything the game puts on one line it stays inside. The art is in ROM
+  under holey DMA, so an object starts on any line with no copy of it.
+- **An interrupt shows two lines on**: a line is read during the one before,
+  and the list's interrupt comes after the last read of the zone above. So
+  a handler waits for two line starts, with its values ready in registers:
+  only two stores fit before the CPU stops again.
+- **The words** are 320A, forty columns: a row over the picture, six under
+  it, and every text screen, a paper and an ink for each row.
+- **PAL's hues** are one on from NTSC's; the last is the first again. A PAL
+  console plays the shot and the tune in time.
+- **PAUSE and RESET** are the scorecard and ESC; the stick and its two
+  buttons do the rest.
+- **The sound** is the Atari 800's cues and title tune on the cartridge's
+  POKEY at `$0450`.
+- **Tested** as the README says: 1,820 screens dot for dot on NTSC and PAL;
+  whole rounds in MAME and on FujiNet Go's core with every filmed screen
+  held to the model; the first frame lost, a byte garbled, the link cut and
+  stalled; the name, the rooms, the scorecard; a start from CONFIG.

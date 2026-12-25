@@ -284,6 +284,25 @@ scenes-nes:
 build/fnlib-nes/fujinet-nes.lib: tools/nes/mkfnlib.sh
 	tools/nes/mkfnlib.sh $(FNLIB_NES) build/fnlib-nes
 
+# The Atari 7800 (src/atari7800), for the FujiNet 7800 cartridge: cc65, a
+# 128K SuperGame with the cartridge's RAM (tools/atari7800/build.mk). The
+# tables are from the server's model of the screen (server/internal/a78);
+# fujinet-lib is fujinet-lib-experimental's add-atari7800 branch, in a
+# worktree. TEST=1: r2r/atari7800-test, with the test scenes and the rig's
+# hook (tools/a78sim).
+FNLIB_7800 ?= $(HOME)/Workspace/fnlib-7800
+atari7800: gen-a78 build/fnlib-a78/fujinet-a78.lib $(if $(TEST),scenes-a78)
+	defoogi $(MAKE) -f tools/atari7800/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)") $(if $(XAFLAGS),XAFLAGS="$(XAFLAGS)")
+gen-a78: gen/config.h FORCE
+	@mkdir -p gen/atari7800
+	cd server && go run ./cmd/a78gen -o ../gen/atari7800
+	$(PYTHON) tools/atari7800/mksnd.py gen/atari7800/title.s t_title=music/title.txt
+scenes-a78:
+	@mkdir -p build/a78-fix
+	cd server && go run ./cmd/a78gen -scenes ../build/a78-scenes -fixture ../build/a78-fix/fixture.h
+build/fnlib-a78/fujinet-a78.lib: tools/atari7800/mkfnlib.sh
+	tools/atari7800/mkfnlib.sh $(FNLIB_7800) build/fnlib-a78
+
 # The Sega Master System (src/sms), for the FujiNet SMS cartridge (there is
 # no board yet: it runs in FujiNet Go SMS and MAME): z88dk, as the Spectrum's.
 # The tables are from the server's model of the screen (server/internal/sms);

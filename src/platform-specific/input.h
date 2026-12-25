@@ -85,6 +85,14 @@
 #define TXT_FIRE   "1"
 #define TXT_STICK  "PAD"
 #define TXT_GAP    " "
+#elif defined(__ATARI7800__)    /* (the joystick and the console's switches: src/atari7800/input.c) */
+#define TXT_ESC    "RESET"
+#define TXT_CARD   "PAUSE"
+#define TXT_RETURN "1"
+#define TXT_AIM    " \x1E\x1F AIM  \x1C\x1D CLUB   1: SWING   2: MAP"
+#define TXT_FIRE   "1"
+#define TXT_STICK  "STICK"
+#define TXT_GAP    "  "
 #elif defined(__OSIC1P__)       /* (O and P, Q and A; or joystick 1. 24 or 48 columns) */
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

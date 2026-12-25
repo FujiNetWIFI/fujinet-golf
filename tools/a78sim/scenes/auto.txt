@@ -1,0 +1,15 @@
+# a whole round, played for us (play.c's play_auto), filmed
+wait 400
+film 15
+wait 30
+poke play_auto 2
+tap 1
+until st 1 1800
+until st 3 14000
+wait 60
+snap over
+peek net_resyncs
+peek net_why 4
+peek play_passes
+film end
+guard

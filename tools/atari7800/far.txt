@@ -1,0 +1,31 @@
+# far.txt -- the 7800 game's overlay functions called from outside their
+# overlay (tools/nes/mkfar.py): each gets a wrapper in the fixed bank that
+# puts the overlay's bank in the window, calls it, and puts the caller's
+# back. The overlay's own is renamed ovl_<name> when it is compiled.
+# tools/nes/farcheck.py fails a build that calls across without one. A far
+# function must not be given a pointer into its caller's bank.
+#
+# bank 0: the hole (src/play.c)
+0 play_enter
+0 play_state
+0 play_frame
+0 play_script
+0 play_esc
+# bank 1: the waiting room and the scorecard (src/room.c)
+1 wait_enter
+1 wait_state
+1 wait_frame
+1 card_enter
+1 card_state
+1 card_frame
+1 card_draw
+# bank 2: the menus (src/menus.c), the appkeys (src/appkey.c)
+2 name_entry
+2 room_list
+2 title
+2 appkey_load
+2 appkey_clear_room
+2 appkey_save_name
+2 appkey_save_room
+# bank 3: the test scenes (src/test.c)
+3 test_check

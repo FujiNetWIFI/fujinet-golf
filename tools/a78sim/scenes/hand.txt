@@ -1,0 +1,54 @@
+# a shot played by hand: the club, the line, the map, the view turned, the
+# card and back, the swing; then the rest of the round by itself
+wait 400
+film 4
+tap 1
+until st 1 1800
+until view_whole 1 900
+wait 90
+snap tee
+tap d
+wait 10
+pad r
+wait 60
+pad -
+wait 60
+snap aimed
+tap 2
+wait 100
+snap map
+tap 2
+wait 100
+snap back
+pad 2
+wait 5
+pad 2l
+wait 6
+pad 2
+wait 4
+pad -
+wait 100
+snap turned
+tap P
+wait 60
+snap card
+tap P
+wait 60
+snap again
+tap 1
+wait 40
+snap up
+tap 1
+wait 25
+snap down
+tap 1
+wait 40
+snap flight
+wait 200
+snap landed
+film end
+guard
+peek net_resyncs
+dump 0 FF zero.bin
+dump 100 1FF stack.bin
+dump 7000 7FFF ram.bin

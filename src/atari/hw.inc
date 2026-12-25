@@ -2,6 +2,13 @@
 ; hw.inc -- the chips and the graphics memory (golf.cfg; atari.h has the
 ; same for C).
 ;
+.ifdef __ATARI7800__
+; the 7800 (src/atari7800): the cartridge's POKEY, for snd.s; the rest of the
+; machine is a78.inc's
+AUDF1   = $0450
+AUDC1   = $0451
+AUDCTL  = $0458
+.else
 .ifdef __ATARI5200__
 ; the 5200 (src/atari5200, golf-a52.cfg): the same ANTIC, GTIA and POKEY at
 ; other addresses, the graphics in its 16K of RAM, the crt0's shadows in
@@ -85,4 +92,5 @@ SSKCTL  = $0232
 SETVBV  = $E45C
 XITVBV  = $E462
 SYSVBV  = $E45F
+.endif
 .endif

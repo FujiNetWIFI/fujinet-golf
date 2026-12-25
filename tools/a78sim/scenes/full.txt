@@ -1,0 +1,31 @@
+# eight players, eighteen holes: the room, the card's pages, a while of play
+# (DEVSET=holes=0,bots=7,clock=1)
+wait 460
+fill 140 1A0 0
+snap room
+tap 1
+until st 1 1800
+wait 60
+film 9
+until view_whole 1 900
+wait 60
+snap tee
+tap P
+wait 60
+snap card1
+tap r
+wait 40
+snap card2
+tap P
+wait 30
+poke play_auto 2
+wait 1700
+snap play
+tap P
+wait 60
+snap cardb
+film end
+guard
+peek net_resyncs
+dump 100 1FF stack.bin
+dump 7000 7FFF ram.bin

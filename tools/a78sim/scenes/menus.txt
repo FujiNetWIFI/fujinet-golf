@@ -1,0 +1,45 @@
+# NAME= ROOM=: the title, the name on the letter wheel, the rooms, one of them
+wait 500
+snap title
+wait 300
+tap 1
+wait 60
+snap name0
+tap u
+wait 10
+tap 1
+wait 10
+tap d
+wait 10
+tap 1
+wait 10
+tap r
+wait 10
+snap name1
+tap 2
+wait 10
+snap name2
+tap P
+wait 300
+snap rooms
+peek my_name 9
+tap d
+wait 30
+snap rooms2
+tap 1
+wait 200
+snap room
+tap d
+wait 30
+tap r
+wait 40
+snap set
+tap R
+wait 300
+snap rooms3
+tap R
+wait 90
+snap title2
+guard
+dump 100 1FF stack.bin
+dump 7000 7FFF ram.bin
