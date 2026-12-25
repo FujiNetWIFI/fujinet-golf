@@ -73,6 +73,7 @@
         defc    PLAT_ARCADIA = 20
         defc    PLAT_NES = 21
         defc    PLAT_SMS = 22
+        defc    PLAT_ATARI7800 = 23
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

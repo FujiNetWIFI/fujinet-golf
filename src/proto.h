@@ -89,6 +89,7 @@
 #define PLAT_ARCADIA       20
 #define PLAT_NES           21
 #define PLAT_SMS           22
+#define PLAT_ATARI7800     23
 
 /* classes */
 #define C_SKY              0

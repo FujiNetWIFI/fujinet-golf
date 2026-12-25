@@ -51,6 +51,9 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 	if Sms(as) {
 		return smsPicture(s, tall)
 	}
+	if A78(as) {
+		return a78Picture(s, tall)
+	}
 	if Nes(as) {
 		return nesPicture(s, tall)
 	}
