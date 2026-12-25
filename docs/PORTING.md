@@ -55,7 +55,8 @@ line of client code: if the picture does not read at that size and with
 those inks, that is the thing to settle.
 
 `CAP_PLAIN` asks for no ornament (no far treeline, no shade on crowns): for
-small pictures and tight budgets.
+small pictures and tight budgets. `CAP_EDGE` asks for a dark line around
+the green, the sand and the water: for a small picture in one bit.
 
 ## The order of work
 
@@ -93,7 +94,7 @@ These are starting points, not promises: each port begins with step 1.
 | Channel F | free | 102x58, a palette a row |
 | Arcadia 2001 | free or card | block graphics |
 | Odyssey 2 | card | characters only: the hardest |
-| RCA Studio II | free | 64x32, one bit |
+| RCA Studio II | free, one bit | done: `src/studio2`, all assembler. 64 by 96 in one bit, drawn and overlaid by the FujiNet cartridge; one tone |
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
 | IBM PC | free | done: `src/msdos`. Three programs: CGA's 4 colours by dither, the PCjr's and the Tandy 1000's 16, VGA's and MCGA's 256 shaded |
 | Heathkit H89 | card 2x2, ink on paper | done: `src/h89`. The H19's characters, one a class, 64 by 22, for CP/M and HDOS; a terminal on a serial line, so every byte is counted |
@@ -850,3 +851,59 @@ ColecoVision's `play.asm`, `room.asm` and `card.asm` again.
   a FujiNet-PC built from the firmware FujiNet Go Astrocade Desktop pins
   (older than the fix that keeps a short read's bytes: the client never
   asks for more than is waiting).
+
+## The RCA Studio II: one bit, a keypad, and a cartridge that draws
+
+`src/studio2` is all 1802 assembler (Macroassembler AS), for the FujiNet
+cartridge's protocol 2: an ST2 image of 256-byte pages, no banks. Its
+runtime (`rt/`) and its link are FujiBlast's Studio II client's.
+
+- **The console's own picture is 64 dots by 32; the cartridge's is 64 by
+  128.** It answers the 1861's display fetches itself, from a background,
+  images (at most 8 by 24) and sixteen sprites it keeps, and the 1802 only
+  says what to draw. The hole takes the first 96 lines, four rows of the
+  cartridge's 3 by 5 letters the rest. A dot is 3.3 lines wide, which is
+  HELLO's pixel aspect (210).
+- **One bit a dot, so a class is a pattern**, and `server/internal/studio2`
+  has them: sky white, trees black against it, the rough and the fairway
+  two weaves, sand and water others, the green white. HELLO asks for
+  `CAP_PLAIN` and `CAP_EDGE`: at this size the patterns alone do not tell
+  a green from the sand beside it, a dark line around each does. A pattern
+  is four dots by four rows, so a run of a scene's row
+  is whole bytes from a table (`PATPG`, which must be on a page's start:
+  the assembler checks) and two masks.
+- **The scene is held whole, then decoded a band of 24 rows a pass** into
+  32 images the cartridge keeps; HOLD shows them together, and until then
+  the old picture stands. The images put the picture back under the
+  gauge, the map's and the scorecard's screens with no decoding. Drawing
+  bands while the rest arrives was tried and is slower: receiving and
+  drawing are both the 1802's time. A new view is about a second and a half
+  from the key.
+- **What moves is sprites**, each a lit image and a mask under it, so it
+  reads on white sky and on black: the pin, the shadow, the ball in three
+  sizes, the aim mark, the golfer (four images a pose), the gauge's mark.
+  The gauge itself is background in the picture's left eight dots.
+- **The opcodes that take three machine cycles are not used**, nor IDL:
+  the 1861 fetches its picture by DMA at a fixed time and one of them just
+  before it cuts a fetch short. The rigs read the emulator's count of
+  short fetches (SHORT): 0 is the gate. No code or data stands at
+  $x000-$x3FF, where the console's own memory answers; a short branch
+  stays on its page. `tools/s2/fit.sh` sizes every block's page guard, and
+  `checkrom.py`, `fitcheck.py`, `checkdup.py` and `checkldr.py` fail the
+  build on what the assembler lets by.
+- **RAM is the console's 512 bytes and pages of the cartridge's**, which
+  are read in place and written by a command. The variables and the stack
+  are the console's; STATE, the catalog, the lists, the scene and the
+  script are the cartridge's.
+- **The keys** are the ten digits, the same on either pad. A press is kept until a pass takes it, and the long drawings
+  read the keys as they go, so none is lost under them.
+- **The sound** is one fixed tone, on or off: a cue is a rhythm, and the
+  title's tune its rhythm alone (`tools/s2/mksnd.py`).
+- **Tested** as the README says, in MAME with the cartridge's device; then
+  live against a private `golfd` through a FujiNet-PC: rounds against bots
+  to the final scorecard, every screen, live pictures held to the server's
+  dot for dot, the first frame lost, a byte garbled, the link cut, held up
+  and slow, CLEAR in the middle of a hole, the shot clock run out, joining
+  a round under way and a full room; booted from the cartridge's CONFIG;
+  and played on FujiNet Go Studio II Desktop's core. MAME's cartridge does
+  a drawing at once; a real one queues them, and that is not measured.

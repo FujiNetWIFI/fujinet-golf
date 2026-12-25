@@ -12,8 +12,8 @@ rows of cards all see the same shot land in the same place.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
-  VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600 and
-  the Bally Astrocade.
+  VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
+  Bally Astrocade and the RCA Studio II.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -199,6 +199,24 @@ number, `=` takes it); the trigger starts the round. The swing gauge
 stands at the picture's left while it is up. While a new view is coming
 the picture is blank for a moment, the words still there.
 
+**On the RCA Studio II** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
+`r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
+white: white sky, black trees, a weave each for the rough and the fairway,
+the green white with a line around it. Either keypad plays. 4 and 6 aim (a
+dot a press; held they run, and at the picture's edge they turn the view),
+1 and 3 turn the view, 2 and 8 are the club before and the next, 5 is
+FIRE, 7 the hole from above (and back), 9 the scorecard (and back), 0 back
+out of either; twice on the hole it leaves the round. Four rows of words
+under the picture say the hole, its par and length and the wind; the shot
+or whose it is, and how far to the pin; the club, how far it goes and the
+lie (on the green: the gauge's length and the green's fall); and what the
+last shot did. In the waiting room 9 turns between the players and the
+round's settings, where the host's 2 and 8 pick a line and 4 and 6 change
+it; 5 starts the round. A name is picked a letter at a time: 2 and 8 turn
+the letter, 5 takes it, 4 rubs one out, 9 is done. The machine has one
+tone, so the sounds are rhythms.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -272,6 +290,8 @@ every server has are in `server/courses/` (drafts made by
                                  for the cartridge's mailbox header)
     make astrocade               r2r/astrocade/golf.bin (the FujiNet cartridge's banked image, 40K; zmac
                                  1.3, built from its source in ~/Workspace/zmac-1.3, on the host)
+    make studio2                 r2r/studio2/golf.st2 (the FujiNet cartridge's image, 30K; Macroassembler
+                                 AS in ~/asl, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -438,6 +458,19 @@ defaults to `us`.
   frame lost, a byte garbled, the link cut); `FNPC=` another FujiNet-PC
   (one built from the firmware FujiNet Go Astrocade Desktop pins).
   `poke PLAUTO 2` in a scenario plays the shots and passes the cards.
+- `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
+  Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
+  device): eight scenes fed through the client's decoder with the aim
+  mark, the gauge up, and down again, and a drive to where it ends: 0 dots
+  different from the server's own (`server/cmd/s2gen` writes the scenes
+  and what each becomes) and no display fetch cut short is the gate.
+- `tools/s2rig/rig.sh SCENARIO OUT`: the Studio II live, as the
+  Astrocade's rig, driven by a scenario of `tools/s2sim/s2sim.py`; its
+  `auto` step plays a round with keys pressed as the gauge goes.
+  `CONFIG=1` boots the client from the cartridge's CONFIG.
+  `tools/s2sim/livecheck.py` holds the pictures a run saved to the
+  server's; `tools/s2rig/gocore.sh` runs the client on FujiNet Go Studio
+  II Desktop's core; `tools/s2/sndwav.py OUT` records every sound.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
@@ -482,4 +515,6 @@ defaults to `us`.
 | `server/internal/vcs` | the 2600's colours, rows, things, gauge, golfer and words, and a painter that knows when in a row the kernel writes each: the client's tables are written from it (`cmd/vcsgen`), and the rigs' expected screens (`cmd/vcstap`, `cmd/vcscheck`) |
 | `src/astrocade/` | the Bally Astrocade: Z80 assembler (zmac) for the FujiNet cartridge, a banked image of 4K pages: the raster's interrupts and the mailbox in the half that never moves; the link with the picture's decoder; what is drawn on the picture and the gauge; a hole; the screens of words; the catalog; the sound |
 | `server/internal/astro` | the Astrocade's colours and ramps, its screen as its registers show it line by line, the bands' table, the gauge, the words: the client's tables, its test scenes and what each becomes are written from it (`cmd/astrogen`) |
+| `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
+| `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

@@ -50,7 +50,7 @@ PYTHON ?= python3
 export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
-.PHONY: astrocade
+.PHONY: astrocade studio2
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -263,6 +263,13 @@ atari2600-rig:
 # server's own model of its screen (server/cmd/astrogen, internal/astro).
 astrocade: gen/config.h
 	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) src/astrocade/build.sh
+
+# The RCA Studio II: 1802 assembler for the FujiNet cartridge, an ST2 image
+# (src/studio2/build.sh; its tables from server/internal/studio2, as the
+# Astrocade's: cmd/s2gen).
+studio2:
+	$(if $(TEST),TEST=$(TEST) OUT=build/studio2-fit R2R=build/studio2-fit) \
+	    $(if $(SERVER),SERVER=$(SERVER)) src/studio2/build.sh
 
 fixture-intv:
 	@mkdir -p src/intv/test
