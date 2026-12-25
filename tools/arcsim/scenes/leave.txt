@@ -1,0 +1,27 @@
+# Clear twice on the hole gives the seat up; the settings, on the way in
+until SHOWN 1 1500
+wait 60
+snap room
+press right
+wait 60
+press up
+wait 30
+press right
+wait 60
+snap setting
+text
+press up
+wait 30
+press right
+wait 60
+text
+press fire
+until VWHOLE 1 2000
+wait 120
+press clr
+wait 60
+snap ask
+press clr
+wait 400
+snap left
+text

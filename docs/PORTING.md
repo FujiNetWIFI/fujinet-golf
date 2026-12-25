@@ -92,7 +92,7 @@ These are starting points, not promises: each port begins with step 1.
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
 | Channel F | free | done: `src/channelf`, all assembler. 102 by 46 and two rows of words; three colours and a row's pale one, sky over the horizon and land under it; no sprites, a pixel written at a time |
-| Arcadia 2001 | free or card | block graphics |
+| Arcadia 2001 | free | done: `src/arcadia`, all assembler. 48 by 48 blocks, two inks on two grounds, and two rows of words; four sprites and four characters of its own for what moves |
 | Odyssey 2 | card | characters only: the hardest |
 | RCA Studio II | free, one bit | done: `src/studio2`, all assembler. 64 by 96 in one bit, drawn and overlaid by the FujiNet cartridge; one tone |
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
@@ -915,6 +915,61 @@ game is the Astrocade's again, with the room to be simpler.
   a byte garbled, the link cut and stalled, RESET, a full room, joining
   late, the shot clock run out; and the screens again on FujiNet Go
   Channel F Desktop's core and firmware, started from its CONFIG.
+
+## The Emerson Arcadia 2001: blocks, four sprites, and four characters
+
+`src/arcadia` is all 2650 assembler (Macroassembler AS), for the FujiNet
+cartridge: a banked image, 8K that never moves and pages of 2K. Its
+hardware layer is FujiBarrage's Arcadia client's.
+
+- **The screen is 26 rows of 16 characters**, 24 of them the picture. A
+  character can be six blocks, three across and two down (`$C0` in a row
+  turns that on, `$40` off), so the picture is 48 by 48, and HELLO says
+  `FAM_FREE`. A cell has one ink, black or yellow, on one ground, green or
+  cyan: two bits of its code. Red is only ever a sprite's.
+- **A class is a fill of blocks** (`server/internal/arcadia`): sky and
+  water are the cyan ground, the water with black dashes; fairway is the
+  bare green one, the green checked with yellow, and a yellow block in six
+  for a putt, so that what stands on it shows; sand is yellow, rough black
+  slanted strokes, leaves a black check, trunks black. The picture is 48
+  rows and not 44 so that the horizon always falls on a cell's edge.
+- **A code can turn its row**: `$40` and `$C0` are also cells with no
+  blocks set in yellow, so an empty cell is always black's.
+- **Every cell is worked out in the cartridge's RAM** and only those that
+  differ are written: a new view takes some 40 frames, top to bottom, with
+  the words still there and the sprites put away until it is whole.
+- **Four sprites, one colour each**: the golfer's shirt in the seat's
+  colour (the rest of him is black blocks in the picture), the flag, the
+  aim mark, which is also the ball's shadow and the gauge's falling mark,
+  and the ball. None of them is doubled in a frame, so nothing blinks.
+- **Four characters can be drawn at will**: the wind's arrow, the green's
+  fall, `%` and a dash.
+- **The gauge** is the picture's left column of cells: yellow over the full
+  swing, green in a black well, cyan under the line, and a strip beside it
+  for the falling mark.
+- **The words** are 16 letters a row. A message takes both rows; the clubs
+  are abbreviated and a setting's label is cut to its last word when label
+  and choice do not fit. The waiting room is one screen, a setting at a
+  time on its line; the scorecard six holes to a page.
+- **The 2650** has eight levels of return stack and no other: the build
+  counts the depth of every call (`tools/arc/checkdepth.py`), and looks
+  for registers read after a call that spoils them, tests of a flag a load
+  has just changed, and variables that overlap (`checkclob.py`,
+  `checkcc.py`, `checkram.py`).
+- **The console's memory is lent out**: 84 bytes of it are the client's,
+  and the decoder's lie under a text screen's rows. So a scorecard
+  overwrites the hole's picture, and the client asks for the scene again
+  (`RESYNC`) when it is shut.
+- **The sound** is one voice and a noise: the usual cues, and the title's
+  tune with the chords broken up.
+- **Tested** as the README says: 162 scenes' pictures held to the server's
+  model cell for cell in MAME; then live against a private `golfd` through
+  a FujiNet-PC, every screen recorded on the way held to the model, words
+  and sprites too: whole rounds alone, against a bot and against seven;
+  eight people; the first frame lost, a byte garbled, the link cut and
+  stalled, RESET, a full room, joining late, the shot clock run out, no
+  server, and from CONFIG; and most of it again on FujiNet Go Arcadia
+  Desktop's core, at 50 Hz too. Not on a real console yet.
 
 ## The RCA Studio II: one bit, a keypad, and a cartridge that draws
 

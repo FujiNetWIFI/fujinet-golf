@@ -53,6 +53,11 @@
 #                                  FujiNet card, 24x24 and 48x12: tools/osi/build.sh, cl65)
 #   make osic1p TEST=1             r2r/osic1p-test/golf.65d: with the offline test scenes
 #                                  (tools/osirig/refcheck.py)
+#   make arcadia                   r2r/arcadia/golf.bin (Emerson Arcadia 2001, the FujiNet cartridge:
+#                                  a banked image; src/arcadia/build.sh: Macroassembler AS in ~/asl,
+#                                  on this machine)
+#   make arcadia-rig               build/arcadia-rig: for the live rig (tools/arcrig: its tap's
+#                                  address, the rigs' hook)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -68,7 +73,7 @@ export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: astrocade studio2
-.PHONY: channelf channelf-rig osic1p
+.PHONY: channelf channelf-rig osic1p arcadia arcadia-rig
 .PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
@@ -308,6 +313,16 @@ channelf: gen/config.h
 
 channelf-rig:
 	TEST=1 SERVER=127.0.0.1:9914 OUT=build/channelf-rig/obj R2R=build/channelf-rig src/channelf/build.sh
+
+# The Emerson Arcadia 2001: 2650 assembly for Macroassembler AS, a banked
+# image for the FujiNet cartridge (src/arcadia/build.sh). Its tables are
+# written at each build from the server's own model of its screen
+# (server/cmd/arcgen, internal/arcadia).
+arcadia: gen/config.h
+	$(if $(SERVER),DEFSRV=$(SERVER)) src/arcadia/build.sh
+
+arcadia-rig:
+	TEST=1 DEFSRV=127.0.0.1:9916 OUT=build/arcadia-rig/obj R2R=build/arcadia-rig src/arcadia/build.sh
 
 # The RCA Studio II: 1802 assembler for the FujiNet cartridge, an ST2 image
 # (src/studio2/build.sh; its tables from server/internal/studio2, as the

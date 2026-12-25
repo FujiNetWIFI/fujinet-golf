@@ -1,0 +1,25 @@
+# a whole round of three holes played for us, to the final card and the room again
+test 2
+until SHOWN 1 60000
+wait 60
+press fire
+record 60000
+until SHOWN 3 60000
+wait 30
+snap card1
+text
+until SHOWN 2 60000
+until SHOWN 3 60000
+until SHOWN 2 60000
+until SHOWN 3 60000
+wait 60
+snap final
+text
+press right
+wait 30
+snap finalholes
+text
+until SHOWN 1 60000
+wait 60
+snap roomagain
+peek NBAD

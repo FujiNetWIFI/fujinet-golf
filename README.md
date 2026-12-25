@@ -14,7 +14,7 @@ rows of cards all see the same shot land in the same place.
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
-  Spectrum and the Ohio Scientific Challenger 1P.
+  Spectrum, the Ohio Scientific Challenger 1P and the Emerson Arcadia 2001.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -218,6 +218,23 @@ turn it, a push takes a letter, a pull rubs one out, START is done. In the
 waiting room forward and back go down the course and the host's settings,
 left and right change them, and a push starts the round.
 
+**On the Emerson Arcadia 2001** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/arcadia/golf.bin`, your own build
+`r2r/arcadia/golf.bin`): the picture is 48 blocks by 48 in green, cyan,
+black and yellow, with two rows of words under it: the hole, its par, the
+wind and the shot clock; then the club and how far it goes, the way to the
+pin and the lie (or whose shot it is, or what the last shot did, on both
+rows). The left hand controller plays. The disc's left and right aim, a
+quarter of a block a tap; held they run, and at the picture's edge they
+turn the view; up and down pick the club. FIRE (or 2) swings: once to
+start, once for the power, once at the line. 1 and 3 turn the view, ENTER
+is the hole from above, and back, 0 the scorecard, and back; CLEAR goes
+back, and twice on the hole leaves the round. A name is picked on a wheel
+of letters: up and down turn it, FIRE takes a letter, left rubs one out,
+ENTER is done. In the waiting room up and down go through the course and
+the host's settings, a line at a time, left and right change them, and
+FIRE starts the round.
+
 **On the RCA Studio II** (the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
 `r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
@@ -347,6 +364,8 @@ every server has are in `server/courses/` (drafts made by
                                  ~/Workspace/fujinet-lib)
     make osic1p                  r2r/osic1p/golf.65d (a disk for the FujiNet card, both screens' programs
                                  on it; cc65, on the host)
+    make arcadia                 r2r/arcadia/golf.bin (the FujiNet cartridge's banked image, 36K;
+                                 Macroassembler AS in ~/asl, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -532,6 +551,22 @@ defaults to `us`.
   `tools/chfrig/soak.sh OUT` plays a whole round there, records the screen
   as it goes, and `server/cmd/chfcheck` draws each from what the client
   had been told and holds it to that, words and all.
+- `tools/arcsim/scenecheck.py IMAGE SCENES OUT`: the Arcadia's picture in
+  MAME (`arcadia` with the FujiNet cartridge's slot): 162 scenes
+  (`server/cmd/arcgen -scenes` writes them) through the client's decoder,
+  each held to the server's own model: 0 cells different is the gate.
+- `tools/arcrig/rig.sh SCENARIO OUT`: the Arcadia live: MAME, a
+  FujiNet-PC (the RS232 build), a private `golfd` and a tap in namespaces
+  of their own, driven by a scenario of `tools/arcsim/scenes` (the
+  controller by its own names, memory by the listings'; a WAV with
+  `ARCSIM_WAV`; a step `test 2` plays the shots). `ARCSIM_GO=1` runs it on
+  FujiNet Go Arcadia Desktop's core instead (`tools/arcgo/build.sh`), and
+  `ARCSIM_GO=pal` on a 50 Hz console there, which MAME has not.
+  `tools/arcrig/gates.sh [NAME...]` runs them side by side: play, the
+  link's faults, a late join, RESET, a full room, no server, CONFIG; a
+  step `record` keeps every screen, and `server/cmd/arccheck` draws each
+  from what the client had been told and holds it to that, words, sprites
+  and all.
 - `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
   Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
   device): eight scenes fed through the client's decoder with the aim
@@ -583,7 +618,8 @@ defaults to `us`.
   `vcspal`) the Atari 2600's, as its television shows it; `-as astro -words`
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
   Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
-  -words` and `-as osi48 -words` the Challenger 1P's; `-as h19 -words` the H19's,
+  -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
+  the Arcadia's (`-with` likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -621,6 +657,8 @@ defaults to `us`.
 | `server/internal/astro` | the Astrocade's colours and ramps, its screen as its registers show it line by line, the bands' table, the gauge, the words: the client's tables, its test scenes and what each becomes are written from it (`cmd/astrogen`) |
 | `src/channelf/` | the Fairchild Channel F: F8 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image: the link, the picture's decoder and the letters in the half that never moves; the start and the lists, the hole and what moves on it, the room and the scorecard in pages of 8K; every variable and a copy of the screen in the cartridge's RAM |
 | `server/internal/chf` | the Channel F's palettes, fills, golfer, gauge, title and words, and its whole video memory: the client's tables are written from it, and the scenes and screens the rigs hold it to (`cmd/chfgen`, `cmd/chfcheck`) |
+| `src/arcadia/` | the Emerson Arcadia 2001: 2650 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image of 2K pages: the frame, input and the words' letters in the half that never moves; the link, the picture's decoder, what stands on it, the gauge, the shot's player, the hole, the room, the scorecard and the sounds a page each |
+| `server/internal/arcadia` | the Arcadia's cells, sprites, gauge and words, the screen byte for byte: the client's tables and test scenes are written from it (`cmd/arcgen`), and the screens the rigs hold it to (`cmd/arccheck`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |

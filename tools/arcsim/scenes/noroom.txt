@@ -1,0 +1,7 @@
+# no seat left in the room (EXTRA: eight golfbots there first), or no server
+wait 700
+snap said
+text
+wait 900
+snap later
+text

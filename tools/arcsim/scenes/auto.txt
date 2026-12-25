@@ -1,0 +1,12 @@
+# our shots played for us (a TEST image): under a fault, does the game go on?
+test 2
+until SHOWN 1 1500
+wait 30
+press fire
+record 3000
+wait 1500
+snap mid
+wait 1500
+snap end
+peek NBAD
+peek NPLAYED

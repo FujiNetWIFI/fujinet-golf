@@ -1,0 +1,33 @@
+# no appkeys (NAME= ROOM=): the title, the name, the rooms, a room, and out
+wait 120
+snap title
+wait 200
+press fire
+wait 40
+press down
+press fire
+press right
+press up
+press up
+wait 20
+press fire
+wait 20
+snap name
+press ent
+wait 200
+snap rooms
+text
+press down
+wait 10
+press fire
+until SHOWN 1 600
+wait 60
+snap room
+text
+press clr
+wait 200
+snap roomsagain
+text
+press clr
+wait 60
+snap titleagain

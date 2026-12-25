@@ -1,0 +1,15 @@
+# a round that began without us (EXTRA: cmd/golfbot plays in the room)
+until SHOWN 2 1800
+record 2400
+wait 300
+snap late
+press 0
+wait 60
+snap latecard
+text
+press 0
+wait 600
+snap late2
+wait 900
+snap late3
+peek NBAD

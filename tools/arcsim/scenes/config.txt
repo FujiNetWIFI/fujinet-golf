@@ -1,0 +1,16 @@
+# booted from CONFIG (CONFIG=1): host 1, golf.bin
+wait 400
+snap cfg1
+press fire
+wait 200
+snap cfg2
+press down
+wait 20
+press fire
+wait 200
+snap cfg3
+press fire
+wait 400
+snap cfg4
+wait 600
+snap cfg5
