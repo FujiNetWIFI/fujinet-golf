@@ -49,6 +49,8 @@
 #                                  (tools/zxgo/refcheck.sh holds them to the server's screen)
 #   make fixture-zx                src/zxspectrum/test/fixture.h: its test scene and drive; build/zx-scenes:
 #                                  the scenes its rig feeds it, and what each should become
+#   make sms                       r2r/sms/golf.sms (Sega Master System, the FujiNet cartridge)
+#   make sms TEST=1                r2r/sms-test/golf.sms: with the offline test scenes (tools/smssim)
 #   make osic1p                    r2r/osic1p/golf.65d (Ohio Scientific Challenger 1P with the
 #                                  FujiNet card, 24x24 and 48x12: tools/osi/build.sh, cl65)
 #   make osic1p TEST=1             r2r/osic1p-test/golf.65d: with the offline test scenes
@@ -76,6 +78,7 @@ export FUJINET_LIB
 .PHONY: channelf channelf-rig osic1p arcadia arcadia-rig
 .PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: nes gen-nes scenes-nes
+.PHONY: sms gen-sms scenes-sms
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -280,6 +283,24 @@ scenes-nes:
 	cd server && go run ./cmd/nesgen -scenes ../build/nes-scenes -fixture ../build/nes-fix/fixture.h
 build/fnlib-nes/fujinet-nes.lib: tools/nes/mkfnlib.sh
 	tools/nes/mkfnlib.sh $(FNLIB_NES) build/fnlib-nes
+
+# The Sega Master System (src/sms), for the FujiNet SMS cartridge (there is
+# no board yet: it runs in FujiNet Go SMS and MAME): z88dk, as the Spectrum's.
+# The tables are from the server's model of the screen (server/internal/sms);
+# fujinet-lib from an unmerged branch of fujinet-lib-experimental, add-sms,
+# in a worktree. TEST=1: r2r/sms-test, with the test scenes and the rig's
+# hook (scenes-sms writes what the rig holds it to: tools/smssim/scenecheck.py).
+FNLIB_SMS ?= $(HOME)/Workspace/fnlib-sms
+sms: gen-sms build/fnlib-sms/fujinet-sms.lib $(if $(TEST),scenes-sms)
+	tools/z80/z88dk $(MAKE) -j16 -f tools/sms/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+gen-sms: gen/config.h gen/tms/snd.inc FORCE
+	@mkdir -p gen/sms
+	cd server && go run ./cmd/smsgen -o ../gen/sms
+scenes-sms:
+	@mkdir -p build/sms-fix
+	cd server && go run ./cmd/smsgen -scenes ../build/sms-scenes -fixture ../build/sms-fix/fixture.h
+build/fnlib-sms/fujinet-sms.lib: tools/z80/fnlib_sms.sh
+	tools/z80/fnlib_sms.sh $(FNLIB_SMS) build/fnlib-sms
 
 # The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
 # (tools/coleco/build.sh: z88dk's z80asm).

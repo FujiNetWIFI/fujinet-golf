@@ -15,7 +15,7 @@ void frame_wait(void);
 
 uint8_t plat_rand(void);
 uint8_t plat_hz(void);          /* 50 or 60: the display's frames a second */
-#if defined(__ATARI5200__) || defined(__NES__)
+#if defined(__ATARI5200__) || defined(__NES__) || defined(__SMS__)
 #define NAME_WHEEL              /* no keyboard: the name from a letter wheel (menus.c) */
 #endif
 #ifdef __APPLE2__
@@ -51,8 +51,14 @@ void plat_title(void);
 #define plat_title_key(key) 0
 #define CREDIT_FIRST            /* (net.c: the next bytes set off while these are decoded) */
 #endif
-#if defined(__NES__) && defined(TEST_SCENES)
-#define TEST_TOUR               /* (the rig's own scenes: src/nes/nestest.c) */
+#ifdef __SMS__                  /* (its tune; 2 and Pause: the cartridge's CONFIG, src/sms/plat.c) */
+#define PLAT_TITLE
+void plat_title(void);
+uint8_t plat_title_key(uint8_t key);
+#define CREDIT_FIRST            /* (net.c: the next bytes set off while these are decoded) */
+#endif
+#if (defined(__NES__) || defined(__SMS__)) && defined(TEST_SCENES)
+#define TEST_TOUR               /* (the rig's own scenes: src/nes/nestest.c, src/sms/smstest.c) */
 uint8_t test_tour(void);
 #endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
@@ -97,6 +103,8 @@ uint8_t __fastcall__ plat_title_key(uint8_t key);
 #define PLAT_ID   PLAT_OSIC1P
 #elif defined(__NES__)
 #define PLAT_ID   PLAT_NES
+#elif defined(__SMS__)
+#define PLAT_ID   PLAT_SMS
 #elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
 #ifdef DOS_VGA
 #define PLAT_ID   PLAT_MSDOS_VGA

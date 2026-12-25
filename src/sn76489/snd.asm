@@ -18,7 +18,11 @@
         PUBLIC  snd_frame, snd_cue, snd_stop, snd_init
         EXTERN  _nmi_pal
 
+IFDEF SN_SEGA
+        defc    SN = $7F                ; (the Master System's)
+ELSE
         defc    SN = $FF
+ENDIF
         defc    UI_FIRST = $40          ; (sound.h: UI_TICK)
         defc    S_ON = 0                ; a slot: playing,
         defc    S_LEFT = 1              ;  sixtieths left of its step,

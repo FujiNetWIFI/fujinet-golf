@@ -222,7 +222,11 @@ void name_entry(void)
 #endif
 #ifdef NAME_WHEEL
     centre(16, "UP/DOWN: LETTER  " TXT_FIRE ": TAKE IT");
+#ifdef __SMS__
+    centre(18, "LEFT: BACK  PAUSE: DONE");
+#else
     centre(18, "LEFT: BACK  START: DONE");
+#endif
 #elif !defined(__OSIC1P__)
     centre(16, "TYPE IT, THEN " TXT_RETURN);
 #endif
@@ -252,6 +256,8 @@ void name_entry(void)
         tick();
 #ifdef __NES__                          /* (START, B: src/nes/input.c's ESC and M) */
         ev_key = ev_key == KEY_ESC ? KEY_RETURN : ev_key == 'M' ? KEY_BACK : KEY_NONE;
+#elif defined(__SMS__)                  /* (Pause, 2: src/sms/input.c's S and M) */
+        ev_key = ev_key == 'S' || ev_key == KEY_ESC ? KEY_RETURN : ev_key == 'M' ? KEY_BACK : KEY_NONE;
 #endif
         if (ev_key == KEY_RETURN && n)
             break;
@@ -313,6 +319,8 @@ uint8_t room_list(void)
 #endif
 #ifdef __NES__
     centre(21, "PAD, THEN A.  START: BACK");
+#elif defined(__SMS__)
+    centre(21, "PAD, THEN 1.  2 + PAUSE: BACK");
 #elif defined(__SPECTRUM__)             /* (32 columns, and longer words) */
     centre(21, "Q/A, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
 #elif SCR_COLS < 32

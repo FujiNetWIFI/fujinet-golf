@@ -1,0 +1,57 @@
+# NAME= ROOM=: the title, the name on the letter wheel, the rooms, one of them
+wait 300
+shot title.ppm
+wait 60
+pad 10
+wait 4
+pad 0
+wait 60
+shot name0.ppm
+pad 1
+wait 4
+pad 0
+wait 20
+pad 10
+wait 4
+pad 0
+wait 20
+pad 2
+wait 4
+pad 0
+wait 20
+pad 10
+wait 4
+pad 0
+wait 20
+shot name.ppm
+pause
+wait 306
+shot rooms.ppm
+peek _my_name 9
+pad 2
+wait 6
+pad 0
+wait 30
+shot rooms2.ppm
+pad 10
+wait 6
+pad 0
+wait 200
+shot room.ppm
+pad 2
+wait 6
+pad 0
+wait 30
+pad 8
+wait 6
+pad 0
+wait 40
+shot room2.ppm
+pad 20
+wait 4
+pause
+wait 6
+pad 0
+wait 200
+shot left.ppm
+guard

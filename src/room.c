@@ -155,11 +155,15 @@ static void wait_draw(void)
         row(ROW_HELP - 1, PAL_HEAD, " SPACE: PLAY    QAOP: CHANGE");
 #elif defined(__NES__)                  /* (no digits: the pad goes along the courses) */
         row(ROW_HELP - 1, PAL_HEAD, " A: PLAY        PAD: CHANGE");
+#elif defined(__SMS__)
+        row(ROW_HELP - 1, PAL_HEAD, " 1: PLAY        PAD: CHANGE");
 #else
         row(ROW_HELP - 1, PAL_HEAD, " FIRE: PLAY     STICK: CHANGE");
 #endif
 #ifdef __NES__
         row(ROW_HELP, PAL_HEAD, " START: LEAVE");
+#elif defined(__SMS__)
+        row(ROW_HELP, PAL_HEAD, " 2 + PAUSE: LEAVE");
 #else
         row(ROW_HELP, PAL_HEAD, " 0-9: A COURSE BY ITS NUMBER");
 #endif
@@ -473,6 +477,9 @@ void card_draw(void)
 #elif defined(__NES__)
 #define CARD_MORE "PAD: MORE HOLES"
 #define CARD_ON   "A: GO ON"
+#elif defined(__SMS__)
+#define CARD_MORE "PAD: MORE HOLES"
+#define CARD_ON   "1: GO ON"
 #else
 #define CARD_MORE "STICK: MORE HOLES"
 #define CARD_ON   "FIRE: GO ON"

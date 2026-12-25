@@ -1,0 +1,39 @@
+# eight players, eighteen holes: the room, the card's pages, a while of play
+# (DEVSET=holes=0,bots=7,clock=1)
+wait 260
+shot room.ppm
+pad 10
+wait 6
+pad 0
+until _st 1 1800
+wait 100
+film play.film 9 _sp_ball 20
+until _view_whole 1 900
+wait 60
+shot tee.ppm
+pause
+wait 6
+wait 60
+shot card1.ppm
+pad 8
+wait 6
+pad 0
+wait 40
+shot card2.ppm
+pad 8
+wait 6
+pad 0
+wait 40
+shot card3.ppm
+pause
+wait 6
+wait 30
+poke _play_auto 2
+wait 1700
+shot play.ppm
+pause
+wait 6
+wait 60
+shot cardb.ppm
+film end 0 _sp_ball 0
+peek _net_resyncs

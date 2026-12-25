@@ -1,0 +1,65 @@
+# a shot played by hand: the club, the line, the map, the view turned, the
+# card and back, the swing; then the rest by itself
+wait 200
+film play.film 4 _sp_ball 20
+pad 10
+wait 6
+pad 0
+until _st 1 1800
+until _view_whole 1 600
+wait 120
+shot tee.ppm
+pad 2
+wait 6
+pad 0
+wait 20
+pad 8
+wait 60
+pad 0
+wait 20
+shot aimed.ppm
+pad 20
+wait 6
+pad 0
+wait 120
+shot map.ppm
+pad 20
+wait 6
+pad 0
+wait 120
+shot back.ppm
+pad 28
+wait 6
+pad 0
+wait 120
+shot turned.ppm
+pause
+wait 6
+wait 90
+shot card.ppm
+pause
+wait 6
+wait 90
+shot again.ppm
+pad 10
+wait 4
+pad 0
+wait 40
+shot up.ppm
+pad 10
+wait 4
+pad 0
+wait 20
+shot down.ppm
+pad 10
+wait 4
+pad 0
+wait 45
+shot flight.ppm
+wait 60
+shot flight2.ppm
+wait 300
+shot after.ppm
+peek _net_resyncs
+film end 0 _sp_ball 0
+guard

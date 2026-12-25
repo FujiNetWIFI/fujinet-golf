@@ -164,6 +164,26 @@ void view_frame(void);          /* once a pass: what moves, put where it is now 
 #define BAR_LOW     31
 #define BAR_ZERO    112
 #endif
+/* The Sega Master System (src/sms): 17 of the screen's 24 rows of tiles,
+ * each pixel its own; the server keeps a picture's different tiles to what
+ * the chip has room for. The numbers are the server's internal/sms's. */
+#ifdef __SMS__
+#define VIEW_W      256
+#define VIEW_H      136
+#define VIEW_PAR    73
+#define VIEW_FAMILY FAM_FREE
+#define VIEW_P1     0
+#define VIEW_P2     0
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    40
+#define HUD_ROWS    6
+#define BAR_G       88
+#define BAR_MAX     96
+#define BAR_LOW     31
+#define BAR_ZERO    104
+#endif
 /* The Challenger 1P (src/osic1p): the characters of its ROM, a cell of the
  * card family each: two pixels by two on the 24x24 screen, a column of
  * eight on the 48x12 (gen/osic1p, from the server's internal/osi). Four

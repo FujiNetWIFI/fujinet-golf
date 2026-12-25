@@ -14,8 +14,8 @@ rows of cards all see the same shot land in the same place.
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
-  Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001 and
-  the NES.
+  Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001,
+  the NES and the Sega Master System.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -250,6 +250,23 @@ up and down turn it, A takes a letter, left or B rubs one out, START is
 done. In the waiting room up and down go through the course and the host's
 settings, left and right change them, and A starts the round.
 
+**On the Sega Master System** (an image for the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/sms/golf.sms`, your own build
+`r2r/sms/golf.sms`): there is no such board yet, so it plays in FujiNet Go
+SMS and in MAME. The picture is 256 dots by 136 with a color to each dot, a
+row of words over it and six under it. The pad's left and right aim (a dot
+a tap; held they run, and at the picture's edge they turn the view), up and
+down pick the club, button 1 swings: once to start, once for the power,
+once at the line. Button 2 is the hole from above, and back; held with left
+or right it turns the view. The console's Pause button is the scorecard,
+and back; Pause with 2 held (or a Master System's Reset) goes back, and
+twice on the hole leaves the round. A name is picked on a wheel of letters:
+up and down turn it, 1 takes a letter, left or 2 rubs one out, Pause is
+done. In the waiting room up and down go through the course and the host's
+settings, left and right change them, and 1 starts the round. The title's
+tune is on the YM2413 where there is one (a Japanese console, a Mark III's
+FM unit).
+
 **On the RCA Studio II** (the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
 `r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
@@ -383,6 +400,8 @@ every server has are in `server/courses/` (drafts made by
                                  Macroassembler AS in ~/asl, on the host)
     make nes                     r2r/nes/golf.nes (the FujiNet cartridge's image, MMC3, 256K; cc65, in
                                  the defoogi container, and fujinet-lib from ~/Workspace/fnlib-nes)
+    make sms                     r2r/sms/golf.sms (the FujiNet cartridge's image, Sega's mapper, 128K;
+                                 z88dk, in the defoogi container)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -599,6 +618,22 @@ defaults to `us`.
   PAL, a Dendy, and through each bad link of `tools/rigs`; every filmed
   screen is held to the model by `server/cmd/nescheck`, words too.
   `tools/nessim/play.sh` opens it in the desktop's window to play by hand.
+- `make sms TEST=1 && tools/smssim/scenecheck.py`: the Master System's
+  picture on FujiNet Go SMS's core (`tools/smssim/build.sh` builds
+  `smsrun`): 364 scenes (`server/cmd/smsgen` writes them) through the
+  client's decoder in pieces of any size, five sets of things put on each,
+  with the words: 0 of the screen's 49,152 dots different from the server's
+  own model, and no byte to the video chip sooner than 26 cycles after the
+  last while it draws, is the gate. `tools/smssim/changecheck.py` goes from
+  each scene to the next and holds every frame between to the two of them;
+  `--model smspal` is a PAL console; `tools/smssim/mamecheck.py` does the
+  scenes in MAME.
+- `tools/smssim/rig.sh SCENARIO OUT`: the Master System live, as the NES;
+  `MACHINE=sms` with `tools/smssim/scenes/mame.lua` is MAME's.
+  `tools/smssim/rounds.sh OUT` plays seven whole rounds side by side: NTSC,
+  PAL, a Japanese console with its FM chip, and through each bad link; every
+  filmed screen is held to the model by `server/cmd/smscheck`, words too.
+  `tools/smssim/play.sh` opens it in the desktop's window to play by hand.
 - `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
   Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
   device): eight scenes fed through the client's decoder with the aim
@@ -651,7 +686,7 @@ defaults to `us`.
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
   Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
   -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
-  the Arcadia's and `-as nes -words` the NES's (`-with` likewise); `-as h19 -words` the H19's,
+  the Arcadia's `-as nes -words` the NES's and `-as sms -words` the Master System's (`-with` likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -693,6 +728,8 @@ defaults to `us`.
 | `server/internal/arcadia` | the Arcadia's cells, sprites, gauge and words, the screen byte for byte: the client's tables and test scenes are written from it (`cmd/arcgen`), and the screens the rigs hold it to (`cmd/arccheck`) |
 | `src/nes/` | the NES with the FujiNet cartridge: the shared C under cc65, in the fixed banks and four overlays; in 6502 assembler the frame's interrupts and the picture chip's queue, the scene's decoder, the sprites and the sound |
 | `server/internal/nes` | the NES's colours, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/nesgen`), and the screens the rigs hold it to (`cmd/nescheck`) |
+| `src/sms/` | the Master System with the FujiNet cartridge: the shared C under z88dk; in Z80 assembler the frame's interrupt, the scene's decoder with its store of tiles, the sprites, the words and the title's tune |
+| `server/internal/sms` | the Master System's colors, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/smsgen`), and the screens the rigs hold it to (`cmd/smscheck`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |

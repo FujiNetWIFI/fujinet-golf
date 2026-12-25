@@ -90,7 +90,7 @@ These are starting points, not promises: each port begins with step 1.
 | ZX Spectrum | cell 8x8 | done: `src/zxspectrum` (the shared C). 256 by 136, two colours a cell, for every model from the 48K up on one tape; what moves is composed with the picture, a cell at a time |
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES | tile 16x16, 4 palettes | done: `src/nes` (the shared C). 256 by 144, a colour a pixel, each block of 16 by 16 one of four palettes; sprites for what moves. No cartridge board yet: emulation only |
-| Master System | tiles | the NES's family with two palettes a tile might do; a tile budget instead of a bitmap |
+| Master System | tiles, 448 | done: `src/sms` (the shared C). 256 by 136, a color a pixel, as `FAM_FREE`; the picture is made of the tiles it needs, each once; sprites for what moves. No cartridge board yet: emulation only |
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
 | Channel F | free | done: `src/channelf`, all assembler. 102 by 46 and two rows of words; three colours and a row's pale one, sky over the horizon and land under it; no sprites, a pixel written at a time |
 | Arcadia 2001 | free | done: `src/arcadia`, all assembler. 48 by 48 blocks, two inks on two grounds, and two rows of words; four sprites and four characters of its own for what moves |
@@ -1167,3 +1167,46 @@ link, `ovl.s`). The machine's layer is FujiBarrage's C1P client's.
   live against a private `golfd`: whole rounds against a bot, beside
   another player, every screen, the link cut, stalled, the first frame
   lost, a byte garbled, and no server. Not on a real C1P yet.
+
+## The Master System: a color a pixel, and each tile once
+
+`src/sms` is the shared C under z88dk, for the FujiNet SMS cartridge:
+Sega's mapper, 128K of ROM (a third of it used), 32K of RAM in two halves.
+Its link and the text screens' ways are FujiBarrage's Master System
+client's. There is no cartridge board yet: everything here is true of
+FujiNet Go SMS and MAME, and nothing else.
+
+- **No new family**: a tile's pixel has any of sixteen colors, so the
+  picture is `FAM_FREE`, a color a class (`server/internal/sms`). What is
+  short is tiles: 256 by 136 is 544 cells, and 310 tiles are for pictures.
+- **Each tile once**: a scene is decoded eight lines at a time, each cell's
+  tile is looked up by a sum of its bytes (and by all of them when the sum
+  is there), and only a new one goes to the chip. The built-in courses'
+  views take 135 tiles in the middle and 226 at most, turned views too.
+  Four lines of ten repeat one above them: a line is kept once, with a count.
+- **The old view stays up** until the new one is whole: its tiles are kept,
+  the new one's go into the free ones, and the names, the sprites and their
+  art change in one blank. In one change of nine the two do not fit: then
+  the sprites go, and the new view is drawn over the old one from the top,
+  its rows' tiles given back as they are covered.
+- **The chip takes a byte every 26 cycles** while it draws, and nothing
+  waits for a blank but the change itself. The rig counts every byte that
+  comes sooner.
+- **What moves is sprites**: the ball and its shadow, the aim mark, the
+  gauge with its falling mark, the golfer, the pin. The golfer's and the
+  pin's art is sent as it is wanted, with the sprites, in the blank.
+- **The words round the picture** are 96 tiles of letters, made as they are
+  wanted, in three inks. A text screen takes the whole chip for a font in
+  six forms; the picture's tiles are in the cartridge's RAM and go back
+  after it. The display comes on again in a blank.
+- **The sound**: the cues are the Adam's, at this console's port. The
+  title's tune has two arrangements (`tools/sms/mktune.py`): the PSG's
+  three tones and noise, and the YM2413's trumpet, strings, bass and drums
+  where the console has one. A 50 Hz console plays both in time.
+- **The Pause button** is a non-maskable interrupt, one press and no
+  release: it can only be one key, and 2 held with it is the other.
+- **Tested** as the README says: 1,820 screens dot for dot on NTSC and PAL,
+  300 of them in three of MAME's machines too; 363 changes, every frame
+  between two views; whole rounds with every filmed screen held to the
+  model, the first frame lost, a byte garbled, the link cut and stalled;
+  eight players, eighteen holes' card, the name, the rooms.

@@ -1,0 +1,42 @@
+# every sound (the test build: `make sms TEST=1`), a second and a half each
+wait 90
+wav cues.wav
+pokew _test_len 769
+poke _test_go 6
+wait 90
+pokew _test_len 770
+poke _test_go 6
+wait 90
+pokew _test_len 771
+poke _test_go 6
+wait 90
+pokew _test_len 772
+poke _test_go 6
+wait 90
+pokew _test_len 773
+poke _test_go 6
+wait 90
+pokew _test_len 774
+poke _test_go 6
+wait 90
+pokew _test_len 775
+poke _test_go 6
+wait 90
+pokew _test_len 776
+poke _test_go 6
+wait 90
+pokew _test_len 832
+poke _test_go 6
+wait 90
+pokew _test_len 833
+poke _test_go 6
+wait 90
+pokew _test_len 834
+poke _test_go 6
+wait 90
+pokew _test_len 835
+poke _test_go 6
+wait 90
+pokew _test_len 836
+poke _test_go 6
+wait 90

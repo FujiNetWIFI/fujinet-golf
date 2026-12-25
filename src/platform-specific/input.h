@@ -76,6 +76,15 @@
 #define TXT_FIRE   "A"
 #define TXT_STICK  "PAD"
 #define TXT_GAP    " "
+#elif defined(__SMS__)          /* (the pad: src/sms/input.c; 32 columns) */
+#define TXT_ESC    "2 AND PAUSE"
+#define TXT_CARD   "PAUSE"
+#define TXT_RETURN "1"
+#define TXT_AIM    " \x1E\x1F AIM  \x1C\x1D CLUB  1:HIT  2:MAP"
+#define TXT_WAIT_HOST " FOR THE HOST. 2 + PAUSE: LEAVE"
+#define TXT_FIRE   "1"
+#define TXT_STICK  "PAD"
+#define TXT_GAP    " "
 #elif defined(__OSIC1P__)       /* (O and P, Q and A; or joystick 1. 24 or 48 columns) */
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"
