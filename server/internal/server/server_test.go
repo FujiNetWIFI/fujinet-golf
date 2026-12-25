@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"fujigolf/internal/arcadia"
 	"fujigolf/internal/chf"
 	"fujigolf/internal/client"
 	"fujigolf/internal/game"
@@ -661,6 +662,67 @@ func TestIntvAgainstBots(t *testing.T) {
 		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
 	}
 	t.Logf("%d swings, %d scenes, the biggest %d bytes, at most %d patterns, %d bytes in", swings, scenes, biggest, most, player.BytesIn)
+	player.Bye()
+}
+
+// TestArcadiaAgainstBots: an Emerson Arcadia 2001 (a picture of 48 by 48
+// blocks, any class on any block, no ornament) plays three holes against
+// two bots. Every scene it is sent is one the server drew, small enough for
+// its link, and becomes cells that leave the screen's mode alone.
+func TestArcadiaAgainstBots(t *testing.T) {
+	rigged := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	caps := project.Presets["arcadia"]
+	player := rigged.dial("dev1", "arcadia", caps, false)
+	seq, _ := player.Act(proto.ActStart)
+	if err := player.Until(5*time.Second, func() bool { return player.Acked == seq }); err != nil || player.Phase() != proto.PhPlay {
+		t.Fatalf("start: phase %d: %v", player.Phase(), err)
+	}
+	swings, scenes, checked, biggest := 0, 0, 0, 0
+	deadline := time.Now().Add(120 * time.Second)
+	for player.Phase() != proto.PhOver {
+		if time.Now().After(deadline) {
+			t.Fatalf("still playing: phase %d hole %d", player.Phase(), player.State[proto.OHole])
+		}
+		if _, err := player.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+			t.Fatal(err)
+		}
+		if player.SceneErr != nil {
+			t.Fatalf("scene: %v", player.SceneErr)
+		}
+		if player.Scene != nil && player.Scenes != checked {
+			checked = player.Scenes
+			scenes++
+			biggest = max(biggest, player.SceneLen)
+			scene := player.Scene
+			scr := arcadia.NewScreen()
+			scr.Picture(scene.Pix, scene.Kind)
+			for spot, code := range scr.Cells {
+				if code&arcadia.Blocks == 0 && code&arcadia.InYellow != 0 {
+					t.Fatalf("scene %d: cell %d is %02X", player.SV, spot, code)
+				}
+			}
+			if scene.Kind == proto.SkView && scene.Horizon > 0 && scene.Horizon%arcadia.CellH != 0 {
+				t.Fatalf("scene %d: the horizon is row %d", player.SV, scene.Horizon)
+			}
+		}
+		if did, err := player.Auto(); err != nil {
+			t.Fatal(err)
+		} else if did == "swing" {
+			swings++
+		}
+		if player.Phase() == proto.PhCard {
+			player.Act(proto.ActDone)
+		}
+	}
+	for hole := 0; hole < 3; hole++ {
+		if strokes := player.State[proto.OCard+hole]; strokes < 1 || strokes > 12 {
+			t.Errorf("card: hole %d: %d", hole+1, strokes)
+		}
+	}
+	if swings < 6 || scenes < swings || biggest > 400 {
+		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
+	}
+	t.Logf("%d swings, %d scenes, the biggest %d bytes, %d bytes in", swings, scenes, biggest, player.BytesIn)
 	player.Bye()
 }
 

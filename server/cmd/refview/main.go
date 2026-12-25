@@ -143,6 +143,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.Arcadia(*as) && *words {
+		img, info := arcadiaShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.Chf(*as) && *words {
 		img, info := chfShot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)

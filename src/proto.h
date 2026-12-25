@@ -85,6 +85,7 @@
 #define PLAT_STUDIO2       16
 #define PLAT_OSIC1P        17
 #define PLAT_ZXSPECTRUM    18
+#define PLAT_ARCADIA       20
 
 /* classes */
 #define C_SKY              0

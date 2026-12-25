@@ -151,6 +151,8 @@ const (
 	PlatStudio2    = 16 // the RCA Studio II
 	PlatOsic1p     = 17 // the Ohio Scientific Challenger 1P
 	PlatZXSpectrum = 18 // the ZX Spectrum, 48K to +3
+	// (19 is the Odyssey 2's)
+	PlatArcadia = 20 // the Emerson Arcadia 2001
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

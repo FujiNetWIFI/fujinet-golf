@@ -44,6 +44,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Channel F's own picture: its rows' palettes, the pin and the ball
 		return chfPicture(s, tall)
 	}
+	if Arcadia(as) {
+		// the Arcadia's own cells and sprites
+		return arcadiaPicture(s, tall)
+	}
 	if ZX(as) {
 		// the Spectrum's own cells, the pin and the ball
 		return zxPicture(s, tall)

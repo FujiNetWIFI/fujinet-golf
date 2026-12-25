@@ -69,6 +69,7 @@
         defc    PLAT_STUDIO2 = 16
         defc    PLAT_OSIC1P = 17
         defc    PLAT_ZXSPECTRUM = 18
+        defc    PLAT_ARCADIA = 20
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2
