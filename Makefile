@@ -26,6 +26,11 @@
 #   make intv TEST=1               r2r/intv-test/golf.rom: with the offline test scenes (tools/intvsim)
 #   make fixture-intv              src/intv/test/fixture.bas: its test scenes, and what its screen
 #                                  should hold of each
+#   make atari2600                 r2r/atari2600/golf.bin and golf-pal.bin (the FujiNet 2600
+#                                  cartridge, 32K: NTSC and PAL; tools/a26/build.sh:
+#                                  Macroassembler AS in ~/asl, on this machine)
+#   make atari2600-rig             build/a26-rig and build/a26-rig-pal: for the live rig
+#                                  (tools/a26rig: its tap's address, the dev rooms listed)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -40,7 +45,7 @@ PYTHON ?= python3
 export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
-.PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv gen gen-apple2 gen-coco gen-msdos fixture \
+.PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
 server:
@@ -233,6 +238,19 @@ gen/tms/snd.inc: tools/tms/mksnd.py src/atari/sound.c
 intv:
 	$(MAKE) -C src/intv $(if $(SERVER),SERVER=$(SERVER)) \
 	    $(if $(TEST),TEST=1 B=$(CURDIR)/build/intv-test GEN=$(CURDIR)/gen/intv-test R2R=$(CURDIR)/r2r/intv-test)
+
+# The Atari 2600 is all 6502 assembler for the FujiNet cartridge's banks
+# (tools/a26/build.sh; its tables from server/internal/vcs: cmd/vcsgen).
+atari2600:
+	@mkdir -p r2r/atari2600
+	OUT=build/a26 $(if $(SERVER),DEFSRV=$(SERVER)) tools/a26/build.sh
+	PAL=1 OUT=build/a26-pal $(if $(SERVER),DEFSRV=$(SERVER)) tools/a26/build.sh
+	cp build/a26/golf.bin r2r/atari2600/golf.bin
+	cp build/a26-pal/golf.bin r2r/atari2600/golf-pal.bin
+
+atari2600-rig:
+	OUT=build/a26-rig DEFSRV=127.0.0.1:9916 DEVROOMS=1 tools/a26/build.sh
+	PAL=1 OUT=build/a26-rig-pal DEFSRV=127.0.0.1:9916 DEVROOMS=1 tools/a26/build.sh
 
 fixture-intv:
 	@mkdir -p src/intv/test

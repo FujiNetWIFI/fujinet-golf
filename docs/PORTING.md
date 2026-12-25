@@ -81,7 +81,7 @@ These are starting points, not promises: each port begins with step 1.
 | Atari 400/800/XL/XE | line, 4 inks | done: `src/atari` |
 | Atari 5200 | line, 4 inks | done: `src/atari` with `src/atari5200`; a flat 32K cartridge, nearly full |
 | Atari 7800 | free | MARIA 160A; a palette a zone |
-| Atari 2600 | line, 2 inks | the 40-pixel playfield; text on the 36-column kernel |
+| Atari 2600 | line, 2 inks | done: `src/atari2600`, all assembler, for the FujiNet cartridge. The 40-pixel playfield, eighty rows; its words on the cartridge's 36-column kernel |
 | Apple II | palette 7x1; free | done: `src/apple2`. Hi-res (any Apple II with 64K) and double hi-res (128K) |
 | Coleco Adam | cell 8x1 | done: `src/adam` (the shared C) on `src/tms9918`, `src/sn76489` |
 | ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
@@ -657,3 +657,104 @@ bytes exactly: the gate counts them.
   at 9600 whatever its divisor says, and its terminal ignores `ESC r`:
   `UART=1` runs a copy patched to do all three, and every time above is
   from it. The emulator as it stands sends about 730 bytes a second.
+
+## The Atari 2600: two colours a row, 128 bytes, and a frame to do it in
+
+`src/atari2600` is all 6502 assembler (Macroassembler AS), for the FujiNet
+cartridge: fifteen 2K banks and the fixed half of a 32K image, each bank
+one job, entered at `$1000` by a switch in the fixed half. It began as
+FujiBarrage's 2600 client (its boot, its transport, its keyboard). The
+console has 128 bytes of RAM: 97 are the client's cells, 23 a pool the
+bank that is running uses, 8 the stack. What does not fit is in the
+cartridge: the picture's rows in its three pages of planes (768 bytes: 640
+of rows and 128 of the client's own), a shot's script and the names in its
+path buffers.
+
+- **The picture is the playfield**: forty pixels a row, a pixel four
+  colour clocks by two scanlines, eighty rows, and two colours a row, the
+  background's and the playfield's. HELLO says `FAM_LINE` with two inks,
+  which may change on any row. A row is eight bytes in the planes (its two
+  colours and the playfield's six registers, left half and right), and the
+  kernel loads all eight for every row: 152 cycles, none to spare.
+  `tools/a26/mkkern.py` writes the kernel and checks the cycle every store
+  completes on against the window the television allows it, so a change
+  that would show as a torn pixel fails the build.
+- **What stands on it is the TIA's five objects.** One player is the pin's
+  flag and its missile the pole; the other's missile is the aim mark or
+  the ball in flight. The golfer is both players side by side, in the
+  third of the picture's three zones: the kernel sets them down again on
+  the row above it (two `RESP` stores three cycles apart and a late
+  `HMOVE`) and gives them his seat's colour. The ball at rest is a pixel of
+  his right half. With the gauge up another kernel bank runs: a player
+  doubled is the gauge, its missile the falling mark.
+  `server/internal/vcs` paints all of this as the television shows it,
+  knowing on which colour clock of a row each store takes effect, and the
+  rigs hold every frame they save to it.
+- **Two colours a row is a rule the server keeps.** On the view a row's
+  two heaviest classes are its inks, as on any line machine. The map had
+  three or four classes on most rows drawn the usual way, so for this
+  family it stands upright and stretched across the picture, what is
+  outside the hole is the rough, and where a row would hold two things
+  besides the ground they take the rows in turn (`mapRows`).
+- **The words are the cartridge's.** Its 36-column kernel draws fourteen
+  rows of text; a screen of words (the title, the rooms, the waiting room,
+  the settings, the scorecard, the keyboard) is that kernel whole. Under
+  the picture the client jumps into its last bank, which begins with rows
+  12 and 13, on the cycle its bank before would have: two rows of words
+  below the playfield for nothing but the three lines it takes to set its
+  objects down. The cartridge composes a row from the letters it is sent,
+  one row at a time and only between two transactions of the link.
+- **There is no time but the blank.** A frame's vblank and overscan are 43
+  and 30 timer ticks of 64 cycles (PAL: 72 and 60). Each is a chain of
+  hops from bank to bank, and every step in one first asks the timer
+  whether it has the ticks that step can cost, measured in the rig, and
+  leaves the frame alone if not. A scene of four or five hundred bytes
+  decoded beside a picture would take most of a second, so while a scene
+  is coming the picture is blank and its time, 190 ticks a frame, is the
+  decoder's: the scene is in after ten to twenty-five frames, the words
+  still showing.
+- **A row of words is more than an overscan holds.** The second row is
+  made over two frames: its colour and another seat's name (blits) and its
+  first ten columns, then the rest. The cartridge keeps a row in the making
+  across frames and transactions; nothing else may start a row between
+  the two, and anything that changes what the row says makes it due from
+  its beginning. The sound's turn is in the vblank of a frame with a
+  picture, to leave the overscan to the row. Before this the rows were
+  written only in blank frames, and a shot clock's seconds stood still
+  under a picture.
+- **The STATE does not fit, so it is not kept.** Of its 363 bytes the
+  client keeps 51 in the planes (the head, and each seat's flags) and acts
+  on the rest as they arrive: a name goes to its place in a path buffer, a
+  stroke to its cell on the scorecard if that is the screen showing. A
+  new screen of words therefore asks for the STATE again, alone
+  (`RESYNC_STATE`), and draws itself from the answer.
+- **One cell, one owner on a screen.** The hole's counters are free on the
+  screens of words and are used there: by the scorecard's and the
+  settings' rows, and by the lists' held stick. Two of those on one cell
+  left the settings with a single line. `gdefs.inc` now says who has
+  which.
+- **The boot's blank frames keep their length by measuring.** The appkeys
+  and the socket's close take as long as the FujiNet takes, with frames to
+  keep going meanwhile from wherever the code is. A timer that has run out
+  counts on a cycle at a time, so the next look reads how late it is and
+  sets the frame's last stretch that much shorter: any look up to 250
+  cycles late ends the frame on its line.
+- **The kernel's seam needs every store a row has.** The row where the
+  golfer's players are set down had no store for the dot: a ball that came
+  to rest on it was not drawn, and the ball in flight below it was two
+  clocks wide whatever its size. The rig's player now saves the frames in
+  which a ball crosses those rows.
+- **PAL is the same source with `PAL=1`**: 312 lines, the vblank and
+  overscan longer, HELLO saying fifty frames, and every colour through a
+  table from NTSC's hue to the PAL hue of the same name. Taking the
+  nearest colour by its red, green and blue instead made the flag and a
+  seat purple: PAL's red is not near NTSC's.
+- **The rig is Stella and nothing else**: FujiNet Go 2600 Desktop's core
+  with its FujiNet in the same process, stepped a frame at a time by its
+  debugger, so every frame's scanlines are counted and none is missed
+  (`tools/a26sim`, `tools/a26rig`). The core's cartridge answers a row or
+  a blit at once and a real one takes its time: nothing in a frame's time
+  waits on the cartridge, and what must not start before the cartridge
+  has done (the next row of words) looks first. A lobby's appkey is
+  written as the value alone; a length before it becomes part of the
+  value.

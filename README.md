@@ -12,8 +12,8 @@ rows of cards all see the same shot land in the same place.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
-  VGA and MCGA), the Intellivision and the Heathkit H89. The rest are
-  ports to come (docs/PORTING.md).
+  VGA and MCGA), the Intellivision, the Heathkit H89 and the Atari 2600.
+  The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
 golfer redrawn for each shot, a three-click swing gauge), the courses, the
@@ -155,6 +155,26 @@ ball in the cup, your turn and a mistake. If the machine is reset in the
 middle of a game the terminal is still at 19200: turn it off and on, or
 with OFF LINE down type ESC, `r` and `L`.
 
+**On the Atari 2600** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/atari2600/golf.bin`, and
+`golf-pal.bin` beside it for a PAL console; your own builds are in
+`r2r/atari2600/`): the picture is the playfield, forty pixels by eighty
+rows and two colours a row, with the pin, the ball and the golfer over it.
+Two rows of words under it say the hole, its par and the wind, then the
+club and how far it goes, the way to the pin and the lie; with a shot
+clock running, its seconds are at the first row's end. The stick's left
+and right aim (held at the picture's edge they turn the view), its up and
+down pick the club and move down lists, and the button is FIRE. SELECT
+goes from the view to the map, to the scorecard and back; RESET leaves the
+room for the title. A name is typed on a keyboard on the screen: the stick
+picks a key, the button types it. In the waiting room the host's button
+starts the round and SELECT is the round's settings: up and down pick a
+line, left and right change it (on the course's line they step through
+the library). A stick held goes on by itself down a list. The swing gauge
+stands at the picture's left while it is up, and the second row says its
+power. While a new view is coming the picture is blank for a moment, the
+words still there.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -222,6 +242,10 @@ every server has are in `server/courses/` (drafts made by
                                  the defoogi container, and fujinet-lib from ~/Workspace/fujinet-lib)
     make h89-boot                r2r/h89-cpm/golf-boot.h8d: a CP/M disk that boots, the game on it
                                  (made in FujiNet Go H89 Desktop, from its CP/M disks)
+    make atari2600               r2r/atari2600/golf.bin and golf-pal.bin (the FujiNet cartridge's 32K
+                                 image for an NTSC console and for a PAL one; Macroassembler AS in
+                                 ~/asl, on the host, and the FujiNet firmware's tree in ~/Workspace
+                                 for the cartridge's mailbox header)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -346,13 +370,34 @@ defaults to `us`.
   (`paint.txt`: the bytes and the sixtieths each took).
   `tools/h89rig/baud/run.sh` proves the change of rate on the H19's real
   firmware, in MAME.
+- `tools/a26rig/rig.sh OUT TOKEN...`: the Atari 2600 live: the Stella core
+  of FujiNet Go 2600 Desktop with its FujiNet in the same process
+  (`tools/a26sim/vprobe`, which steps it a frame at a time and counts every
+  frame's scanlines: 262, or 312 on a PAL console, is the gate), against a
+  private `golfd`, in a network namespace of their own. `make
+  atari2600-rig` builds the images it runs. The link goes through a tap
+  (`server/cmd/vcstap`) that keeps every scene, state and script the
+  server sends, and `tools/a26rig/check.sh OUT NAME...` holds a dump of
+  the console (the cartridge's planes and the RAM) and its frames to them:
+  the planes' rows byte for byte, the state kept, a played shot's ball,
+  and the whole screen colour clock for colour clock against the server's
+  own painter (0 is the gate). The probe plays a round by itself (`aN`),
+  saving a picture every so often at rest, and with `FLIGHT=50,62` every
+  frame the ball is on those rows; `HISTORY=n` prints the frames before
+  one of the wrong length; `ANAME` keeps the TIA's sound registers, of
+  which `tools/a26sim/tiawav.py` makes a WAV. `PAL=1` is a PAL console and
+  its image; `VIA` and `EXTRA` put a proxy of `tools/rigs` or rig players
+  (`golfbot`) in; `NETEM="delay 40ms 10ms loss 0.5%"` is a far server;
+  `CONFIGBOOT=1` starts the console with no image, the client on the
+  FujiNet's SD card to be booted from CONFIG.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
   `-as coco3 -words` (`-screen cmp`: a composite monitor) the Color
   Computer's; `-as cga`, `pcjr` and `vga` (with `-words -pose 0 -gauge 60`)
   the PC's; `-as intv -words` the Intellivision's (`-with` says what is on
-  it: the golfer's pose, the gauge, a message); `-as h19 -words` the H19's,
+  it: the golfer's pose, the gauge, a message); `-as vcs -words` (and
+  `vcspal`) the Atari 2600's, as its television shows it; `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -384,4 +429,6 @@ defaults to `us`.
 | `server/internal/intv` | the Intellivision's colours, cards, MOBs, gauge, golfer and words: the client's tables are written from it (`cmd/intvgen`), and the rigs' expected screens |
 | `src/h89/` | the Heathkit H89: the shared C under zsdcc for CP/M and for HDOS; the H19 as two screens (wanted, shown) and an assembler sender that puts only the difference on the line; the console's 8250 on interrupts; the picture's characters, the things on it and the gauge |
 | `server/internal/h19` | the H19's characters for each class, its screens, the terminal's sender (the count of bytes the client must match) and its character ROM's pictures: the client's tables are written from it (`cmd/h19gen`) |
+| `src/atari2600/` | the Atari 2600: fifteen 2K banks of 6502 assembler for the FujiNet cartridge: the picture's kernel (written by `tools/a26/mkkern.py`, every store's cycle checked), the frame, the link, the two decoders, the shot's player, the hole's logic, the rows of words, the screens of words, the keyboard, the scorecard |
+| `server/internal/vcs` | the 2600's colours, rows, things, gauge, golfer and words, and a painter that knows when in a row the kernel writes each: the client's tables are written from it (`cmd/vcsgen`), and the rigs' expected screens (`cmd/vcstap`, `cmd/vcscheck`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |
