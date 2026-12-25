@@ -29,6 +29,11 @@ func init() {
 	}
 }
 
+// Setting is a setting's label and its choices, as the catalog has them.
+func Setting(num int) (label string, choices []string) {
+	return settings[num].label, settings[num].choices
+}
+
 var lieNames = [proto.NLies]string{"TEE", "FAIRWAY", "ROUGH", "SAND", "GREEN"}
 
 var messages = [proto.NMessages]string{

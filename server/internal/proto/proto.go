@@ -105,11 +105,12 @@ const (
 	PlatCoco  = 6 // the CoCo 1 and 2
 	PlatCoco3 = 7 // the CoCo 3
 	// the IBM PC's three programs (src/msdos)
-	PlatMsdos    = 8  // CGA: four colours
-	PlatMsdosJr  = 9  // the PCjr and the Tandy 1000: their sixteen
-	PlatMsdosVga = 10 // VGA and MCGA: mode 13h
-	PlatIntv     = 11 // the Intellivision
-	PlatH89      = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
+	PlatMsdos     = 8  // CGA: four colours
+	PlatMsdosJr   = 9  // the PCjr and the Tandy 1000: their sixteen
+	PlatMsdosVga  = 10 // VGA and MCGA: mode 13h
+	PlatIntv      = 11 // the Intellivision
+	PlatH89       = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
+	PlatAtari2600 = 13 // the Atari 2600, NTSC and PAL
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
@@ -227,7 +228,7 @@ const (
 	SCRooms   = 'T' // list the rooms
 	SCAct     = 'A' // seq, act, args
 	SCDone    = 'D' // sid, seg, taken: played a script segment
-	SCResync  = 'R' // taken, sv, scene off16, sid, seg, script off16, cat16
+	SCResync  = 'R' // taken, cat16, then (if sent) flags: ResyncState
 	SCCredit  = 'C' // bytes taken from the receive ring so far, mod 256
 	SCPing    = 'P' // keepalive
 	SCBye     = 'B' // leave the room and hang up
@@ -248,6 +249,11 @@ const (
 
 // SC_CREDIT's second byte, if it has one.
 const CreditQuiet = 1 // nothing has come for a second: what is not here by now is lost
+
+// ResyncState, in a RESYNC's fourth byte: the STATE alone again, whole.
+// The client has its scene and its script; it is one that keeps no whole
+// STATE, and a screen it has just put up needs what went by before.
+const ResyncState = 1
 
 // Errors (CS_ERROR).
 const (

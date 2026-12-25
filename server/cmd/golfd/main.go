@@ -40,6 +40,7 @@ var platforms = []struct{ env, lobby string }{
 	{"MSDOS", "msdos"},
 	{"INTV", "intv"},
 	{"H89", "h89"},
+	{"ATARI2600", "atari2600"},
 }
 
 func main() {

@@ -41,6 +41,12 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 			return img
 		}
 	}
+	if tele, ok := Vcs(as); ok {
+		// the TIA's own picture: the planes' rows, its colours, the pin and the ball
+		if img := vcsPicture(s, tele, tall); img != nil {
+			return img
+		}
+	}
 	lk, ok := Looks[as]
 	if !ok {
 		lk = Looks["vga"]

@@ -115,6 +115,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if tele, ok := look.Vcs(*as); ok && *words {
+		img, info := vcsShot(*hole, h, cp, tele, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	var under []string
 	if *words && look.Coco(*as) {
 		look.Golfer = golferArt(*golfer)

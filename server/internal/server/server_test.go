@@ -15,6 +15,7 @@ import (
 	"fujigolf/internal/look"
 	"fujigolf/internal/project"
 	"fujigolf/internal/proto"
+	"fujigolf/internal/vcs"
 )
 
 // rig is a server on a loopback port whose clock the test drives: a game
@@ -659,5 +660,149 @@ func TestIntvAgainstBots(t *testing.T) {
 		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
 	}
 	t.Logf("%d swings, %d scenes, the biggest %d bytes, at most %d patterns, %d bytes in", swings, scenes, biggest, most, player.BytesIn)
+	player.Bye()
+}
+
+// TestVcsAgainstBots: an Atari 2600 (a picture of forty by eighty, two
+// classes a row which may change on any row, no ornament) plays three
+// holes against two bots. Every scene it is sent is one the server drew,
+// small enough for its link, and becomes rows of its playfield that paint
+// that picture. Its script segments fit the buffer it has, and a ball at
+// rest is where its kernel draws one.
+func TestVcsAgainstBots(t *testing.T) {
+	rigged := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	caps := project.Presets["vcs"]
+	player := rigged.dial("dev1", "vcs", caps, false)
+	seq, _ := player.Act(proto.ActStart)
+	if err := player.Until(5*time.Second, func() bool { return player.Acked == seq }); err != nil || player.Phase() != proto.PhPlay {
+		t.Fatalf("start: phase %d: %v", player.Phase(), err)
+	}
+	swings, scenes, checked, biggest, maps := 0, 0, 0, 0, 0
+	deadline := time.Now().Add(120 * time.Second)
+	for player.Phase() != proto.PhOver {
+		if time.Now().After(deadline) {
+			t.Fatalf("still playing: phase %d hole %d", player.Phase(), player.State[proto.OHole])
+		}
+		if _, err := player.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+			t.Fatal(err)
+		}
+		if player.SceneErr != nil {
+			t.Fatalf("scene: %v", player.SceneErr)
+		}
+		for _, seg := range player.Ready {
+			if len(seg.B) > vcs.ScriptLen {
+				t.Fatalf("a script segment of %d bytes", len(seg.B))
+			}
+		}
+		if player.Scene != nil && player.Scenes != checked {
+			checked = player.Scenes
+			scenes++
+			biggest = max(biggest, player.SceneLen)
+			scene := player.Scene
+			if scene.Kind == proto.SkMap {
+				maps++
+			}
+			if len(scene.Bands) > vcs.PicH || 3*len(scene.Bands) > 255 {
+				t.Fatalf("scene %d: %d bands", player.SV, len(scene.Bands))
+			}
+			scr, err := look.VcsScreen(scene, vcs.NTSC)
+			if err != nil {
+				t.Fatalf("scene %d: %v", player.SV, err)
+			}
+			for spot, class := range scene.Pix {
+				row, col := spot/vcs.PicW, spot%vcs.PicW
+				got := scr.Rows[row][vcs.RowBack]
+				if vcs.Lit(&scr.Rows[row], col) {
+					got = scr.Rows[row][vcs.RowInk]
+				}
+				if got != vcs.Code(vcs.NTSC, vcs.Class[class]) {
+					t.Fatalf("scene %d: pixel %d,%d is colour %02X", player.SV, col, row, got)
+				}
+			}
+			if scene.BallX >= 0 && scene.Kind != proto.SkMap && scene.BallY != vcs.RestRow {
+				t.Fatalf("scene %d: the ball at rest is on row %d", player.SV, scene.BallY)
+			}
+			if scene.AimLo < 0 || scene.AimHi > 255 || scene.AimX > scene.AimHi {
+				t.Fatalf("scene %d: the aim mark goes from %d to %d", player.SV, scene.AimLo, scene.AimHi)
+			}
+		}
+		if did, err := player.Auto(); err != nil {
+			t.Fatal(err)
+		} else if did == "swing" {
+			swings++
+			if swings == 2 { // a look at the map, and back
+				player.Act(proto.ActView, proto.SkMap)
+			} else if swings == 3 {
+				player.Act(proto.ActView, proto.SkView)
+			}
+		}
+		if player.Phase() == proto.PhCard {
+			player.Act(proto.ActDone)
+		}
+	}
+	for hole := 0; hole < 3; hole++ {
+		if strokes := player.State[proto.OCard+hole]; strokes < 1 || strokes > 12 {
+			t.Errorf("card: hole %d: %d", hole+1, strokes)
+		}
+	}
+	if swings < 6 || scenes < swings || biggest > 700 {
+		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
+	}
+	t.Logf("%d swings, %d scenes (%d maps), the biggest %d bytes, %d bytes in", swings, scenes, maps, biggest, player.BytesIn)
+	player.Bye()
+}
+
+// TestStateAlone: a client that keeps no whole STATE asks for it again as
+// it puts a screen up (a RESYNC flagged RESYNC_STATE). The STATE comes
+// again whole; its scene and its script are not sent again, nothing it is
+// owed is dropped, and the server does not count a lost frame.
+func TestStateAlone(t *testing.T) {
+	rigged := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 1, proto.SetClock: 0})
+	caps := project.Presets["vcs"]
+	player := rigged.dial("dev1", "vcs", caps, false)
+	seq, _ := player.Act(proto.ActStart)
+	if err := player.Until(5*time.Second, func() bool {
+		return player.Acked == seq && player.Phase() == proto.PhPlay && player.Scene != nil
+	}); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	// quiet: nothing more is on its way
+	player.Until(300*time.Millisecond, func() bool { return false })
+	held, scenes, version, commits := player.State, player.Scenes, player.SV, player.Commits
+	if err := player.ResyncState(); err != nil {
+		t.Fatal(err)
+	}
+	if err := player.Until(5*time.Second, func() bool { return player.Commits > commits }); err != nil {
+		t.Fatalf("no state came: %v", err)
+	}
+	player.Until(300*time.Millisecond, func() bool { return false })
+	got := player.State
+	// (the shot clock is off and nobody has moved: the STATE is as it was)
+	held[proto.OAimX], held[proto.OAimX+1], got[proto.OAimX], got[proto.OAimX+1] = 0, 0, 0, 0
+	if got != held {
+		for off := range got {
+			if got[off] != held[off] {
+				t.Errorf("the STATE's byte %d is %d, was %d", off, got[off], held[off])
+			}
+		}
+	}
+	if player.Scenes != scenes || player.SV != version {
+		t.Errorf("the scene came again: %d scenes, version %d (were %d, %d)", player.Scenes, player.SV, scenes, version)
+	}
+	rigged.s.mu.Lock()
+	lost := 0
+	for _, room := range rigged.s.rooms {
+		room.mu.Lock()
+		for member := range room.conns {
+			member.mu.Lock()
+			lost += member.resyncs
+			member.mu.Unlock()
+		}
+		room.mu.Unlock()
+	}
+	rigged.s.mu.Unlock()
+	if lost != 0 {
+		t.Errorf("the server counted %d lost frames", lost)
+	}
 	player.Bye()
 }

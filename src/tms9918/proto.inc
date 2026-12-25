@@ -52,6 +52,7 @@
         defc    PLAT_MSDOS_VGA = 10
         defc    PLAT_INTV = 11
         defc    PLAT_H89 = 12
+        defc    PLAT_ATARI2600 = 13
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2
@@ -112,6 +113,7 @@
         defc    SC_BYE = 66
         defc    SC_COURSES = 76
         defc    CREDIT_QUIET = 1
+        defc    RESYNC_STATE = 1
         defc    CS_PATCH = 81
         defc    CS_COMMIT = 67
         defc    CS_ROOM = 84

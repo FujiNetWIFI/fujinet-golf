@@ -113,11 +113,33 @@ func Putt(cp Caps, ball, pin course.Pt) *Camera {
 	return c
 }
 
+// MapWiden is how many times its true shape a two-ink client's map may be
+// widened.
+const MapWiden = 3
+
 // Map is the whole hole from above, on its side if that shows it bigger.
+//
+// A client of two inks a row gets it upright: on its side the fairway, the
+// green and the hazards beside them share their rows, and two of the three
+// are lost. Upright they follow one another down the picture. Its pixels
+// are wide, so the hole in its true shape would be a sliver: it is widened
+// (ScaleX) to as much as MapWiden times its shape, and no wider than the
+// picture.
 func Map(cp Caps, h *course.Hole) *Camera {
 	c := &Camera{Kind: proto.SkMap, W: cp.W, H: cp.H, Horizon: -1, HoleW: h.W, HoleL: h.L}
 	par := float64(cp.Par) / 64
 	wide, tall := float64(cp.W)*par, float64(cp.H) // the picture in row-sized units
+	if cp.TwoInk() {
+		c.Scale = tall / h.L
+		c.ScaleX = math.Min(c.Scale/par*MapWiden, float64(cp.W)/h.W)
+		if c.ScaleX < c.Scale/par { // a hole wider than the picture holds at that height
+			c.ScaleX = float64(cp.W) / h.W
+			c.Scale = c.ScaleX * par
+		}
+		c.OffX = (float64(cp.W) - h.W*c.ScaleX) / 2
+		c.OffY = (float64(cp.H) - h.L*c.Scale) / 2
+		return c
+	}
 	up := math.Min(wide/h.W, tall/h.L)
 	side := math.Min(wide/h.L, tall/h.W)
 	c.Scale = up

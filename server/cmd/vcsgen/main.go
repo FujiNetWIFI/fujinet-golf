@@ -1,0 +1,272 @@
+// vcsgen writes the Atari 2600 client's tables from the server's own
+// package (internal/vcs), so the reference pictures and the console's
+// memory are the same bytes.
+//
+//	vcsgen -client DIR [-pal]    every generated table of the client's
+//	                             (tools/a26/build.sh)
+//	vcsgen -tables FILE [-frame FILE] [-pal]
+//	                             a kernel bank's tables alone, as
+//	                             assembler (AS), and the frame bank's
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"fujigolf/internal/intv"
+	"fujigolf/internal/proto"
+	"fujigolf/internal/vcs"
+)
+
+func bytesOf(text *strings.Builder, label string, data []byte) {
+	fmt.Fprintf(text, "%s:", label)
+	for pos, val := range data {
+		if pos%16 == 0 {
+			fmt.Fprintf(text, "\n        DB      $%02X", val)
+		} else {
+			fmt.Fprintf(text, ",$%02X", val)
+		}
+	}
+	fmt.Fprintf(text, "\n")
+}
+
+func equ(text *strings.Builder, name string, val int) {
+	fmt.Fprintf(text, "%-11s EQU     %d\n", name, val)
+}
+
+func hex(text *strings.Builder, name string, val int) {
+	fmt.Fprintf(text, "%-11s EQU     $%04X\n", name, val)
+}
+
+// The kernel bank: a jump at its start, then its tables at addresses this
+// program chooses, then its code. A table the kernel reads with an index
+// lies in one page (a read across a page's end is a cycle longer), and a
+// golfer's table, read from the third zone's first row on through a
+// pointer set that many bytes below it, begins no nearer its page's start
+// than that (or every read would cross into it).
+const (
+	bankBase = 0x1000
+	bankJump = 3
+)
+
+type table struct {
+	label string
+	addr  int
+	data  []byte
+}
+
+// layout places the kernel's tables and says where its code may begin.
+func layout(tele int) (tabs []table, code int) {
+	add := func(label string, addr int, data []byte) int {
+		if addr>>8 != (addr+len(data)-1)>>8 {
+			log.Fatalf("%s at $%04X is %d bytes: over a page's end", label, addr, len(data))
+		}
+		tabs = append(tabs, table{label, addr, data})
+		return addr + len(data)
+	}
+	zeros := func(count int) []byte { return make([]byte, count) }
+	filled := func(count int, val byte) []byte {
+		out := make([]byte, count)
+		for idx := range out {
+			out[idx] = val
+		}
+		return out
+	}
+	// page 0: a far pin's flag's strip and the aim mark's, the zeros between them shared
+	both := append(zeros(vcs.PicH), filled(vcs.FlagFar, vcs.FlagBits)...)
+	both = append(both, zeros(vcs.PicH)...)
+	both = append(both, filled(vcs.AimRows, 2)...)
+	both = append(both, zeros(vcs.PicH)...)
+	add("FLAGT", bankBase+bankJump, both)
+	tabs = append(tabs, table{"DOT3", bankBase + bankJump + vcs.PicH + vcs.FlagFar, nil})
+	// page 1: the gauge's fill: nothing, then solid
+	add("FILLT", bankBase+0x100, append(zeros(vcs.ZoneLow), filled(vcs.ZoneLow, 0xFF)...))
+	// page 2: the ball in flight's strip (one row) and a near pin's flag's
+	ball := append(zeros(vcs.PicH), 2)
+	ball = append(ball, zeros(vcs.PicH)...)
+	ball = append(ball, filled(vcs.FlagNear, vcs.FlagBits)...)
+	ball = append(ball, zeros(vcs.PicH)...)
+	add("DOT1", bankBase+0x200, ball)
+	tabs = append(tabs, table{"FLAGN", bankBase + 0x200 + vcs.PicH + 1, nil})
+	// the gauge's colours and its empty rows, by the picture's row, where
+	// the golfer's pages have room before their tables
+	empty, hue := make([]byte, vcs.ZoneLow), make([]byte, vcs.ZoneLow)
+	for row := range empty {
+		empty[row] = vcs.GaugeEmpty(row)
+		hue[row] = vcs.Code(tele, vcs.GaugeHue(row))
+	}
+	add("GHUE", bankBase+0x300, hue)
+	add("GEMPTY", bankBase+0x400, empty)
+	// pages 3 and 4: the golfer by the third zone's rows: each pose's halves;
+	// the ball at rest is two pixels of his right half (the poses before it
+	// is struck have it); with no golfer, the ball alone
+	low := vcs.PicH - vcs.ZoneLow
+	ballRow, ballBits := vcs.RestRow-vcs.ZoneLow, byte(0x03)
+	var golf []table
+	golf = append(golf, table{"GOLFNO", 0, zeros(low)})
+	alone := zeros(low)
+	alone[ballRow] = ballBits
+	golf = append(golf, table{"GOLFBALL", 0, alone})
+	for pose := 0; pose < intv.GolferPoses; pose++ {
+		bits := vcs.GolferBits(pose)
+		left, right := zeros(low), zeros(low)
+		for row, line := range bits {
+			left[vcs.GolferTop-vcs.ZoneLow+row] = byte(line >> 8)
+			right[vcs.GolferTop-vcs.ZoneLow+row] = byte(line)
+		}
+		golf = append(golf, table{fmt.Sprintf("GOLFL%d", pose), 0, left})
+		golf = append(golf, table{fmt.Sprintf("GOLFR%d", pose), 0, right})
+		if pose < 3 {
+			with := append([]byte(nil), right...)
+			with[ballRow] |= ballBits
+			golf = append(golf, table{fmt.Sprintf("GOLFB%d", pose), 0, with})
+		}
+	}
+	addr := bankBase + 0x300 + vcs.ZoneLow
+	for _, tab := range golf {
+		if addr&0xFF < vcs.ZoneLow || (addr+low-1)>>8 != addr>>8 {
+			addr = (addr&^0xFF + 0x100) + vcs.ZoneLow
+		}
+		addr = add(tab.label, addr, tab.data)
+	}
+	return tabs, addr
+}
+
+func tables(name, frame string, tele int) {
+	tabs, code := layout(tele)
+	var text strings.Builder
+	fmt.Fprintf(&text, "; GENERATED by `go run ./cmd/vcsgen -tables` (server/internal/vcs): do not edit.\n")
+	fmt.Fprintf(&text, "; A kernel bank's tables, after the jump at its start. A strip is read\n")
+	fmt.Fprintf(&text, "; through a pointer, (ptr),y with Y the row: the pointer is the strip's start,\n")
+	fmt.Fprintf(&text, "; plus its zeros, less the thing's top row.\n")
+	for _, tab := range tabs {
+		if tab.data == nil {
+			continue
+		}
+		// (no label: FILE.equ has the address, for this bank and the others)
+		fmt.Fprintf(&text, "        ORG     $%04X\n", tab.addr)
+		bytesOf(&text, "; "+tab.label, tab.data)
+	}
+	fmt.Fprintf(&text, "        ORG     $%04X\n", code)
+	if err := os.WriteFile(name, []byte(text.String()), 0o644); err != nil {
+		log.Fatal(err)
+	}
+
+	text.Reset()
+	fmt.Fprintf(&text, "; GENERATED by `go run ./cmd/vcsgen -tables` (server/internal/vcs): do not edit.\n")
+	fmt.Fprintf(&text, "; What every bank knows of the picture, and where a kernel bank's tables are.\n")
+	equ(&text, "PICROWS", vcs.PicH)
+	equ(&text, "ZONEMID", vcs.ZoneMid)
+	equ(&text, "ZONELOW", vcs.ZoneLow)
+	equ(&text, "POLEBIT", vcs.PoleBit)
+	equ(&text, "FLAGFAR", vcs.FlagFar)
+	equ(&text, "FLAGNEAR", vcs.FlagNear)
+	equ(&text, "AIMROWS", vcs.AimRows)
+	equ(&text, "GLINE", vcs.GaugeLine)
+	equ(&text, "GTOP", vcs.GaugeTop)
+	equ(&text, "GEND", vcs.GaugeEnd)
+	equ(&text, "GLEFT", vcs.GaugeLeft)
+	equ(&text, "GFULL", vcs.GaugeFull)
+	equ(&text, "GMAX", vcs.GaugeMax)
+	equ(&text, "GLOW", vcs.GaugeLow)
+	equ(&text, "MARKX", vcs.MarkLeft)
+	equ(&text, "RESTROW", vcs.RestRow)
+	equ(&text, "GOLFX", vcs.GolferLeft)
+	equ(&text, "GOLFTOP", vcs.GolferTop)
+	equ(&text, "GOLFPOSES", intv.GolferPoses)
+	equ(&text, "C_WHITE", int(vcs.Code(tele, vcs.White)))
+	equ(&text, "C_BLACK", int(vcs.Code(tele, vcs.Black)))
+	equ(&text, "C_FLAG", int(vcs.Code(tele, vcs.FlagRed)))
+	for _, tab := range tabs {
+		hex(&text, tab.label, tab.addr)
+	}
+	hex(&text, "KCODE", code)
+	if err := os.WriteFile(name+".equ", []byte(text.String()), 0o644); err != nil {
+		log.Fatal(err)
+	}
+	if frame == "" {
+		return
+	}
+
+	// the frame bank's own tables
+	text.Reset()
+	fmt.Fprintf(&text, "; GENERATED by `go run ./cmd/vcsgen -tables -frame` (server/internal/vcs): do not edit.\n")
+	// the gauge's row for a height: the line and up (GMAX+1), then under it (GLOW)
+	var above, under []byte
+	for height := 0; height <= vcs.GaugeMax; height++ {
+		above = append(above, byte(vcs.GaugeRow(height)))
+	}
+	for height := 1; height <= vcs.GaugeLow; height++ {
+		under = append(under, byte(vcs.GaugeRow(-height)))
+	}
+	bytesOf(&text, "GROWUP", above)
+	bytesOf(&text, "GROWDN", under)
+	class := make([]byte, proto.NClasses)
+	for num, ntsc := range vcs.Class {
+		class[num] = vcs.Code(tele, ntsc)
+	}
+	bytesOf(&text, "CLASSC", class)
+	seat := make([]byte, proto.Seats)
+	for num, ntsc := range vcs.Seat {
+		seat[num] = vcs.Code(tele, ntsc)
+	}
+	bytesOf(&text, "SEATC", seat)
+	// the golfer's pointers by pose (the last: none), each less the zone's
+	// first row: his left half; his right with the ball at rest, and without
+	find := func(label string) int {
+		for _, tab := range tabs {
+			if tab.label == label {
+				return tab.addr - vcs.ZoneLow
+			}
+		}
+		log.Fatalf("no table %s", label)
+		return 0
+	}
+	var leftLo, leftHi, restLo, restHi, rightLo, rightHi []byte
+	for pose := 0; pose <= intv.GolferPoses; pose++ {
+		left, rest, right := find("GOLFNO"), find("GOLFBALL"), find("GOLFNO")
+		if pose < intv.GolferPoses {
+			left, right = find(fmt.Sprintf("GOLFL%d", pose)), find(fmt.Sprintf("GOLFR%d", pose))
+			rest = right
+			if pose < 3 {
+				rest = find(fmt.Sprintf("GOLFB%d", pose))
+			}
+		}
+		leftLo, leftHi = append(leftLo, byte(left)), append(leftHi, byte(left>>8))
+		restLo, restHi = append(restLo, byte(rest)), append(restHi, byte(rest>>8))
+		rightLo, rightHi = append(rightLo, byte(right)), append(rightHi, byte(right>>8))
+	}
+	bytesOf(&text, "GLLO", leftLo)
+	bytesOf(&text, "GLHI", leftHi)
+	bytesOf(&text, "GBLO", restLo)
+	bytesOf(&text, "GBHI", restHi)
+	bytesOf(&text, "GRLO", rightLo)
+	bytesOf(&text, "GRHI", rightHi)
+	if err := os.WriteFile(frame, []byte(text.String()), 0o644); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func main() {
+	tab := flag.String("tables", "", "write a kernel bank's tables to this file, and FILE.equ: their addresses and the picture's numbers")
+	frm := flag.String("frame", "", "with -tables: write the frame bank's tables to this file")
+	pal := flag.Bool("pal", false, "a PAL console's colours")
+	cli := flag.String("client", "", "write every generated table of the client's into this folder")
+	flag.Parse()
+	tele := vcs.NTSC
+	if *pal {
+		tele = vcs.PAL
+	}
+	switch {
+	case *cli != "":
+		client(*cli, tele)
+	case *tab != "":
+		tables(*tab, *frm, tele)
+	default:
+		flag.Usage()
+		os.Exit(2)
+	}
+}

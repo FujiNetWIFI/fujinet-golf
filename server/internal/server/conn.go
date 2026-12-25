@@ -290,6 +290,16 @@ func (c *conn) frame(typ byte, p []byte) bool {
 			return false
 		}
 		c.mu.Lock()
+		if len(p) > 3 && p[3]&proto.ResyncState != 0 {
+			// the STATE alone, once what is queued has gone: nothing was
+			// lost, so the scene, the script and the queue stay as they are
+			c.last = nil
+			if c.caps.Exact() {
+				c.taken = p[0]
+			}
+			c.mu.Unlock()
+			break
+		}
 		c.resyncs++
 		log.Printf("stream %s: resync %d (the client lost a frame)", c.nc.RemoteAddr(), c.resyncs)
 		c.last, c.q = nil, nil

@@ -142,6 +142,15 @@ func (c *Client) Resync() error {
 	return c.send(proto.SCResync, []byte{c.Taken, byte(n), byte(n >> 8)})
 }
 
+// ResyncState asks for the STATE alone again, as a client that keeps none
+// whole does when it puts a new screen up: what it holds of it is
+// forgotten here too, so the next commit's STATE is what the server sent.
+func (c *Client) ResyncState() error {
+	c.stage, c.State = [proto.StateLen]byte{}, [proto.StateLen]byte{}
+	have := len(c.Catalog)
+	return c.send(proto.SCResync, []byte{c.Taken, byte(have), byte(have >> 8), proto.ResyncState})
+}
+
 var errTimeout = errors.New("client: timeout")
 
 // Step reads and applies one frame (waiting at most d) and returns its

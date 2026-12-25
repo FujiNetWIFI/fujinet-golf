@@ -66,6 +66,7 @@
 #define PLAT_MSDOS_VGA     10
 #define PLAT_INTV          11
 #define PLAT_H89           12
+#define PLAT_ATARI2600     13
 
 /* classes */
 #define C_SKY              0
@@ -138,6 +139,7 @@
 #define SC_BYE             66
 #define SC_COURSES         76
 #define CREDIT_QUIET       1
+#define RESYNC_STATE       1
 
 /* server -> client */
 #define CS_PATCH           81

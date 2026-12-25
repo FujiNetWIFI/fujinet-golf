@@ -255,10 +255,15 @@ func (p *Picture) renderMap(h *course.Hole, cp Caps) {
 	cam := p.Cam
 	offs := [...]float64{0.5, 0.17, 0.83}
 	// what is not the hole is the dark; for a client whose cards are an ink
-	// on a paper (the H19), where the dark is the pines' white, the sky
+	// on a paper (the H19), where the dark is the pines' white, the sky; for
+	// a client of two inks a row (the Atari 2600) the rough's colour: dark
+	// down both sides would be an ink of every row
 	outside := uint8(proto.CDark)
 	if cp.Paper() != 0 {
 		outside = proto.CSky
+	}
+	if cp.TwoInk() {
+		outside = proto.CRough
 	}
 	for y := 0; y < p.H; y++ {
 		for x := 0; x < p.W; x++ {

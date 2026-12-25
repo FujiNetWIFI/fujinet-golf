@@ -85,6 +85,9 @@ func Fit(pic *Picture, cp Caps) *Fitted {
 	f := &Fitted{Picture: pic, Caps: cp}
 	switch cp.Family {
 	case proto.FamLine:
+		if cp.TwoInk() && pic.Cam != nil && pic.Cam.Kind == proto.SkMap {
+			f.mapRows()
+		}
 		f.fitLines()
 	case proto.FamCell:
 		f.fitCells(cp.CellW(), cp.CellH(), 0, 0)
@@ -241,6 +244,65 @@ func (f *Fitted) fitLines() {
 			c := stand(f.Pix[y*w+x], kept, &count[y])
 			f.Pix[y*w+x] = c
 			f.Slot[y*w+x] = slotOf[c]
+		}
+	}
+}
+
+// mapRows makes a map fit two inks a row before the inks are allotted. A
+// row keeps the ground the map is drawn on (the rough) and one thing more.
+// Where a row holds two or more things, the fairway and a hazard beside it,
+// they take the rows in turn, so each still shows, hatched, and neither is
+// cut through; what a row does not keep is drawn as the rough. Trees keep a
+// row only when nothing else wants it.
+func (f *Fitted) mapRows() {
+	wide, high := f.W, f.H
+	turn := 0
+	for line := 0; line < high; line++ {
+		row := f.Pix[line*wide : line*wide+wide]
+		var count [proto.NClasses]int
+		for _, class := range row {
+			count[class]++
+		}
+		back := uint8(proto.CRough)
+		if count[back] == 0 {
+			for class, pixels := range count {
+				if pixels > count[back] {
+					back = uint8(class)
+				}
+			}
+		}
+		// what wants the row, the heaviest first: the ground's classes, else the trees'
+		var want []uint8
+		for _, tree := range [2]bool{false, true} {
+			for class, pixels := range count {
+				isTree := class == proto.CLeaf || class == proto.CDark || class == proto.CTrunk
+				if pixels > 0 && uint8(class) != back && isTree == tree {
+					want = append(want, uint8(class))
+				}
+			}
+			if len(want) > 0 {
+				break
+			}
+		}
+		if len(want) == 0 {
+			continue
+		}
+		sort.SliceStable(want, func(one, two int) bool {
+			return float64(count[want[one]])*weight[want[one]] > float64(count[want[two]])*weight[want[two]]
+		})
+		// the first shared row goes to the lightest (a bunker one row high
+		// still shows), the next to the one before it, and round
+		keep := want[0]
+		if len(want) > 1 {
+			keep = want[len(want)-1-turn%len(want)]
+			turn++
+		} else {
+			turn = 0
+		}
+		for col, class := range row {
+			if class != back && class != keep {
+				row[col] = back
+			}
 		}
 	}
 }

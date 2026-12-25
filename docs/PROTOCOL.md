@@ -47,7 +47,7 @@ nothing for half a second either, it takes the client's count for its own.
 | `L` | first16 | list the courses, eight from that place in the list |
 | `A` | seq, act, args | an action (`ACT_*`); seq is never 0, a repeated seq is acknowledged and not applied again |
 | `D` | sid, seg, taken | segment `seg` of shot `sid` has been played |
-| `R` | taken, cat16 | resync: send the state, the scene and the script again, whole (cat16: catalog bytes held) |
+| `R` | taken, cat16[, flags] | resync: send the state, the scene and the script again, whole (cat16: catalog bytes held). flags 1 (`RESYNC_STATE`): the STATE alone; nothing was lost, the client keeps no whole STATE and a new screen of its needs it |
 | `C` | taken (, 1) | credit. With a second byte of 1 it is a quiet credit: nothing has come for a second |
 | `P` | — | keepalive (answered with a commit) |
 | `B` | — | leave and hang up |
@@ -80,7 +80,7 @@ sending: classes that cannot be shown become their nearest that can.
 | family | numbers | the picture |
 |---|---|---|
 | `FAM_FREE` 0 | — | any class on any pixel. The client owns a fill for each class: a colour, or a dither pattern on a one-bit screen |
-| `FAM_LINE` 1 | inks, gap, bands | at most `inks` classes on a row; the set changes at most every `gap` rows and `bands` times (ANTIC with display list interrupts; the 2600's playfield) |
+| `FAM_LINE` 1 | inks, gap, bands | at most `inks` classes on a row; the set changes at most every `gap` rows and `bands` times (ANTIC with display list interrupts; the 2600's playfield). With two inks (the Atari 2600) the map stands upright, the tee at the bottom, and is stretched across the picture; what is outside the hole is the rough, and a row that would hold a third class keeps one of them, in turn with the rows about it, so that each still shows |
 | `FAM_CELL` 2 | cell width, height | at most two classes in each cell (attribute screens) |
 | `FAM_CARD` 3 | cell width, height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged. A client whose cards can only be some classes on some others names both in HELLO (the Heathkit H89: its terminal's block characters are white on black, so its white classes are the foregrounds and its black ones the backgrounds). The classes of each of the two masks then count as one where a cell is weighed; a cell whose heaviest two are a foreground and a background is a card, any other cell is all its heaviest class; and on the map what is outside the hole is the sky, not the dark |
 | `FAM_PAL` 4 | cell width, height | a cell shows the classes of one palette half only (Apple II hi-res: a byte is seven dots and one palette bit, so blue and green cannot share it). HELLO names each half's classes; a class in both (black, white) sits beside either. Where a cell held classes of both halves, the half that weighs more keeps it and the other's pixels are an outline: the darkest class both halves show |

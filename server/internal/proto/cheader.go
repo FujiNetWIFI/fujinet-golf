@@ -34,7 +34,7 @@ func CHeader(w io.Writer) {
 		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco, "PLAT_APPLE2", PlatApple2,
 		"PLAT_COCO", PlatCoco, "PLAT_COCO3", PlatCoco3,
 		"PLAT_MSDOS", PlatMsdos, "PLAT_MSDOS_JR", PlatMsdosJr, "PLAT_MSDOS_VGA", PlatMsdosVga,
-		"PLAT_INTV", PlatIntv, "PLAT_H89", PlatH89)
+		"PLAT_INTV", PlatIntv, "PLAT_H89", PlatH89, "PLAT_ATARI2600", PlatAtari2600)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)
@@ -52,7 +52,8 @@ func CHeader(w io.Writer) {
 		"SND_TREE", SndTree, "SND_CUP", SndCup, "SND_ROLL", SndRoll)
 	group("client -> server",
 		"SC_HELLO", SCHello, "SC_ROOMS", SCRooms, "SC_ACT", SCAct, "SC_DONE", SCDone, "SC_RESYNC", SCResync,
-		"SC_CREDIT", SCCredit, "SC_PING", SCPing, "SC_BYE", SCBye, "SC_COURSES", SCCourses, "CREDIT_QUIET", CreditQuiet)
+		"SC_CREDIT", SCCredit, "SC_PING", SCPing, "SC_BYE", SCBye, "SC_COURSES", SCCourses, "CREDIT_QUIET", CreditQuiet,
+		"RESYNC_STATE", ResyncState)
 	group("server -> client",
 		"CS_PATCH", CSPatch, "CS_COMMIT", CSCommit, "CS_ROOM", CSRoom, "CS_ERROR", CSError, "CS_CATALOG", CSCatalog,
 		"CS_SCENE", CSScene, "CS_SCRIPT", CSScript, "CS_COURSE", CSCourse)
