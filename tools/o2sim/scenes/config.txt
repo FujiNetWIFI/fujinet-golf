@@ -1,0 +1,18 @@
+# booted from CONFIG: the SD card's golf.bin
+wait 400
+snap cfg1
+press fire
+wait 300
+snap cfg2
+press down
+wait 30
+snap cfg2b
+press fire
+wait 300
+snap cfg3
+record live 40
+press fire
+wait 600
+snap cfg4
+wait 600
+shot last

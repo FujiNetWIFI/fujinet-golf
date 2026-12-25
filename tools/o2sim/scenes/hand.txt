@@ -1,0 +1,44 @@
+# the stick and the keys: the aim, the club, the view turned, the swing, the
+# map, the scorecard, and out by CLR twice
+until TXTM 2 1500
+wait 30
+record live 20
+press fire
+until TXTM 0 900
+wait 360
+hold right 40
+wait 20
+hold left 20
+wait 20
+press up
+wait 20
+press down
+wait 10
+press down
+wait 40
+hold left 200
+wait 150
+key M
+wait 150
+key CLR
+wait 150
+key S
+until TXTM 4 600
+wait 40
+press right
+wait 40
+key S
+until TXTM 0 600
+wait 200
+press fire
+wait 45
+press fire
+wait 40
+press fire
+wait 900
+key CLR
+wait 60
+key CLR
+until TXTM 1 600
+wait 60
+shot last

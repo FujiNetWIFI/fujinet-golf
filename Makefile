@@ -60,6 +60,11 @@
 #                                  on this machine)
 #   make arcadia-rig               build/arcadia-rig: for the live rig (tools/arcrig: its tap's
 #                                  address, the rigs' hook)
+#   make o2                        r2r/o2/golf.bin (Magnavox Odyssey 2, Philips Videopac, the FujiNet
+#                                  cartridge: a banked image; src/o2/build.sh: Macroassembler AS in
+#                                  ~/asl, on this machine)
+#   make o2-rig                    build/o2-rig: for the live rig (tools/o2rig: its server's address,
+#                                  the dev rooms listed)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -75,7 +80,7 @@ export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: astrocade studio2
-.PHONY: channelf channelf-rig osic1p arcadia arcadia-rig
+.PHONY: channelf channelf-rig osic1p arcadia arcadia-rig o2 o2-rig
 .PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: nes gen-nes scenes-nes
 .PHONY: sms gen-sms scenes-sms
@@ -381,6 +386,15 @@ arcadia: gen/config.h
 
 arcadia-rig:
 	TEST=1 DEFSRV=127.0.0.1:9916 OUT=build/arcadia-rig/obj R2R=build/arcadia-rig src/arcadia/build.sh
+
+# The Odyssey 2: 8048 assembly for Macroassembler AS, a banked image for the
+# FujiNet cartridge (src/o2/build.sh). Its tables are written at each build
+# from the server's own model of its screen (server/cmd/o2gen, internal/o2).
+o2: gen/config.h
+	$(if $(SERVER),HOST=$(firstword $(subst :, ,$(SERVER))) PORT=$(lastword $(subst :, ,$(SERVER)))) src/o2/build.sh
+
+o2-rig:
+	RIG=1 HOST=127.0.0.1 PORT=9914 OUT=$(CURDIR)/build/o2-rig R2R=$(CURDIR)/build/o2-rig src/o2/build.sh
 
 # The RCA Studio II: 1802 assembler for the FujiNet cartridge, an ST2 image
 # (src/studio2/build.sh; its tables from server/internal/studio2, as the

@@ -94,7 +94,7 @@ These are starting points, not promises: each port begins with step 1.
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
 | Channel F | free | done: `src/channelf`, all assembler. 102 by 46 and two rows of words; three colours and a row's pale one, sky over the horizon and land under it; no sprites, a pixel written at a time |
 | Arcadia 2001 | free | done: `src/arcadia`, all assembler. 48 by 48 blocks, two inks on two grounds, and two rows of words; four sprites and four characters of its own for what moves |
-| Odyssey 2 | card | characters only: the hardest |
+| Odyssey 2 | the chip's registers | done: `src/o2`, all assembler. No bitmap and no characters of its own: ten columns of colour changed on the way down the screen, the ROM's font over them, fitted to each view by the server (`FAM_VDC`); four sprites for what moves. No cartridge board yet: emulation only |
 | RCA Studio II | free, one bit | done: `src/studio2`, all assembler. 64 by 96 in one bit, drawn and overlaid by the FujiNet cartridge; one tone |
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
 | IBM PC | free | done: `src/msdos`. Three programs: CGA's 4 colours by dither, the PCjr's and the Tandy 1000's 16, VGA's and MCGA's 256 shaded |
@@ -971,6 +971,68 @@ hardware layer is FujiBarrage's Arcadia client's.
   stalled, RESET, a full room, joining late, the shot clock run out, no
   server, and from CONFIG; and most of it again on FujiNet Go Arcadia
   Desktop's core, at 50 Hz too. Not on a real console yet.
+
+## The Odyssey 2: a grid, a font and four sprites
+
+`src/o2` is all 8048 assembler (Macroassembler AS), for the FujiNet
+cartridge: a banked image, 1K that never moves and pages of 2K. Its hardware
+layer is FujiBlast's Odyssey 2 client's. There is no cartridge board yet:
+everything here is true of MAME and FujiNet Go Odyssey 2, and nothing else.
+
+- **There is no picture memory.** The 8244 has a background, a grid of ten
+  columns by eight rows of cells 16 dots by 24 lines, twelve characters and
+  four rows of four, all of its own font, and four sprites. So the server
+  fits a view to that (`FAM_VDC`, `server/internal/project/fitvdc.go`): the
+  grid, filled, is the picture's blocks; at most ten times on the way down
+  the colours change, at most three times the grid with them; and the
+  characters, in the shapes the font happens to have, put back what the
+  blocks get wrong. A scene is the chip's registers and nothing else, 151
+  bytes at the most.
+- **The colours are fixed**: eight dim ones for the background, those and
+  eight bright ones for the grid, the bright ones for characters and sprites.
+  White greens, tan sand, blue water; a bright green under a putt.
+- **Every edge that shows is one write**, 17 cycles after its interrupt (19
+  on a PAL console): the blank between two lines is under five. A new set of
+  columns is hidden by first giving the grid the background's colour.
+- **The words are the same characters** set down again under the picture, two
+  rows of sixteen letters, while the picture's own are out of the way: the
+  chip only takes them with its display off, so they are written in the lines
+  between, and nothing else can stand on those lines.
+- **The four sprites** are the golfer, the ball, the flag, and the aim mark,
+  which is also the gauge's falling mark and the ball's shadow. None is
+  doubled, so nothing blinks. The wind's arrow is one of them, set down again
+  among the words.
+- **The gauge** is the picture's left edge: five characters, one on another,
+  blue under the line, three greens, red over the full swing. The server
+  leaves the chip five for it in every view.
+- **192 bytes of memory** hold no STATE: the client keeps its head and the
+  names in the cartridge's fixed half, which it writes a byte at a time
+  through the mailbox (`POKE`), and asks again (`RESYNC_STATE`) for the rest
+  when the scorecard is opened. A shot's script is played out of 64 bytes
+  while its next segment comes in behind.
+- **The 8048** jumps on a condition only within a page of 256 bytes, reads a
+  table only out of the page it runs in, and has eight levels of return
+  stack, two of them the interrupts': the build checks all three, and that
+  every register a call spoils is not read after it (`tools/o2/check*.py`).
+- **The sound** is 24 bits going round, one every four lines. A cue is a few
+  patterns of them. The title's tune has notes that 24 bits do not hold, so
+  they are written again before they have gone round, by three bands of the
+  title's picture that change nothing else and by the vertical blank.
+- **A frame is decoded where it belongs**, as there is no room for a copy, so
+  it is in the tables before its sums are seen. Three things follow. A frame
+  that does not fit what came before it is dropped with its end, or that end,
+  its own sums good, makes a damaged scene whole. What has come of a scene is
+  forgotten when the next begins. And once a frame was bad no COMMIT counts
+  until a STATE sent whole begins.
+- **Tested** as the README says: 162 views and 200 made-up ones at the limits
+  held to the server's model half dot for half dot in MAME, on both consoles,
+  and 27 shots on each frame by frame; then live against a private `golfd`
+  through a FujiNet-PC, screens recorded all the way held to the model, words
+  and sprites too: whole rounds against three bots and with eight players,
+  the first frame lost, a byte garbled, and one every two seconds, the link
+  cut and stalled, RESET, a full room, joining late, the shot clock run out,
+  no server, and from CONFIG; and most of it again on FujiNet Go Odyssey 2
+  Desktop's core.
 
 ## The NES: a bitmap in the cartridge's RAM, and a palette a block
 

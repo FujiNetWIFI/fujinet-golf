@@ -1,0 +1,33 @@
+# no appkeys: the title, the name typed, the rooms, a room, a name set in the
+# lobby's place, and out again
+wait 120
+record live 20
+wait 60
+press fire
+wait 60
+type ODY2
+wait 20
+key CLR
+wait 20
+key ENT
+until TXTM 1 1500
+wait 60
+press down
+wait 20
+press down
+wait 20
+press fire
+until TXTM 2 900
+wait 60
+press right
+wait 30
+press right
+wait 60
+press up
+wait 60
+key CLR
+until TXTM 1 900
+wait 60
+key CLR
+wait 200
+shot last

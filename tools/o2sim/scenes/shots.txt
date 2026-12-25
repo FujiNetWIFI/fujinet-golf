@@ -1,0 +1,57 @@
+# the pictures for docs/shots/o2, with the image that ships
+# (NAME= ROOM= ROM=r2r/o2/golf.bin LSTDIR=build/o2 ALIAS=fujinet.online)
+wait 200
+snap 00-title
+press fire
+wait 60
+type ODY
+wait 20
+snap 00-name
+key ENT
+until TXTM 1 1500
+wait 90
+snap 00-rooms
+press fire
+until TXTM 2 900
+wait 90
+snap 01-waiting-room
+press down
+wait 60
+snap 01-waiting-room-settings
+press right
+wait 40
+snap set2
+press left
+wait 40
+key CLR
+wait 60
+snap back
+press fire
+until TXTM 0 900
+wait 400
+snap 02-tee
+key M
+wait 180
+snap 03-map
+key CLR
+wait 180
+key S
+until TXTM 4 600
+wait 60
+snap 04-scorecard-during-play
+key S
+until TXTM 0 600
+wait 200
+press fire
+wait 50
+snap 06-gauge-rising
+press fire
+wait 14
+snap 07-gauge-mark-falling
+wait 14
+press fire
+wait 110
+snap 08-flight
+wait 600
+snap 08-the-next-player
+shot last

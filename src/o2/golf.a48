@@ -1,0 +1,49 @@
+; golf.a48 -- FujiNet Golf for the Magnavox Odyssey 2 / Philips Videopac, on
+; the FujiNet cartridge: a protocol 2 (APPBANK) image -- the fixed half
+; ($400-$7FF: band.inc, objs.inc, vbl.inc, core.inc) and NPAGES pages of 2K,
+; one assembly per page; build.sh sets PAGE.
+
+    cpu 8048
+    include "g7000.h"
+    include "proto.inc"
+    include "gen.inc"
+    include "sndequ.inc"
+    include "equ.inc"
+    include "ram.inc"
+    include "page.inc"
+    include "band.inc"
+    include "objs.inc"
+    include "vbl.inc"
+    include "core.inc"
+
+    if PAGE=0
+    include "p0.inc"
+    elseif PAGE=1
+    include "net.inc"
+    elseif PAGE=2
+    include "dec.inc"
+    elseif PAGE=3
+    include "ctl.inc"
+    elseif PAGE=4
+    include "hole.inc"
+    elseif PAGE=5
+    include "thing.inc"
+    elseif PAGE=6
+    include "words.inc"
+    elseif PAGE=7
+    include "plyr.inc"
+    elseif PAGE=8
+    include "txt.inc"
+    elseif PAGE=9
+    include "titl.inc"
+    elseif PAGE=10
+    include "room.inc"
+    elseif PAGE=11
+    include "wait.inc"
+    elseif PAGE=12
+    include "card.inc"
+    elseif PAGE=13
+    include "sets.inc"
+    elseif PAGE=14
+    include "snd.inc"
+    endif

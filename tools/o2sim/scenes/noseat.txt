@@ -1,0 +1,5 @@
+# no seat (eight golfbots were first), or no server
+wait 200
+record live 30
+wait 900
+shot last

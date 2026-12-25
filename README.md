@@ -15,7 +15,7 @@ rows of cards all see the same shot land in the same place.
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
   Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001,
-  the NES, the Sega Master System and the Atari 7800.
+  the NES, the Sega Master System, the Magnavox Odyssey 2 and the Atari 7800.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -236,6 +236,23 @@ ENTER is done. In the waiting room up and down go through the course and
 the host's settings, a line at a time, left and right change them, and
 FIRE starts the round.
 
+**On the Odyssey 2** (an image for the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/o2/golf.bin`, your own build
+`r2r/o2/golf.bin`; a Videopac at 50 Hz too): there is no such board yet, so
+it plays in FujiNet Go Odyssey 2 and in MAME. It starts from CONFIG's file
+list: the cartridge does not let a program the Lobby has sent start another.
+The picture is the console's background grid, ten blocks across, whose
+colours change on the way down the screen, with characters of its built-in
+font over it; two rows of 16 letters are under it: the hole, its par, the
+wind and the shot clock; then the club and how far it goes, and the way to
+the pin. The stick aims (held at the picture's edge it turns the view), up and
+down pick the club, the button swings: once to start, once for the power,
+once at the line. On the keyboard `M` is the hole from above, and back, `S`
+the scorecard, and back; CLR goes back, and twice on the hole leaves the
+round; a name is typed. In the waiting room up and down go through the course
+and the host's settings, left and right change them, a course's number can be
+typed, and the button starts the round.
+
 **On the NES** (an image for the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/nes/golf.nes`, your own build
 `r2r/nes/golf.nes`): there is no such board yet, so it plays in FujiNet Go
@@ -413,6 +430,8 @@ every server has are in `server/courses/` (drafts made by
     make osic1p                  r2r/osic1p/golf.65d (a disk for the FujiNet card, both screens' programs
                                  on it; cc65, on the host)
     make arcadia                 r2r/arcadia/golf.bin (the FujiNet cartridge's banked image, 36K;
+                                 Macroassembler AS in ~/asl, on the host)
+    make o2                      r2r/o2/golf.bin (the FujiNet cartridge's banked image, 31K;
                                  Macroassembler AS in ~/asl, on the host)
     make nes                     r2r/nes/golf.nes (the FujiNet cartridge's image, MMC3, 256K; cc65, in
                                  the defoogi container, and fujinet-lib from ~/Workspace/fnlib-nes)
@@ -622,6 +641,22 @@ defaults to `us`.
   step `record` keeps every screen, and `server/cmd/arccheck` draws each
   from what the client had been told and holds it to that, words, sprites
   and all.
+- `tools/o2rig/views.sh`: the Odyssey 2's picture in MAME (`odyssey2`, and
+  `videopac` for 50 Hz, with the FujiNet cartridge's slot):
+  `server/cmd/o2live` stands in for the server and sends the client all 162
+  views, 200 made-up ones at the chip's limits and 27 shots; every picture
+  is held to the server's own model, half dot for half dot, a flight frame
+  by frame: 0 different is the gate.
+- `tools/o2rig/rig.sh SCENARIO OUT`: the Odyssey 2 live: MAME, a FujiNet-PC
+  (the RS232 build), a private `golfd` and a tap in namespaces of their own,
+  driven by a scenario of `tools/o2sim/scenes`. `O2SIM_GO=1` runs it on
+  FujiNet Go Odyssey 2 Desktop's core instead (`tools/o2go/build.sh`).
+  `tools/o2rig/gates.sh [NAME...]` runs them side by side: whole rounds,
+  eight players, a hole by hand, the names and settings, the link's faults,
+  a late join, RESET, a full room, no server, the shot clock, CONFIG; the
+  pictures recorded on the way are held to the model, words, sprites and
+  all. `tools/o2/sndwav.py OUT` records the tune and every cue.
+  `tools/o2rig/play.sh` opens it in the desktop's window to play by hand.
 - `make nes TEST=1 && tools/nessim/scenecheck.py`: the NES's picture on
   FujiNet Go NES's core (`tools/nessim/build.sh` builds `nesrun`, which
   steps it a frame at a time): 358 scenes (`server/cmd/nesgen` writes them)
@@ -721,7 +756,9 @@ defaults to `us`.
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
   Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
   -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
-  the Arcadia's `-as nes -words` the NES's and `-as sms -words` the Master System's (`-with` likewise); `-as atari7800 -words` the Atari 7800's (likewise); `-as h19 -words` the H19's,
+  the Arcadia's, `-as o2 -words` the Odyssey 2's, `-as nes -words` the NES's,
+  `-as sms -words` the Master System's and `-as atari7800 -words` the Atari
+  7800's (`-with` likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -761,6 +798,8 @@ defaults to `us`.
 | `server/internal/chf` | the Channel F's palettes, fills, golfer, gauge, title and words, and its whole video memory: the client's tables are written from it, and the scenes and screens the rigs hold it to (`cmd/chfgen`, `cmd/chfcheck`) |
 | `src/arcadia/` | the Emerson Arcadia 2001: 2650 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image of 2K pages: the frame, input and the words' letters in the half that never moves; the link, the picture's decoder, what stands on it, the gauge, the shot's player, the hole, the room, the scorecard and the sounds a page each |
 | `server/internal/arcadia` | the Arcadia's cells, sprites, gauge and words, the screen byte for byte: the client's tables and test scenes are written from it (`cmd/arcgen`), and the screens the rigs hold it to (`cmd/arccheck`) |
+| `src/o2/` | the Odyssey 2 and the Videopac: 8048 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image of 2K pages: the frame's interrupts and the tables they read in the half that never moves; the link, the picture's decoder, the hole, the shot's player, the words, the room, the scorecard and the sound in pages |
+| `server/internal/o2` | the 8244's colours and font shapes, the gauge, sprites and words, and the whole screen half dot for half dot: the client's tables are written from it (`cmd/o2gen`), and the screens the rigs hold it to (`cmd/o2live`) |
 | `src/nes/` | the NES with the FujiNet cartridge: the shared C under cc65, in the fixed banks and four overlays; in 6502 assembler the frame's interrupts and the picture chip's queue, the scene's decoder, the sprites and the sound |
 | `server/internal/nes` | the NES's colours, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/nesgen`), and the screens the rigs hold it to (`cmd/nescheck`) |
 | `src/sms/` | the Master System with the FujiNet cartridge: the shared C under z88dk; in Z80 assembler the frame's interrupt, the scene's decoder with its store of tiles, the sprites, the words and the title's tune |

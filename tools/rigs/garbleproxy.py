@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""garbleproxy.py LISTEN SERVER AT -- a TCP proxy that, AT seconds after it
-starts, flips one byte (a non-zero one, kept non-zero) of the server's next
-chunk to the client, once: the client must see a bad frame, RESYNC, and
-carry on. (A rig helper: tools/arcsim/scenes/garble.txt.)"""
-import asyncio, sys, time
+"""garbleproxy.py LISTEN SERVER AT [EVERY] -- a TCP proxy that, AT seconds
+after it starts, flips one byte (a non-zero one, kept non-zero) of the server's
+next chunk to the client, once: the client must see a bad frame, RESYNC, and
+carry on. EVERY: again every so many seconds, any byte of the chunk, zeros and
+all. (A rig helper: tools/arcsim/scenes/garble.txt.)"""
+import asyncio, random, sys, time
 t0 = time.time()
 done = False
+due = float(sys.argv[3])
+every = float(sys.argv[4]) if len(sys.argv) > 4 else 0
+pick = random.Random(1)
 
 async def pipe(r, w, garble):
-    global done
+    global done, due
     try:
         while data := await r.read(4096):
-            if garble and not done and time.time() - t0 > float(sys.argv[3]):
+            if garble and not every and not done and time.time() - t0 > float(sys.argv[3]):
                 b = bytearray(data)
                 for i in range(len(b) // 2, len(b)):
                     if b[i] not in (0, 0x55):
@@ -19,6 +23,11 @@ async def pipe(r, w, garble):
                         done = True
                         print("garbled a byte at", round(time.time() - t0, 1), flush=True)
                         break
+                data = bytes(b)
+            if garble and every and time.time() - t0 > due:
+                due, b, i = due + every, bytearray(data), pick.randrange(len(data))
+                b[i] ^= pick.randrange(1, 256)
+                print("garbled a byte at", round(time.time() - t0, 1), flush=True)
                 data = bytes(b)
             w.write(data)
             await w.drain()

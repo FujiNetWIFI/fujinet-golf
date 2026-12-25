@@ -1,0 +1,11 @@
+# a round that began without us (cmd/golfbot plays in the room)
+record live 30
+until HUDD 0 3000
+wait 1800
+key S
+until TXTM 4 1200
+wait 100
+key S
+until TXTM 0 600
+wait 900
+shot last
