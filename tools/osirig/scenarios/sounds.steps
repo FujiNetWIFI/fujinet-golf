@@ -1,0 +1,7 @@
+; The sounds, each to a WAV (AUDIO=1; DEVSET holes=3,bots=0): the title's
+; tune, then a round's as they come.
+wait "PRESS SPACE" 90
+recstart @/title.wav
+sleep 32
+recstop
+pass

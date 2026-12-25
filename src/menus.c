@@ -54,14 +54,39 @@ char *numstr(char *out, uint16_t v)
     return add(out, q);
 }
 
+#ifdef SCR_WIDE
+/* s in the middle of a whole line of the screen */
+static void wide(uint8_t row, uint8_t pal, const char *text)
+{
+    char full[SCR_WIDE + 1];
+    uint8_t len = strlen(text);
+    if (len > SCR_WIDE)
+        len = SCR_WIDE;
+    memset(full, ' ', SCR_WIDE);
+    memcpy(full + (SCR_WIDE - len) / 2, text, len);
+    full[SCR_WIDE] = 0;
+    scr_line(row, pal, full);
+}
+#endif
+
 void message(const char *a, const char *b, uint8_t frames)
 {
     scr_begin();
+#ifdef SCR_WIDE
+#if SCR_WIDE == 48
+#define MSG_ROW 4
+#else
+#define MSG_ROW 10
+#endif
+    wide(MSG_ROW, PAL_HEAD, a);
+    wide(MSG_ROW + 2, PAL_HEAD, b);
+#else
     scr_row(10, PAL_HEAD);
     scr_row(11, PAL_HEAD);
     scr_row(12, PAL_HEAD);
     centre(10, a);
     centre(12, b);
+#endif
     scr_show();
     if (!frames) {
         do {
@@ -73,6 +98,56 @@ void message(const char *a, const char *b, uint8_t frames)
         tick();
 }
 
+#ifdef __OSIC1P__                /* (from here on: the ROOM overlay, src/osic1p/ovl.s) */
+#pragma code-name (push, "OVRCODE")
+#pragma rodata-name (push, "OVRRODATA")
+/* A 24x24 screen, or a 48x12 one; the keys, which nothing on the machine
+ * says, and ESC to go back to CONFIG. */
+void title(void)
+{
+#if SCR_WIDE == 48
+    static const uint8_t rows[] = { 1, 2, 4, 6, 7, 9, 11 };
+#else
+    static const uint8_t rows[] = { 2, 4, 5, 8, 9, 10, 11, 12, 13, 14, 18, 22 };
+#endif
+    static const char *const text[] = {
+        "F U J I N E T   G O L F",
+#if SCR_WIDE == 48
+        "EIGHT PLAYERS, ANY MACHINE",
+        "PICK A CLUB, FIND YOUR LINE, AND MIND THE WATER",
+        "O P: AIM    Q A: CLUB    SPACE: SWING",
+        "M: MAP    S: SCORECARD    ESC: LEAVE",
+        "PRESS SPACE",
+        "COURSES BY EVERYONE: BUILD YOUR OWN",
+#else
+        "EIGHT PLAYERS,",
+        "ANY MACHINE",
+        "O P .... AIM        ",
+        "Q A .... CLUB       ",
+        "SPACE .. SWING      ",
+        "M ...... MAP        ",
+        "S ...... SCORECARD  ",
+        "ESC .... LEAVE      ",
+        "OR JOYSTICK 1       ",
+        "PRESS SPACE",
+        "BUILD COURSES ONLINE",
+#endif
+    };
+    uint8_t idx;
+    scr_begin();
+    for (idx = 0; idx < sizeof(rows); ++idx)
+        wide(rows[idx], idx == 0 ? PAL_TITLE : text[idx][0] == 'P' && text[idx][1] == 'R' ? PAL_HILITE : idx < 3 ? PAL_HEAD : PAL_TEXT, text[idx]);
+    scr_show();
+    snd_title(1);
+    do {
+        tick();
+        if (ev_key != KEY_NONE && plat_title_key(ev_key))
+            ev_key = KEY_NONE;
+    } while (!ev_btn && ev_key == KEY_NONE);
+    snd_title(0);
+    snd_cue(UI_GO, 0);
+}
+#else
 void title(void)
 {
     uint8_t r;
@@ -105,6 +180,7 @@ void title(void)
     } while (!ev_btn && ev_key == KEY_NONE);
     snd_cue(UI_GO, 0);
 }
+#endif
 
 #ifdef NAME_WHEEL
 /* no keyboard: a letter wheel. The stick's up and down turn it, right or
@@ -115,23 +191,48 @@ static const char wheel[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 void name_entry(void)
 {
     uint8_t n = 0;
+#ifdef __OSIC1P__
+    uint8_t drawn = 0xFF;
+    input_digits = 1;
+#endif
 #ifdef NAME_WHEEL
     uint8_t w = 0;
     char c[2];
     c[1] = 0;
 #endif
     scr_begin();
+#ifdef __OSIC1P__
+#if SCR_WIDE == 48
+#define NAME_ROW 5
+#else
+#define NAME_ROW 11
+#endif
+    wide(NAME_ROW - 2, PAL_HEAD, "WHAT'S YOUR NAME?");
+    wide(NAME_ROW + 3, PAL_TEXT, "TYPE IT, THEN " TXT_RETURN);
+#else
     scr_row(8, PAL_HEAD);
     centre(8, "WHAT'S YOUR NAME?");
     scr_row(11, PAL_HILITE);
+#endif
 #ifdef NAME_WHEEL
     centre(16, "UP/DOWN: LETTER  FIRE: TAKE IT");
     centre(18, "LEFT: BACK  START: DONE");
-#else
+#elif !defined(__OSIC1P__)
     centre(16, "TYPE IT, THEN " TXT_RETURN);
 #endif
     scr_show();
     for (;;) {
+#ifdef __OSIC1P__                       /* (drawn where it shows: only when it changes) */
+        if (n != drawn) {
+            char typed_name[NAME_LEN + 2];
+            memset(typed_name, ' ', sizeof(typed_name));      /* (it stays where it starts) */
+            memcpy(typed_name, my_name, n);
+            typed_name[n] = '_';
+            typed_name[NAME_LEN + 1] = 0;
+            drawn = n;
+            wide(NAME_ROW, PAL_HILITE, typed_name);
+        }
+#else
         scr_clear_row(11);
         scr_text(11, (SCR_COLS - NAME_LEN) / 2, my_name);
 #ifdef NAME_WHEEL
@@ -141,6 +242,7 @@ void name_entry(void)
         }
 #endif
         scr_inverse(11, (SCR_COLS - NAME_LEN) / 2 + n, 1);
+#endif
         tick();
         if (ev_key == KEY_RETURN && n)
             break;
@@ -163,6 +265,9 @@ void name_entry(void)
             snd_cue(UI_TICK, 0);
         }
     }
+#ifdef __OSIC1P__
+    input_digits = 0;
+#endif
 }
 
 /* The server's rooms: pick one. 1: srv_table is it; 0: none, or ESC. */
@@ -170,7 +275,11 @@ uint8_t room_list(void)
 {
     uint8_t n, i, cur = 0, k;
     char line[LINE_BUF], *p;
+#if SCR_COLS < 32
+    static const char *const phase[] = { "WAIT", "HOLE", "HOLE", "ENDS" };
+#else
     static const char *const phase[] = { "WAITING", "ON HOLE", "ON HOLE", "FINISHING" };
+#endif
     message("ASKING FOR THE ROOMS", srv_host, 1);
     n = net_rooms();
     if (!n) {
@@ -180,7 +289,11 @@ uint8_t room_list(void)
     scr_begin();
     scr_row(1, PAL_TITLE);
     centre(1, "FUJINET GOLF: THE ROOMS");
-#if SCR_COLS < 40
+#if SCR_COLS < 32
+#define ROOM_COL 1
+#define ROOM_NAME 11
+    scr_text(4, ROOM_COL, "ROOM       IN");
+#elif SCR_COLS < 40
 #define ROOM_COL 1
 #define ROOM_NAME 13
     scr_text(4, ROOM_COL, "ROOM         PLAYERS");
@@ -191,6 +304,9 @@ uint8_t room_list(void)
 #endif
 #ifdef __SPECTRUM__                     /* (32 columns, and longer words) */
     centre(21, "Q/A, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
+#elif SCR_COLS < 32
+    centre(21, "Q A, THEN " TXT_FIRE);
+    centre(22, TXT_ESC ": BACK");
 #else
     centre(21, "UP/DOWN, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
 #endif
@@ -200,12 +316,21 @@ uint8_t room_list(void)
             scr_row(6 + i, i == cur ? PAL_HILITE : PAL_TEXT);
             scr_clear_row(6 + i);
             memset(line, ' ', ROOM_NAME);
+#if SCR_COLS < 32
+            for (k = 0; k < 10 && rooms[i][8 + k]; ++k)
+                line[k] = rooms[i][8 + k];
+            p = numstr(line + ROOM_NAME, rooms[i][20]);
+            p = add(p, "/");
+#else
             for (k = 0; k < 12 && rooms[i][8 + k]; ++k)
                 line[k] = rooms[i][8 + k];
             p = numstr(line + ROOM_NAME, rooms[i][20]);
             p = add(p, " OF ");
+#endif
             p = numstr(p, rooms[i][21]);
-#if SCR_COLS < 40
+#if SCR_COLS < 32
+            p = add(p, " ");
+#elif SCR_COLS < 40
             p = add(p, "  ");
 #else
             p = add(p, "   ");
@@ -240,3 +365,7 @@ uint8_t room_list(void)
         snd_cue(UI_TICK, 0);
     }
 }
+#ifdef __OSIC1P__
+#pragma rodata-name (pop)
+#pragma code-name (pop)
+#endif

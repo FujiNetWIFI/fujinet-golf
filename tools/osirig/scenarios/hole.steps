@@ -1,0 +1,59 @@
+; A hole by the keys (DEVSET holes=3,bots=0,clock=1): the aim held to run,
+; the club held through its list, the map and back, the scorecard and back
+; (no overlay loads), a view turned, then a swing: the gauge rising, the
+; power taken, the mark falling, the ball away.
+wait "GOLF ROOM" 90
+sleep 2
+key SPACE 0.2
+wait "PAR" 60
+sleep 5
+peek @_ovl_loads@ 2
+hold P
+sleep 1
+release P
+sleep 0.4
+shot @/aim.ppm
+hold A
+sleep 1.2
+release A
+key A 0.12
+sleep 0.3
+key A 0.12
+sleep 0.3
+shot @/club.ppm
+key Q 0.12
+sleep 0.3
+key Q 0.12
+sleep 0.3
+key Q 0.12
+sleep 0.3
+key M 0.15
+sleep 2.5
+shot @/map.ppm
+key M 0.15
+sleep 2.5
+shot @/back.ppm
+key S 0.15
+sleep 0.6
+shot @/card.ppm
+key S 0.15
+sleep 0.6
+shot @/after.ppm
+peek @_ovl_loads@ 2
+poke @_osi_stall@ 00
+key SPACE 0.06
+sleep 0.25
+shot @/rise.ppm
+rate @_osi_passes@ 0.3 rising
+key SPACE 0.06
+sleep 0.05
+shot @/fall.ppm
+sleep 0.25
+key SPACE 0.06
+sleep 1
+shot @/fly.ppm
+peek @_osi_stall@ 1
+sleep 8
+shot @/next.ppm
+dump
+pass

@@ -1,0 +1,22 @@
+; The longest pass inside a swing, over the shot clock's ticks (DEVSET
+; holes=3,bots=0,clock=1): the gauge started and let run, eight times over
+; (it falls back to nothing and the shot is taken again).
+wait "GOLF ROOM" 90
+sleep 2
+key SPACE 0.2
+wait "PAR" 60
+sleep 5
+key SPACE 0.06
+sleep 0.1
+poke @_osi_stall@ 00
+sleep 0.9
+peek @_osi_stall@ 1
+shot @/full.ppm
+key SPACE 0.06
+peek @_osi_stall@ 1
+sleep 0.4
+peek @_osi_stall@ 1
+key SPACE 0.06
+sleep 1
+shot @/away.ppm
+pass

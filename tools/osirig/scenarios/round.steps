@@ -1,0 +1,33 @@
+; A round on our own (DEVSET e.g. holes=3,bots=1,clock=0): the waiting room,
+; then the test hook plays our shots and passes the cards (play_auto 2), with
+; a look at the screen as it goes; the passes counted, and the overlays'
+; loads. ovl_cross must be 0 and nothing garbled.
+wait "GOLF ROOM" 90
+sleep 2
+shot @/wait.ppm
+key SPACE 0.2
+wait "PAR" 60
+sleep 6
+shot @/tee.ppm
+rate @_osi_passes@ 2 aim
+poke @_osi_stall@ 00
+poke @_play_auto@ 02
+sleep 4
+shot @/shot1.ppm
+sleep 4
+shot @/shot2.ppm
+rate @_osi_passes@ 2 flight
+sleep 10
+shot @/shot3.ppm
+peek @_osi_stall@ 1
+wait "FINAL SCORES" 400
+sleep 1
+shot @/final.ppm
+peek @_ovl_loads@ 2
+peek @_ovl_ms@ 2
+peek @_ovl_cross@ 1
+peek @_net_why@ 4
+peek @_net_resyncs@ 1
+peek @_nst_bad@ 2
+dump
+pass

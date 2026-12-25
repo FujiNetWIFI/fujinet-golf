@@ -13,6 +13,11 @@
 #include "plat.h"
 #include "sound.h"
 
+#if SCR_COLS < 32
+#define TXT_UNKNOWN "UNKNOWN MACHINE"
+#else
+#define TXT_UNKNOWN "IT DOES NOT KNOW THIS MACHINE"
+#endif
 #define JOIN_WAIT 900           /* frames for the first STATE before giving up */
 
 enum { S_NONE, S_WAIT, S_PLAY, S_CARD };
@@ -50,7 +55,7 @@ static uint8_t play_room(void)
         if (r == NET_ERROR) {
             net_close();
             message("THE SERVER SAID NO", net_err == ERR_VERSION ? "UPDATE FUJINET GOLF" :
-                    net_err == ERR_CAPS ? "IT DOES NOT KNOW THIS MACHINE" : "NO SUCH ROOM", 0);
+                    net_err == ERR_CAPS ? TXT_UNKNOWN : "NO SUCH ROOM", 0);
             return 0;
         }
         if (r == NET_LOST) {

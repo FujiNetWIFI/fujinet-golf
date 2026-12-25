@@ -67,6 +67,21 @@
 #define TXT_FIRE   "SPACE"
 #define TXT_STICK  "ARROWS"
 #define TXT_GAP    " "
+#elif defined(__OSIC1P__)       /* (O and P, Q and A; or joystick 1. 24 or 48 columns) */
+#define TXT_ESC    "ESC"
+#define TXT_CARD   "S"
+#define TXT_RETURN "RETURN"
+#if OSI_LAYOUT == 48
+#define TXT_AIM    " O P: AIM  Q A: CLUB  SPACE: SWING  M: MAP"
+#else
+#define TXT_AIM    "O P:AIM Q A:CLUB SPC:HIT"
+#endif
+#define TXT_FIRE   "SPACE"
+#define TXT_STICK  "O P"
+#define TXT_GAP    " "
+/* Joystick 1 is wired across the keys 4 to 7: they are digits only while
+ * this is 1 (a course's number, a name). */
+extern uint8_t input_digits;
 #else
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

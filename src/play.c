@@ -71,6 +71,12 @@ static uint8_t ready(void)
 #define R_MSG  23
 #define R_HELP 24
 #define C_WIND 26
+#elif defined(HUD_SHORT)                /* (24 letters a row, or 48: short_words) */
+#define R_WHO  1
+#define R_DIST 2
+#define R_CLUB 3
+#define R_MSG  HUD_ROWS
+#define R_HELP HUD_ROWS
 #elif HUD_ROWS >= 6
 #define R_WHO  1
 #define R_DIST 2
@@ -89,19 +95,25 @@ static uint8_t ready(void)
 
 static void put(uint8_t row, const char *s)
 {
-    static char b[SCR_COLS + 1];
+    static char b[HUD_COLS + 1];
     uint8_t n = strlen(s);
-    if (n > SCR_COLS)
-        n = SCR_COLS;
-    memset(b, ' ', SCR_COLS);
+    if (n > HUD_COLS)
+        n = HUD_COLS;
+    memset(b, ' ', HUD_COLS);
     memcpy(b, s, n);
-    b[SCR_COLS] = 0;
+    b[HUD_COLS] = 0;
     hud_text(row, 0, b);
 }
 
+#ifdef HUD_SHORT                        /* (the C1P's ROM has all eight) */
+static const char *const arrows[8] = {
+    "\x10", "\x11", "\x12", "\x13", "\x14", "\x15", "\x16", "\x17",
+};
+#else
 static const char *const arrows[8] = {
     "\x1C ", "\x1C\x1F", "\x1F ", "\x1D\x1F", "\x1D ", "\x1E\x1D", "\x1E ", "\x1E\x1C",
 };
+#endif
 
 #ifdef HUD_PANEL
 /* the panel: whose shot and which, how far and from what, the club and
@@ -164,6 +176,141 @@ static void panel(void)
 }
 #endif
 
+#ifdef HUD_SHORT
+#if HUD_COLS < 48
+#define TXT_YDS " YARDS"
+#define TXT_BAR "  BAR "
+#else
+#define TXT_YDS " YDS"
+#define TXT_BAR "  "
+#endif
+/* to a column of the line: spaces, or cut there */
+static char *upto(char *end, uint8_t col)
+{
+    while (end < line + col)
+        *end++ = ' ';
+    end = line + col;
+    *end = 0;
+    return end;
+}
+
+/* The words of a screen of 24 letters or 48: the hole and the wind over the
+ * picture; under it whose shot, how far, the club (a row each, or all in
+ * one), then a row for the help or a message. */
+static uint8_t told[O_CLOCK + 1], told_club;    /* what the words were made from */
+static char told_name[NAME_LEN];
+static void hud(void)
+{
+    char *end, word[24];
+    uint8_t seat = st[O_SUBJECT], stick, putter;
+    memcpy(told, st, O_CLOCK + 1);
+    end = add(line, "HOLE ");
+    end = numstr(end, st[O_HOLE]);
+    end = add(end, " PAR ");
+    end = numstr(end, st[O_PAR]);
+    *end++ = ' ';
+    end = numstr(end, ST16(O_YARDS));
+#if HUD_COLS >= 48
+    add(end, " YDS");
+    end = upto(end + 4, 34);
+    end = add(end, st[O_WIND_MPH] ? "WIND " : "CALM");
+#else
+    *end++ = 'Y';
+    end = upto(end, HUD_COLS - (st[O_WIND_MPH] >= 10 ? 3 : 2));
+#endif
+    if (st[O_WIND_MPH]) {
+        end = numstr(end, st[O_WIND_MPH]);
+        add(end, arrows[((st[O_WIND_DIR] + 1) >> 1) & 7]);
+    }
+    put(0, line);
+    if (seat == NONE) {
+        put(R_WHO, view_hdr[SN_KIND] == SK_MAP ? "THE HOLE FROM ABOVE" : "");
+#if HUD_COLS < 48
+        put(R_DIST, "");
+        put(R_CLUB, "");
+#endif
+        return;
+    }
+    stick = mode == P_IDLE ? st[O_CLUB] : club;
+    told_club = stick;
+    memcpy(told_name, SEAT_NAME(seat), NAME_LEN);
+    putter = st[O_PUTT_FT] && stick + 1 == cat_clubs();
+    line[0] = ' ';
+    if (mine()) {
+        end = add(line + 1, "YOUR");
+    } else {
+        memcpy(line + 1, SEAT_NAME(seat), NAME_LEN);
+        line[1 + NAME_LEN] = 0;
+        end = line + strlen(line);
+#if HUD_COLS < 48
+        end = add(end, "'S");
+#endif
+    }
+    end = add(end, " SHOT ");
+    end = numstr(end, st[O_STROKE]);
+#if HUD_COLS < 48
+    if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM)     /* the shot clock, at the row's end */
+        numstr(upto(end, HUD_COLS - 3), st[O_CLOCK]);
+    put(R_WHO, line);
+    end = line + 1;
+#else
+    end = add(end, "  ");
+#endif
+    end = numstr(end, ST16(O_DIST));
+    end = add(end, st[O_UNIT] ? " FEET  " : TXT_YDS "  ");
+    if (st[O_FALL_PCT] && st[O_UNIT]) { /* (on the green: which way it falls) */
+        end = add(end, "FALL ");
+        end = add(end, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
+        *end++ = '0' + st[O_FALL_PCT] / 10;
+        *end++ = '.';
+        *end++ = '0' + st[O_FALL_PCT] % 10;
+        *end = 0;
+    } else {
+        cat_lie(st[O_LIE], word);
+        end = add(end, word);
+    }
+#if HUD_COLS < 48
+    put(R_DIST, line);
+    end = add(line, " CLUB ");
+#else
+    end = add(end, "  ");
+#endif
+    cat_club(stick, word);
+    end = add(end, word);
+    end = add(end, putter ? TXT_BAR : "  ");
+    end = numstr(end, putter ? st[O_PUTT_FT] : cat_carry(stick));
+    add(end, putter ? " FEET" : TXT_YDS);
+#if HUD_COLS < 48
+    put(R_CLUB, line);
+#else
+    if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM)
+        numstr(upto(line + strlen(line), HUD_COLS - 3), st[O_CLOCK]);
+    put(R_WHO, line);
+#endif
+}
+
+/* A new state: the words are 90 ms of a 1 MHz 6502, and most states only
+ * count the shot clock down, over a swing too. Then its figures alone. */
+static void hud_state(void)
+{
+    char *end;
+    if (memcmp(told, st, O_CLOCK) || told[O_CLOCK] == 0xFF || st[O_CLOCK] == 0xFF || st[O_SUB] != SS_AIM
+        || st[O_SUBJECT] == NONE || told_club != (mode == P_IDLE ? st[O_CLUB] : club)
+        || memcmp(told_name, SEAT_NAME(st[O_SUBJECT]), NAME_LEN)) {
+        hud();
+        return;
+    }
+    if (told[O_CLOCK] == st[O_CLOCK])
+        return;
+    told[O_CLOCK] = st[O_CLOCK];
+    for (end = numstr(line, st[O_CLOCK]); end < line + 3; ++end)
+        *end = ' ';
+    *end = 0;
+    hud_text(R_WHO, HUD_COLS - 3, line);
+}
+#define HUD_STATE() hud_state()
+#else
+#define HUD_STATE() hud()
 static void hud(void)
 {
     char *p, v[24];
@@ -288,6 +435,15 @@ static void hud(void)
 #endif
 #endif
 }
+#endif
+
+#ifdef HUD_SHORT                        /* (the power goes in after " POWER ": power_row) */
+#define TXT_TAKE " POWER    % SPACE: TAKE"
+#define TXT_LINE " POWER    % SPC ON LINE"
+#else
+#define TXT_TAKE " POWER    %   " TXT_FIRE ": TAKE IT"
+#define TXT_LINE " POWER    %   " TXT_FIRE " ON THE LINE"
+#endif
 
 #ifdef __SPECTRUM__
 /* The last shot's yards, after a line that ends at P: 32 columns hold the
@@ -310,18 +466,18 @@ static void message_row(void)
     if (mode == P_AIM) {
         put(R_HELP, TXT_AIM);
     } else if (mode == P_UP || mode == P_DOWN) {
-        put(R_HELP, mode == P_UP ? " POWER    %   " TXT_FIRE ": TAKE IT" : " POWER    %   " TXT_FIRE " ON THE LINE");
+        put(R_HELP, mode == P_UP ? TXT_TAKE : TXT_LINE);
         power_row();
     } else {
         put(R_HELP, "");
     }
 #else
     if (mode == P_AIM) {
-        put(3, TXT_AIM);
+        put(R_HELP, TXT_AIM);
         return;
     }
     if (mode == P_UP || mode == P_DOWN) {
-        put(3, mode == P_UP ? " POWER    %   " TXT_FIRE ": TAKE IT" : " POWER    %   " TXT_FIRE " ON THE LINE");
+        put(R_HELP, mode == P_UP ? TXT_TAKE : TXT_LINE);
         power_row();
         return;
     }
@@ -334,13 +490,23 @@ static void message_row(void)
     memcpy(line + 1, SEAT_NAME(s), NAME_LEN);
     line[1 + NAME_LEN] = 0;
     p = line + strlen(line);
+#if HUD_COLS < 32
+    p = add(p, " ");
+#else
     p = add(p, ": ");
+#endif
     cat_msg(st[O_MSG], v);
     p = add(p, v);
     if (ST16(O_MSG_VAL) && st[O_MSG] < MSG_GIMME) {
 #ifdef __SPECTRUM__
         yards_row(p);
         return;
+#elif HUD_COLS < 32                       /* (the yards only where they fit) */
+        if (p < line + HUD_COLS - 4) {
+            *p++ = ' ';
+            p = numstr(p, ST16(O_MSG_VAL));
+            add(p, "Y");
+        }
 #else
         p = add(p, ", ");
         p = numstr(p, ST16(O_MSG_VAL));
@@ -437,7 +603,7 @@ static void begin_aim(void)
 
 void play_enter(void)
 {
-#ifdef HUD_PANEL
+#if defined(HUD_PANEL) || defined(HUD_SHORT)
     uint8_t row;
 #endif
     mode = P_IDLE;
@@ -446,7 +612,7 @@ void play_enter(void)
     placed = 0;
     shot_key = 0xFF;
     wait_sv = 0;
-#ifdef HUD_PANEL
+#if defined(HUD_PANEL) || defined(HUD_SHORT)
     for (row = 0; row <= HUD_ROWS; ++row)
         hud_clear(row);
 #else
@@ -492,7 +658,7 @@ void play_state(void)
     if (mode == P_IDLE && !playing && !seg_ready)
         pm_bar_off();                   /* (the flight is over: the gauge of its swing goes) */
 #endif
-    hud();
+    HUD_STATE();
     if (hud_n != st[O_MSG_N] || mode == P_IDLE)
         message_row();
     hud_n = st[O_MSG_N];

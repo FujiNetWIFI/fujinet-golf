@@ -49,6 +49,10 @@
 #                                  (tools/zxgo/refcheck.sh holds them to the server's screen)
 #   make fixture-zx                src/zxspectrum/test/fixture.h: its test scene and drive; build/zx-scenes:
 #                                  the scenes its rig feeds it, and what each should become
+#   make osic1p                    r2r/osic1p/golf.65d (Ohio Scientific Challenger 1P with the
+#                                  FujiNet card, 24x24 and 48x12: tools/osi/build.sh, cl65)
+#   make osic1p TEST=1             r2r/osic1p-test/golf.65d: with the offline test scenes
+#                                  (tools/osirig/refcheck.py)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -64,7 +68,7 @@ export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: astrocade studio2
-.PHONY: channelf channelf-rig
+.PHONY: channelf channelf-rig osic1p
 .PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
@@ -311,6 +315,12 @@ channelf-rig:
 studio2:
 	$(if $(TEST),TEST=$(TEST) OUT=build/studio2-fit R2R=build/studio2-fit) \
 	    $(if $(SERVER),SERVER=$(SERVER)) src/studio2/build.sh
+
+# The Ohio Scientific Challenger 1P: cc65 and 6502, both screen layouts on
+# one disk (tools/osi/build.sh; its tables from server/internal/osi, as the
+# Studio II's: cmd/osigen).
+osic1p:
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) tools/osi/build.sh
 
 fixture-intv:
 	@mkdir -p src/intv/test

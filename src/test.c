@@ -25,6 +25,11 @@
 #pragma rodata-name (pop)
 #endif
 
+#ifdef __OSIC1P__
+void __fastcall__ ovl_load(uint8_t overlay);
+uint8_t test_pose;              /* the rig's: the golfer in this pose, 1 on */
+uint8_t test_ready;
+#endif
 uint8_t test_scene, test_done;
 uint8_t test_bar, test_cur = 0x80;      /* the rig's: the gauge filled test_bar - 1 rows, its mark at test_cur */
 
@@ -34,6 +39,10 @@ void test_check(void)
     uint8_t n, k, barred = 0;
     const uint8_t *p;
     (void)t;
+#ifdef __OSIC1P__
+again:
+    test_ready = 1;
+#endif
     while (!test_scene) {               /* the rig's poke; a button: the game */
         tick();
 #ifdef TEST_TOUR
@@ -43,6 +52,10 @@ void test_check(void)
         if (ev_btn || ev_key != KEY_NONE)
             return;
     }
+#ifdef __OSIC1P__                       /* (the fixture is the ROOM overlay's: src/osic1p/golf.cfg) */
+    ovl_load(1);
+    memcpy(script, fx_script, sizeof(fx_script));
+#endif
     if (test_scene == 64) {
         for (n = 1; n <= SND_ROLL + 5; ++n) {
             snd_cue(n <= SND_ROLL ? n : UI_TICK + (n - SND_ROLL - 1), 0);
@@ -78,13 +91,25 @@ void test_check(void)
     }
     play_enter();
     if (test_scene & 16) {
+#ifndef __OSIC1P__
         memcpy(script, fx_script, sizeof(fx_script));
+#endif
         seg_ready = 1;
     }
     test_done = 1;
     for (;;) {
         tick();
         play_frame();
+#ifdef __OSIC1P__
+        if (!test_scene) {              /* (the rig's next scene, without a boot) */
+            test_done = barred = test_bar = test_pose = 0;
+            my_seat = NONE;
+            seg_ready = 0;
+            goto again;
+        }
+        if (test_pose && view_hdr[SN_KIND] == SK_VIEW)
+            pm_golfer(test_pose - 1, view_hdr[SN_BALLX], view_hdr[SN_BALLY]);
+#endif
         if (test_bar) {                 /* the rig's gauge (never over the player's own: +32) */
             pm_bar(test_bar - 1, test_cur);
             barred = 1;

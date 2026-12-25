@@ -143,8 +143,34 @@ void view_frame(void);          /* once a pass: what moves, put where it is now 
 #define BAR_LOW     31
 #define BAR_ZERO    104
 #endif
+/* The Challenger 1P (src/osic1p): the characters of its ROM, a cell of the
+ * card family each: two pixels by two on the 24x24 screen, a column of
+ * eight on the 48x12 (gen/osic1p, from the server's internal/osi). Four
+ * rows of 24 letters under the picture, or two of 48: words of their own
+ * (play.c's HUD_SHORT). */
+#ifdef __OSIC1P__
+#include "ositab.h"             /* gen/osic1p: server/cmd/osigen */
+#define VIEW_FAMILY FAM_CARD
+#define VIEW_P1     CELL_W
+#define VIEW_P2     CELL_H
+#define VIEW_P3     48
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    8
+#define HUD_SHORT
+#if CELL_W == 1
+#define HUD_ROWS    2
+#define HUD_COLS    48
+#else
+#define HUD_ROWS    4
+#define HUD_COLS    24
+#endif
+#endif
 #ifndef HUD_ROWS
 #define HUD_ROWS    3
+#endif
+#ifndef HUD_COLS
+#define HUD_COLS    SCR_COLS
 #endif
 
 /* The IBM PC: three programs from src/msdos (CGA's four colours, the

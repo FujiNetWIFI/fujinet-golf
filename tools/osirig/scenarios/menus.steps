@@ -1,0 +1,55 @@
+; The menus (NAME=- ROOM=-): the title, the name typed (with digits the
+; joystick shares), the server's rooms, a waiting room, its settings, a
+; course by its number, back out, and from the title back to CONFIG.
+wait "PRESS SPACE" 90
+sleep 1
+shot @/title.ppm
+key SPACE 0.2
+wait "YOUR NAME" 30
+sleep 0.5
+type OSI457
+sleep 0.5
+shot @/name.ppm
+key RETURN 0.2
+wait "THE ROOMS" 60
+sleep 1
+key A 0.15
+sleep 0.5
+shot @/rooms.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 60
+sleep 2
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key P 0.15
+sleep 1
+shot @/settings.ppm
+key N 0.15
+sleep 0.4
+shot @/number0.ppm
+key 2 0.15
+sleep 0.5
+shot @/number1.ppm
+key RETURN 0.15
+sleep 1.5
+shot @/number2.ppm
+; the joystick is not digits here
+hold JOY DOWN
+sleep 0.2
+release JOY DOWN
+sleep 0.5
+shot @/joy.ppm
+key ESC 0.2
+wait "THE ROOMS" 60
+key ESC 0.2
+wait "PRESS SPACE" 60
+peek @_ovl_loads@ 2
+key ESC 0.2
+sleep 3
+dump
+shot @/quit.ppm
+pass

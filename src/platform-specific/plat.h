@@ -59,6 +59,15 @@ extern uint8_t kbd_fire_at;
 uint8_t test_tour(void);
 #endif
 
+#ifdef __OSIC1P__
+/* The C1P's keys are read once a jiffy, late when a pass is long: the
+ * jiffy the button was seen down in is kept (src/osic1p/input.c). The
+ * title has a key of its own: ESC, back to CONFIG. */
+extern uint8_t kbd_fire_at;
+#define PLAT_FIRE_AT kbd_fire_at
+uint8_t __fastcall__ plat_title_key(uint8_t key);
+#endif
+
 /* what HELLO says this machine is */
 #if defined(__ATARI5200__)
 #define PLAT_ID   PLAT_ATARI5200
@@ -74,6 +83,8 @@ uint8_t test_tour(void);
 #define PLAT_ID   PLAT_H89
 #elif defined(__SPECTRUM__)
 #define PLAT_ID   PLAT_ZXSPECTRUM
+#elif defined(__OSIC1P__)
+#define PLAT_ID   PLAT_OSIC1P
 #elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
 #ifdef DOS_VGA
 #define PLAT_ID   PLAT_MSDOS_VGA
@@ -87,7 +98,7 @@ uint8_t test_tour(void);
 #endif
 /* Every byte the link hands over is counted (the Atari: nstream.s as it
  * takes them from its ring; the Adam: nstrans.c from the packets read). */
-#ifdef __H89__                   /* (no ornament: every cell is a byte down a serial line) */
+#if defined(__H89__) || defined(__OSIC1P__)    /* (no ornament: every cell is a byte down a serial line) */
 #define PLAT_CAPS (CAP_EXACT | CAP_PLAIN)
 #else
 #define PLAT_CAPS CAP_EXACT

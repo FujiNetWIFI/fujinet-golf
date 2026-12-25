@@ -98,7 +98,7 @@ These are starting points, not promises: each port begins with step 1.
 | CoCo 1/2, CoCo 3 | free | done: `src/coco`, `src/coco2`, `src/coco3`. PMODE 3's four colours (64K); the GIME's 320 by 200 in sixteen |
 | IBM PC | free | done: `src/msdos`. Three programs: CGA's 4 colours by dither, the PCjr's and the Tandy 1000's 16, VGA's and MCGA's 256 shaded |
 | Heathkit H89 | card 2x2, ink on paper | done: `src/h89`. The H19's characters, one a class, 64 by 22, for CP/M and HDOS; a terminal on a serial line, so every byte is counted |
-| OSI Challenger 1P | free | character-ROM blocks, one bit |
+| OSI Challenger 1P | card 2x2; 1x8 | done: `src/osic1p` (the shared C). The character ROM's blocks, a hue a cell with the 630 board; 48 by 38 on the 24x24 screen, 48 by 72 on the 48x12 |
 | TRS-80 Model I | free | 128x48 blocks, one bit |
 | BBC Micro | free | mode 1 or 4 |
 
@@ -1026,3 +1026,46 @@ in it knows which, except the sound.
 - **zsdcc**: `-SO2`; `-SO3` drops stores. Even so it lost the count of a
   `0x80 >> (n & 7)` in a loop, with no warning: a mask that moves is used.
 - **Tested** on FujiNet Go Spectrum Desktop's core, as the README says.
+
+## The OSI Challenger 1P: a character ROM, two screens, and 1 MHz
+
+`src/osic1p` is the shared C under cc65, with 6502 assembler where time
+counts (`vfeed.s` the picture's decoder, `kb.s`, `snd.s`, `nsfast.s` the
+link, `ovl.s`). The machine's layer is FujiBarrage's C1P client's.
+
+- **There is no bitmap and no character can be redefined**, so the picture
+  is the ROM's own blocks: quarters, halves and slopes for a cell of two
+  pixels by two on the 24x24 screen, fills from the top or the bottom for
+  a column of eight on the 48x12. That is `FAM_CARD` with cells of 2 by 2
+  and of 1 by 8. The two screens are a program each on one disk; the boot
+  track picks by CONFIG's setting.
+- **The 630 board gives a cell one hue**, bright and dim, either way
+  round. So a class is a flat fill in a hue (sky black, fairway bright
+  green, rough dim green), and where two meet only one of them has its own
+  colour unless they are the two halves of a hue
+  (`server/internal/osi`). With no 630 the same cells are plain
+  characters, and trees and water are told apart by their shape.
+- **What moves is characters over the picture's cells.** Nothing is kept
+  of what they cover: a cell is worked out from the picture and where the
+  things are, so to move one is to show the cells it leaves and those it
+  comes to.
+- **Memory is the card's 24K**, so the program is a resident part and two
+  overlays read from its own disk: ROOM (the title, the name, the rooms,
+  the waiting room, the tune) and PLAY (the round and the scorecard, so
+  the card opens in the middle of a hole with no load).
+  `tools/osi/build.sh` links twice, the second time with the window sized
+  to the larger one.
+- **Nothing interrupts and the frame cannot be read**: the clock is the
+  card's millisecond count, in 60ths. A pass that comes late is made up by
+  one that does not wait.
+- **The words are slow**: all of them take 90 ms, which was a hitch in
+  the swing at each second of the shot clock. `hud_state()` draws only the
+  clock's figures when only the clock changed, and the keyboard is read
+  between rows, so a short tap is not lost under a drawing.
+- **Joystick 1 is wired across the keys 4 to 7**: they are the joystick
+  except where a screen has digits typed.
+- **Tested** as the README says, on FujiNet Go OSI Desktop's core: the
+  picture on both screens with colour and without, cell for cell; then
+  live against a private `golfd`: whole rounds against a bot, beside
+  another player, every screen, the link cut, stalled, the first frame
+  lost, a byte garbled, and no server. Not on a real C1P yet.

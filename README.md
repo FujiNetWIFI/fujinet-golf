@@ -13,8 +13,8 @@ rows of cards all see the same shot land in the same place.
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
-  Bally Astrocade, the Fairchild Channel F, the RCA Studio II and the
-  ZX Spectrum.
+  Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
+  Spectrum and the Ohio Scientific Challenger 1P.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -249,6 +249,22 @@ and BREAK (CAPS SHIFT and SPACE) is ESC; at the title BREAK goes back to
 CONFIG. A 128K's sound chip plays the sounds and the title's tune, a 48K's
 loudspeaker does it without one.
 
+**On the Ohio Scientific Challenger 1P** (the FujiNet card;
+`tnfs://apps.irata.online/OSI/Golf.65d`, your own build
+`r2r/osic1p/golf.65d`): one disk plays on the 24x24 screen and on the
+Series II's 48x12, whichever CONFIG is set to, in colour and with sound
+with a 630 board (CONFIG's colour setting), in black and white and silent
+without one. The picture is made of the machine's own characters: 48
+pixels by 38 on the 24x24 screen, 48 by 72 on the 48x12. `O` and `P` aim
+(held at the picture's edge they turn the view), `Q` and `A` pick the club
+and move in lists, and joystick 1 does both; SPACE or its button is FIRE.
+`M` is the map and `S` the scorecard, and either again goes back; ESC
+leaves, and from the title goes back to CONFIG. In the waiting room the
+host's `Q` and `A` pick a line and `O` and `P` change it, `N` types a
+course's number (RETURN takes it), and SPACE starts the round. Part of the
+program is read from the disk when a round starts and ends: leave it
+mounted.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -329,6 +345,8 @@ every server has are in `server/courses/` (drafts made by
     make zxspectrum              r2r/zxspectrum/golf.tap (one tape for every Spectrum from the 48K up;
                                  z88dk's zsdcc, in the defoogi container, and fujinet-lib from
                                  ~/Workspace/fujinet-lib)
+    make osic1p                  r2r/osic1p/golf.65d (a disk for the FujiNet card, both screens' programs
+                                 on it; cc65, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -542,6 +560,19 @@ defaults to `us`.
   dumps it saves to the model; `tools/zxgo/timing.py` reads a traced shot.
   `tools/zxgo/rounds.sh OUT` plays eleven whole rounds side by side: every
   model, and the 48K through each bad link of `tools/rigs`.
+- `tools/osirig/refcheck.py OUT`: the Challenger 1P's picture on FujiNet
+  Go OSI Desktop's core: the test disk booted on each screen, with the
+  630's colour and without, four scenes each, then with the golfer in
+  every pose, the aim mark, the gauge, and the gauge gone; each cell's
+  character and colour held to the server's own (`server/internal/osi`):
+  0 different is the gate.
+- `tools/osirig/rig.sh STEPS OUT`: the Challenger 1P live: the same core
+  and its FujiNet with a private `golfd` in a network namespace, booted
+  through CONFIG and driven by `tools/osirig/scenarios/*.steps` (keys
+  held, words waited for on the screen, memory by the map's names,
+  pictures, a WAV). `PREFS` is the screen and the colour, `PROXY` a proxy
+  of `tools/rigs`, `EXTRA` a rig player beside it. `tools/osirig/play.sh`
+  opens it in the desktop's window to play by hand.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
@@ -551,8 +582,8 @@ defaults to `us`.
   it: the golfer's pose, the gauge, a message); `-as vcs -words` (and
   `vcspal`) the Atari 2600's, as its television shows it; `-as astro -words`
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
-  Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as h19
-  -words` the H19's,
+  Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
+  -words` and `-as osi48 -words` the Challenger 1P's; `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -594,4 +625,6 @@ defaults to `us`.
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |
 | `server/internal/zx` | the Spectrum's colours, cells, things, gauge, golfer and words, byte for byte: the client's tables, its test scenes and what each becomes are written from it (`cmd/zxgen`, `cmd/zxcheck`) |
+| `src/osic1p/` | the Ohio Scientific Challenger 1P: the shared C under cc65, a resident part and two overlays read from the disk (before a round, the round); the picture's decoder, the keyboard, the tone and the overlay loader in 6502 assembler |
+| `server/internal/osi` | the C1P's characters for each class, its two screens, the things on them, the gauge: the client's tables are written from it (`cmd/osigen`), and the screens the rig holds it to |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |
