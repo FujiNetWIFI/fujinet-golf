@@ -1,0 +1,43 @@
+# eight players, eighteen holes: the room, the card's pages, a while of play
+# (DEVSET=holes=0,bots=7,clock=1)
+wait 260
+raw room.raw
+pad 10
+wait 6
+pad 0
+until _st 1 1800
+wait 100
+film play.film 9 _sp_ball 20
+until _view_whole 1 900
+wait 60
+raw tee.raw
+pad 40
+wait 6
+pad 0
+wait 60
+raw card1.raw
+pad 8
+wait 6
+pad 0
+wait 40
+raw card2.raw
+pad 8
+wait 6
+pad 0
+wait 40
+raw card3.raw
+pad 40
+wait 6
+pad 0
+wait 30
+poke _play_auto 2
+wait 1700
+raw play.raw
+pad 40
+wait 6
+pad 0
+wait 60
+raw cardb.raw
+film end 0
+dump ram.bin 0x0000 0x8000
+peek _net_resyncs

@@ -143,6 +143,27 @@ void view_frame(void);          /* once a pass: what moves, put where it is now 
 #define BAR_LOW     31
 #define BAR_ZERO    104
 #endif
+/* The NES (src/nes): 18 of the screen's 30 rows of tiles, each pixel its
+ * own; a block of two by two tiles has one of four palettes, whose colours
+ * and which the server chooses, the dark in all of them. The numbers are
+ * the server's internal/nes's; the gauge's zones end where sprites do. */
+#ifdef __NES__
+#define VIEW_W      256
+#define VIEW_H      144
+#define VIEW_PAR    73
+#define VIEW_FAMILY FAM_TILE
+#define VIEW_P1     16
+#define VIEW_P2     16
+#define VIEW_P3     4
+#define VIEW_FG     (1 << C_DARK)
+#define SCRIPT_BUF  512
+#define GOLFER_H    40
+#define HUD_ROWS    6
+#define BAR_G       88
+#define BAR_MAX     96
+#define BAR_LOW     31
+#define BAR_ZERO    112
+#endif
 /* The Challenger 1P (src/osic1p): the characters of its ROM, a cell of the
  * card family each: two pixels by two on the 24x24 screen, a column of
  * eight on the 48x12 (gen/osic1p, from the server's internal/osi). Four

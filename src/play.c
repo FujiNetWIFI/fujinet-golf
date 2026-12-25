@@ -109,6 +109,10 @@ static void put(uint8_t row, const char *s)
 static const char *const arrows[8] = {
     "\x10", "\x11", "\x12", "\x13", "\x14", "\x15", "\x16", "\x17",
 };
+#elif defined(__NES__)                  /* (next to the wind's figures: no space) */
+static const char *const arrows[8] = {
+    "\x1C", "\x1C\x1F", "\x1F", "\x1D\x1F", "\x1D", "\x1E\x1D", "\x1E", "\x1E\x1C",
+};
 #else
 static const char *const arrows[8] = {
     "\x1C ", "\x1C\x1F", "\x1F ", "\x1D\x1F", "\x1D ", "\x1E\x1D", "\x1E ", "\x1E\x1C",
@@ -315,7 +319,13 @@ static void hud(void)
 {
     char *p, v[24];
     uint8_t s = st[O_SUBJECT];
-#if SCR_COLS < 40                       /* (from the row's first column: the wind must fit) */
+#ifdef __NES__                          /* (a television hides the first column) */
+    p = add(line, " HOLE ");
+    p = numstr(p, st[O_HOLE]);
+    p = add(p, " PAR ");
+    p = numstr(p, st[O_PAR]);
+    p = add(p, " ");
+#elif SCR_COLS < 40                     /* (from the row's first column: the wind must fit) */
     p = add(line, "HOLE ");
     p = numstr(p, st[O_HOLE]);
     p = add(p, " PAR ");
@@ -329,13 +339,19 @@ static void hud(void)
     p = add(p, "  ");
 #endif
     p = numstr(p, ST16(O_YARDS));
+#ifdef __NES__
+    p = add(p, " YD");
+#else
     p = add(p, " YDS");
+#endif
     while (p < line + C_WIND)
         *p++ = ' ';
     if (st[O_WIND_MPH]) {
         p = add(p, "WIND ");
         p = numstr(p, st[O_WIND_MPH]);
+#ifndef __NES__
         *p++ = ' ';
+#endif
         p = add(p, arrows[((st[O_WIND_DIR] + 1) >> 1) & 7]);
     } else {
         p = add(p, "CALM");
@@ -445,7 +461,7 @@ static void hud(void)
 #define TXT_LINE " POWER    %   " TXT_FIRE " ON THE LINE"
 #endif
 
-#ifdef __SPECTRUM__
+#if defined(__SPECTRUM__) || defined(__NES__)
 /* The last shot's yards, after a line that ends at P: 32 columns hold the
  * longest name and lie only without the indent, the comma and the word. */
 static void yards_row(char *ptr)
@@ -498,7 +514,7 @@ static void message_row(void)
     cat_msg(st[O_MSG], v);
     p = add(p, v);
     if (ST16(O_MSG_VAL) && st[O_MSG] < MSG_GIMME) {
-#ifdef __SPECTRUM__
+#if defined(__SPECTRUM__) || defined(__NES__)
         yards_row(p);
         return;
 #elif HUD_COLS < 32                       /* (the yards only where they fit) */
@@ -541,7 +557,7 @@ static void show_aim(void)
 #endif
 
 static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
-#if defined(TMS9918) || defined(__SPECTRUM__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__)
 static uint8_t posed_s;                 /* ...and for whom: he wears his seat's colour */
 #endif
 static void pose(uint8_t n);
@@ -582,7 +598,7 @@ static void pose(uint8_t n)
     if (n == posed)
         return;
     posed = n;
-#if defined(TMS9918) || defined(__SPECTRUM__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__)
     posed_s = st[O_SUBJECT];
 #endif
     if (view_hdr[SN_KIND] == SK_VIEW && hdr16(SN_BALLX) != 0xFFFFu)
@@ -663,7 +679,7 @@ void play_state(void)
         message_row();
     hud_n = st[O_MSG_N];
     if (ready() && placed == view_sv && !playing) {
-#if defined(TMS9918) || defined(__SPECTRUM__)
+#if defined(TMS9918) || defined(__SPECTRUM__) || defined(__NES__)
         /* the next player from the same spot: the picture is the same one,
          * the golfer is not (his colour; at address) */
         if (st[O_SUBJECT] != NONE && st[O_SUBJECT] != posed_s && mode < P_UP) {

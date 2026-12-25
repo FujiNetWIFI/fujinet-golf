@@ -1,0 +1,57 @@
+# NAME= ROOM=: the title, the name on the letter wheel, the rooms, one of them
+wait 400
+raw title.raw
+wav title.wav 2080
+pad 10
+wait 4
+pad 0
+wait 60
+raw name0.raw
+pad 1
+wait 4
+pad 0
+wait 20
+pad 10
+wait 4
+pad 0
+wait 20
+pad 2
+wait 4
+pad 0
+wait 20
+pad 10
+wait 4
+pad 0
+wait 20
+raw name.raw
+pad 80
+wait 6
+pad 0
+wait 300
+raw rooms.raw
+peek _my_name 9
+pad 2
+wait 6
+pad 0
+wait 30
+raw rooms2.raw
+pad 10
+wait 6
+pad 0
+wait 200
+raw room.raw
+pad 2
+wait 6
+pad 0
+wait 30
+pad 8
+wait 6
+pad 0
+wait 40
+raw room2.raw
+pad 80
+wait 6
+pad 0
+wait 200
+raw left.raw
+guard

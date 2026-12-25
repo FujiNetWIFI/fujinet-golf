@@ -118,7 +118,11 @@ static void wait_draw(void)
             if (i == my_seat)
                 add(p, i == st[O_HOST] ? " (YOU)" : "YOU");
         }
+#ifdef __NES__                          /* (two seats' rows share their colours) */
+        row(ROW_SEATS + i, PAL_SEAT + i, line);
+#else
         row(ROW_SEATS + i, (k & SF_USED) ? PAL_SEAT + i : PAL_DIM, line);
+#endif
     }
     for (i = 0; i < N_SETTINGS; ++i) {
         cat_label(i, v);
@@ -149,10 +153,16 @@ static void wait_draw(void)
     if (host()) {
 #ifdef __SPECTRUM__                     /* (a keyboard first) */
         row(ROW_HELP - 1, PAL_HEAD, " SPACE: PLAY    QAOP: CHANGE");
+#elif defined(__NES__)                  /* (no digits: the pad goes along the courses) */
+        row(ROW_HELP - 1, PAL_HEAD, " A: PLAY        PAD: CHANGE");
 #else
         row(ROW_HELP - 1, PAL_HEAD, " FIRE: PLAY     STICK: CHANGE");
 #endif
+#ifdef __NES__
+        row(ROW_HELP, PAL_HEAD, " START: LEAVE");
+#else
         row(ROW_HELP, PAL_HEAD, " 0-9: A COURSE BY ITS NUMBER");
+#endif
         return;
     }
     row(ROW_HELP - 1, PAL_TEXT, "");
@@ -460,6 +470,9 @@ void card_draw(void)
 #ifdef __SPECTRUM__
 #define CARD_MORE "O P: MORE HOLES"
 #define CARD_ON   "SPACE: GO ON"
+#elif defined(__NES__)
+#define CARD_MORE "PAD: MORE HOLES"
+#define CARD_ON   "A: GO ON"
 #else
 #define CARD_MORE "STICK: MORE HOLES"
 #define CARD_ON   "FIRE: GO ON"

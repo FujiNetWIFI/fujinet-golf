@@ -89,7 +89,8 @@ These are starting points, not promises: each port begins with step 1.
 | MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
 | ZX Spectrum | cell 8x8 | done: `src/zxspectrum` (the shared C). 256 by 136, two colours a cell, for every model from the 48K up on one tape; what moves is composed with the picture, a cell at a time |
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
-| NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
+| NES | tile 16x16, 4 palettes | done: `src/nes` (the shared C). 256 by 144, a colour a pixel, each block of 16 by 16 one of four palettes; sprites for what moves. No cartridge board yet: emulation only |
+| Master System | tiles | the NES's family with two palettes a tile might do; a tile budget instead of a bitmap |
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
 | Channel F | free | done: `src/channelf`, all assembler. 102 by 46 and two rows of words; three colours and a row's pale one, sky over the horizon and land under it; no sprites, a pixel written at a time |
 | Arcadia 2001 | free | done: `src/arcadia`, all assembler. 48 by 48 blocks, two inks on two grounds, and two rows of words; four sprites and four characters of its own for what moves |
@@ -970,6 +971,48 @@ hardware layer is FujiBarrage's Arcadia client's.
   stalled, RESET, a full room, joining late, the shot clock run out, no
   server, and from CONFIG; and most of it again on FujiNet Go Arcadia
   Desktop's core, at 50 Hz too. Not on a real console yet.
+
+## The NES: a bitmap in the cartridge's RAM, and a palette a block
+
+`src/nes` is the shared C under cc65, for the FujiNet NES cartridge: MMC3,
+256K of PRG, 32K of CHR-RAM, 8K of work RAM. Its frame and its link are
+FujiBarrage's NES client's. There is no cartridge board yet: everything here
+is true of FujiNet Go NES (MesenCE) and MAME, and nothing else.
+
+- **The picture is a bitmap**: 32 by 18 tiles, each its own, so a pixel has
+  any of four slots. A block of 16 by 16 takes three of them from one of
+  four palettes, the fourth being every palette's: the dark. That is a
+  family of its own, `FAM_TILE`: the server fits palettes and blocks to each
+  view (`server/internal/project/fittile.go`), and a hazard is never the
+  class that gives way.
+- **The colours** (`server/internal/nes`): one hue a class out of the
+  chip's 54, a red shirt or a blue one by the seat.
+- **Two copies of the picture** fit in CHR-RAM, ten 1K banks each. A scene is
+  decoded eight lines at a time into the cartridge's RAM, and sent on to the
+  copy that does not show, below the picture and in the vertical blank; when
+  it is whole, the banks, the palettes, the blocks' palettes and the sprites
+  change in one blank. The old view stays up until then.
+- **One frame** switches the two CHR windows five times, each while the
+  other one shows, then turns the picture off for the eight dark lines under
+  it: there the words' colours go in, a palette in each line's blank, and
+  the font's bank. After the words the chip is free for the queue and the
+  picture's tiles.
+- **What moves is sprites**, at most seven on a line of the chip's eight, so
+  nothing blinks: the ball and its shadow, the aim mark, the gauge down the
+  left with its falling mark, the golfer (15 at most), the pin.
+- **The text screens** are the other name table, a font in four forms (three
+  inks, and black on white). Two rows share their colours, so the players
+  are in pairs, two to a palette.
+- **The link** is asked again while a pass waits for its frame, and the next
+  bytes are sent for while these are decoded (`CREDIT_FIRST`): a view is
+  there in some two thirds of a second.
+- **The sound**: the cues on a pulse, the triangle and the noise; the
+  title's tune on all four, its melody echoed on the second pulse. A PAL
+  console has tables of its own, to be in tune.
+- **Tested** as the README says: 1,790 screens dot for dot on NTSC, PAL and
+  a Dendy, 600 of them in MAME too; whole rounds with every filmed screen
+  held to the model, the first frame lost, a byte garbled, the link cut and
+  stalled; eight players, eighteen holes' card, the name, the rooms.
 
 ## The RCA Studio II: one bit, a keypad, and a cartridge that draws
 

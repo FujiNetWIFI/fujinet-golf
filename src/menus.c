@@ -9,6 +9,9 @@
 #include "plat.h"
 #include "sound.h"
 
+#ifdef __NES__                          /* (the helpers are every overlay's: the fixed banks) */
+#pragma code-name (push, "CODE")
+#endif
 static uint8_t prev_dir;
 
 void tick(void)
@@ -98,6 +101,9 @@ void message(const char *a, const char *b, uint8_t frames)
         tick();
 }
 
+#ifdef __NES__
+#pragma code-name (pop)
+#endif
 #ifdef __OSIC1P__                /* (from here on: the ROOM overlay, src/osic1p/ovl.s) */
 #pragma code-name (push, "OVRCODE")
 #pragma rodata-name (push, "OVRRODATA")
@@ -215,7 +221,7 @@ void name_entry(void)
     scr_row(11, PAL_HILITE);
 #endif
 #ifdef NAME_WHEEL
-    centre(16, "UP/DOWN: LETTER  FIRE: TAKE IT");
+    centre(16, "UP/DOWN: LETTER  " TXT_FIRE ": TAKE IT");
     centre(18, "LEFT: BACK  START: DONE");
 #elif !defined(__OSIC1P__)
     centre(16, "TYPE IT, THEN " TXT_RETURN);
@@ -244,6 +250,9 @@ void name_entry(void)
         scr_inverse(11, (SCR_COLS - NAME_LEN) / 2 + n, 1);
 #endif
         tick();
+#ifdef __NES__                          /* (START, B: src/nes/input.c's ESC and M) */
+        ev_key = ev_key == KEY_ESC ? KEY_RETURN : ev_key == 'M' ? KEY_BACK : KEY_NONE;
+#endif
         if (ev_key == KEY_RETURN && n)
             break;
 #ifdef NAME_WHEEL
@@ -302,7 +311,9 @@ uint8_t room_list(void)
 #define ROOM_NAME 14
     scr_text(4, 4, "ROOM          PLAYERS");
 #endif
-#ifdef __SPECTRUM__                     /* (32 columns, and longer words) */
+#ifdef __NES__
+    centre(21, "PAD, THEN A.  START: BACK");
+#elif defined(__SPECTRUM__)             /* (32 columns, and longer words) */
     centre(21, "Q/A, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
 #elif SCR_COLS < 32
     centre(21, "Q A, THEN " TXT_FIRE);

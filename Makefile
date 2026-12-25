@@ -75,6 +75,7 @@ export FUJINET_LIB
 .PHONY: astrocade studio2
 .PHONY: channelf channelf-rig osic1p arcadia arcadia-rig
 .PHONY: zxspectrum gen-zx fixture-zx
+.PHONY: nes gen-nes scenes-nes
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -262,6 +263,23 @@ fixture-zx:
 	cd server && go run ./cmd/zxgen -scenes ../build/zx-scenes -fixture ../src/zxspectrum/test/fixture.h
 build/fnlib-zx/fujinet-zxspectrum.lib:
 	tools/z80/fnlib_zx.sh $(FNLIB_ZX) $(FNLIB_ZX_COMMIT) build/fnlib-zx
+
+# The NES (src/nes): MMC3, for the FujiNet NES cartridge (there is no board
+# yet: it runs in FujiNet Go NES and MAME). The tables are from the server's
+# model of the screen (server/internal/nes); fujinet-lib from an unmerged
+# branch of fujinet-lib-experimental, add-nes, at a commit of a worktree.
+# TEST=1: r2r/nes-test, with the test scenes and the rig's hook (scenes-nes
+# writes what the rig holds it to: tools/nessim/scenecheck.py).
+FNLIB_NES ?= $(HOME)/Workspace/fnlib-nes
+nes: gen-nes build/fnlib-nes/fujinet-nes.lib $(if $(TEST),scenes-nes)
+	defoogi $(MAKE) -f tools/nes/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)") $(if $(XAFLAGS),XAFLAGS="$(XAFLAGS)")
+gen-nes: gen/config.h FORCE
+	cd server && go run ./cmd/nesgen -o ../gen/nes
+	$(PYTHON) tools/nes/mksnd.py gen/nes/snddata.s
+scenes-nes:
+	cd server && go run ./cmd/nesgen -scenes ../build/nes-scenes -fixture ../build/nes-fix/fixture.h
+build/fnlib-nes/fujinet-nes.lib: tools/nes/mkfnlib.sh
+	tools/nes/mkfnlib.sh $(FNLIB_NES) build/fnlib-nes
 
 # The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
 # (tools/coleco/build.sh: z88dk's z80asm).

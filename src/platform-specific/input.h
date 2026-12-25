@@ -67,6 +67,15 @@
 #define TXT_FIRE   "SPACE"
 #define TXT_STICK  "ARROWS"
 #define TXT_GAP    " "
+#elif defined(__NES__)          /* (the pad: src/nes/input.c; 32 columns) */
+#define TXT_ESC    "START"
+#define TXT_CARD   "SELECT"
+#define TXT_RETURN "A"
+#define TXT_AIM    " \x1E\x1F AIM  \x1C\x1D CLUB  A:HIT  B:MAP"
+#define TXT_WAIT_HOST " WAIT FOR THE HOST. START: LEAVE"
+#define TXT_FIRE   "A"
+#define TXT_STICK  "PAD"
+#define TXT_GAP    " "
 #elif defined(__OSIC1P__)       /* (O and P, Q and A; or joystick 1. 24 or 48 columns) */
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

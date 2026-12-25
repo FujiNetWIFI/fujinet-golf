@@ -14,7 +14,8 @@ rows of cards all see the same shot land in the same place.
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
-  Spectrum, the Ohio Scientific Challenger 1P and the Emerson Arcadia 2001.
+  Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001 and
+  the NES.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -235,6 +236,20 @@ ENTER is done. In the waiting room up and down go through the course and
 the host's settings, a line at a time, left and right change them, and
 FIRE starts the round.
 
+**On the NES** (an image for the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/nes/golf.nes`, your own build
+`r2r/nes/golf.nes`): there is no such board yet, so it plays in FujiNet Go
+NES and in MAME. The picture is 256 dots by 144 with a colour to each
+dot, and six rows of words are under it. The pad's left and right aim (a
+dot a tap; held they run, and at the picture's edge they turn the view), up
+and down pick the club, A swings: once to start, once for the power, once
+at the line. B is the hole from above, and back; B held with left or right
+turns the view. SELECT is the scorecard, and back; START goes back, and
+twice on the hole leaves the round. A name is picked on a wheel of letters:
+up and down turn it, A takes a letter, left or B rubs one out, START is
+done. In the waiting room up and down go through the course and the host's
+settings, left and right change them, and A starts the round.
+
 **On the RCA Studio II** (the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
 `r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
@@ -366,6 +381,8 @@ every server has are in `server/courses/` (drafts made by
                                  on it; cc65, on the host)
     make arcadia                 r2r/arcadia/golf.bin (the FujiNet cartridge's banked image, 36K;
                                  Macroassembler AS in ~/asl, on the host)
+    make nes                     r2r/nes/golf.nes (the FujiNet cartridge's image, MMC3, 256K; cc65, in
+                                 the defoogi container, and fujinet-lib from ~/Workspace/fnlib-nes)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -567,6 +584,21 @@ defaults to `us`.
   step `record` keeps every screen, and `server/cmd/arccheck` draws each
   from what the client had been told and holds it to that, words, sprites
   and all.
+- `make nes TEST=1 && tools/nessim/scenecheck.py`: the NES's picture on
+  FujiNet Go NES's core (`tools/nessim/build.sh` builds `nesrun`, which
+  steps it a frame at a time): 358 scenes (`server/cmd/nesgen` writes them)
+  through the client's decoder in pieces of any size, five sets of things
+  put on each, with the words: 0 of the screen's 61,440 dots different from
+  the server's own model, and nothing written to the picture chip while it
+  draws, is the gate. `--region pal` and `dendy` are the other consoles;
+  `tools/nessim/mamecheck.py` does the same in MAME.
+- `tools/nessim/rig.sh SCENARIO OUT`: the NES live: that core, a
+  FujiNet-PC (the RS232 build), a private `golfd` and a tap in a network
+  namespace, driven by a scenario of `tools/nessim/scenes`.
+  `tools/nessim/rounds.sh OUT` plays seven whole rounds side by side: NTSC,
+  PAL, a Dendy, and through each bad link of `tools/rigs`; every filmed
+  screen is held to the model by `server/cmd/nescheck`, words too.
+  `tools/nessim/play.sh` opens it in the desktop's window to play by hand.
 - `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
   Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
   device): eight scenes fed through the client's decoder with the aim
@@ -619,7 +651,7 @@ defaults to `us`.
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
   Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as osi24
   -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
-  the Arcadia's (`-with` likewise); `-as h19 -words` the H19's,
+  the Arcadia's and `-as nes -words` the NES's (`-with` likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -659,6 +691,8 @@ defaults to `us`.
 | `server/internal/chf` | the Channel F's palettes, fills, golfer, gauge, title and words, and its whole video memory: the client's tables are written from it, and the scenes and screens the rigs hold it to (`cmd/chfgen`, `cmd/chfcheck`) |
 | `src/arcadia/` | the Emerson Arcadia 2001: 2650 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image of 2K pages: the frame, input and the words' letters in the half that never moves; the link, the picture's decoder, what stands on it, the gauge, the shot's player, the hole, the room, the scorecard and the sounds a page each |
 | `server/internal/arcadia` | the Arcadia's cells, sprites, gauge and words, the screen byte for byte: the client's tables and test scenes are written from it (`cmd/arcgen`), and the screens the rigs hold it to (`cmd/arccheck`) |
+| `src/nes/` | the NES with the FujiNet cartridge: the shared C under cc65, in the fixed banks and four overlays; in 6502 assembler the frame's interrupts and the picture chip's queue, the scene's decoder, the sprites and the sound |
+| `server/internal/nes` | the NES's colours, sprites, gauge, golfer and words, dot for dot: the client's tables, its test scenes and what each becomes are written from it (`cmd/nesgen`), and the screens the rigs hold it to (`cmd/nescheck`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |

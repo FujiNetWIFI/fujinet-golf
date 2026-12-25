@@ -24,3 +24,4 @@ src/h89/test/*.slots
 tools/zxgo/zxprobe
 server/vcsgen
 tools/a26sim/vprobe
+tools/nessim/nesrun
