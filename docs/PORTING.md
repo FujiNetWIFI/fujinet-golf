@@ -91,7 +91,7 @@ These are starting points, not promises: each port begins with step 1.
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
-| Channel F | free | 102x58, a palette a row |
+| Channel F | free | done: `src/channelf`, all assembler. 102 by 46 and two rows of words; three colours and a row's pale one, sky over the horizon and land under it; no sprites, a pixel written at a time |
 | Arcadia 2001 | free or card | block graphics |
 | Odyssey 2 | card | characters only: the hardest |
 | RCA Studio II | free, one bit | done: `src/studio2`, all assembler. 64 by 96 in one bit, drawn and overlaid by the FujiNet cartridge; one tone |
@@ -851,6 +851,70 @@ ColecoVision's `play.asm`, `room.asm` and `card.asm` again.
   a FujiNet-PC built from the firmware FujiNet Go Astrocade Desktop pins
   (older than the fix that keeps a short read's bytes: the client never
   asks for more than is waiting).
+
+## The Fairchild Channel F: three colours, no sprites, and a pixel at a time
+
+`src/channelf` is all F8 assembler (Macroassembler AS), for the FujiNet
+cartridge: a banked image, 16K that never moves (the link, the picture's
+decoder, the letters, input, sound) and four 8K pages (the start and the
+lists; the hole and what moves on it; the waiting room and the scorecard;
+the sounds). Its hardware layer is FujiBarrage's Channel F client's; the
+game is the Astrocade's again, with the room to be simpler.
+
+- **The display is 128 by 64 pixels of two bits**, 102 by 58 of them on a
+  television: blue, red, green, or the row's own pale colour behind them,
+  which one of four palettes for each row picks: light blue, light grey,
+  light green, or white on black for words. HELLO says `FAM_FREE`: any
+  class on any pixel. No picture has sky and land on one row, so the
+  scene header's horizon (`SnHorizon`) is all the client needs: the light
+  blue over it, the light green under it. 46 rows are the picture and 12
+  the two rows of words.
+- **A class is a colour or a pattern of two** (`server/internal/chf`): sky,
+  fairway and green are the bare pale colour, the green dotted when it is
+  seen from off it; rough is green, water blue, sand half red, trees green
+  and blue. There is no white but on a row of words, so the ball is blue
+  on pale ground and pale on dark, the pin is red pole and all, and the
+  seats' shirts are red, blue or striped (green would be lost in the
+  rough).
+- **The video memory cannot be read, and is written a pixel at a time**:
+  five port writes, then nothing for some ninety clocks while the console
+  takes it (`SETTLE` in `build.sh`). The emulators draw a pixel written
+  too soon as if nothing were wrong, so the rigs count the clocks on every
+  run. The cartridge has 30K of RAM, so the picture is kept
+  there as well, a byte a pixel: what shows, what is under the aim mark,
+  the ball and the gauge, and the ground's class. The decoder writes only
+  the pixels that change from the last picture to this one; a new view
+  draws in about half a second, top to bottom, with the words still there.
+- **There are no sprites, so the things are pixels of the picture.** The
+  pin and the golfer become part of it (what he covers is kept); the aim
+  mark, the ball, its shadow and the gauge only show over it. Each is
+  drawn where it is new before it is taken away where it was, and a pixel
+  that would show the same is not touched, so nothing blinks. The aim mark
+  hangs in the sky, pointing at the horizon: on it, it hid the pin.
+- **The gauge** is in the picture's left eight columns: red over the full
+  swing, green, blue under the line, and a pale strip beside it that the
+  falling mark runs down.
+- **The words** are 24 letters a row, each a 3 by 5 pattern, and a shadow of
+  them in the cartridge's RAM: a letter that shows already is not drawn
+  again. The lists, the waiting room and the scorecard are nine rows of
+  them, so the room is two screens (the course and the seats; the host's
+  settings) and the scorecard is six holes to a page.
+- **The sound** is three fixed tones, no volume and no noise: cues are
+  their patterns, and the title's tune is made of rhythm more than pitch
+  (`tools/chf/mksnd.py`). The tones share a port with the row a pixel is
+  written to, so the drawing carries them.
+- **The controllers share the ports too**: a scan writes 0 to two of them,
+  so it is done once a pass and never inside a drawing.
+- **The console's RESET does not clear the cartridge's RAM**: the start sets
+  every byte it relies on, and comes back to the seat it had.
+- **Tested** as the README says: every built-in hole's picture and a
+  thousand screens of things held to the server's model pixel for pixel
+  in MAME, at three settle times and on a PAL console; then live against a
+  private `golfd` through a FujiNet-PC: whole rounds against bots, every
+  screen recorded on the way held to the model too; the first frame lost,
+  a byte garbled, the link cut and stalled, RESET, a full room, joining
+  late, the shot clock run out; and the screens again on FujiNet Go
+  Channel F Desktop's core and firmware, started from its CONFIG.
 
 ## The RCA Studio II: one bit, a keypad, and a cartridge that draws
 

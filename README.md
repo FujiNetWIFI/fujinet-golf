@@ -13,7 +13,7 @@ rows of cards all see the same shot land in the same place.
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
-  Bally Astrocade and the RCA Studio II.
+  Bally Astrocade, the Fairchild Channel F and the RCA Studio II.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -199,6 +199,24 @@ number, `=` takes it); the trigger starts the round. The swing gauge
 stands at the picture's left while it is up. While a new view is coming
 the picture is blank for a moment, the words still there.
 
+**On the Fairchild Channel F** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/channelf/golf.bin`, your own build
+`r2r/channelf/golf.bin`): the picture is 102 pixels by 46 rows, all the
+console shows across, in blue, red and green over a pale sky and pale
+green land, with two rows of 24 letters under it: the hole, its par, the
+wind and the shot clock; then the club and how far it goes, the way to the
+pin and the lie (or whose shot it is, or what the last shot did). The
+right hand controller plays. Left and right aim, and held at the picture's
+edge turn the view; twisting the knob aims finely; forward and back pick
+the club. Push it down to swing: once to start, once for the power, once
+at the line. Pull it up for the hole from above, and again to come back.
+On the console START is the scorecard, and back; MODE goes back, and then
+out of the room; TIME turns the sound off and on. (MAME calls MODE "HOLD"
+and HOLD "MODE".) A name is picked on a wheel of letters: forward and back
+turn it, a push takes a letter, a pull rubs one out, START is done. In the
+waiting room forward and back go down the course and the host's settings,
+left and right change them, and a push starts the round.
+
 **On the RCA Studio II** (the FujiNet cartridge;
 `tnfs://apps.irata.online/fujinet-golf/studio2/golf.st2`, your own build
 `r2r/studio2/golf.st2`): the picture is 64 dots by 96 lines in black and
@@ -290,6 +308,8 @@ every server has are in `server/courses/` (drafts made by
                                  for the cartridge's mailbox header)
     make astrocade               r2r/astrocade/golf.bin (the FujiNet cartridge's banked image, 40K; zmac
                                  1.3, built from its source in ~/Workspace/zmac-1.3, on the host)
+    make channelf                r2r/channelf/golf.bin (the FujiNet cartridge's banked image, 48K;
+                                 Macroassembler AS in ~/asl, on the host)
     make studio2                 r2r/studio2/golf.st2 (the FujiNet cartridge's image, 30K; Macroassembler
                                  AS in ~/asl, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
@@ -458,6 +478,25 @@ defaults to `us`.
   frame lost, a byte garbled, the link cut); `FNPC=` another FujiNet-PC
   (one built from the firmware FujiNet Go Astrocade Desktop pins).
   `poke PLAUTO 2` in a scenario plays the shots and passes the cards.
+- `tools/chf/gates.sh`: the Channel F's picture in MAME (`channelf` with
+  the FujiNet cartridge's slot): every built-in hole's scene through the
+  client's decoder, then a thousand screens of the golfer, the ball, the
+  aim mark and the gauge at random, each held to the server's own model
+  (`server/cmd/chfgen` writes them): 0 wrong is the gate, and no write to
+  a video port sooner after a strobe than the console can take it, which
+  `tools/chfsim/chfsim.py` counts in every run. Three builds: the usual
+  wait, a PAL console's on a PAL console, and the BIOS's.
+- `tools/chfrig/rig.sh SCENARIO OUT`: the Channel F live: MAME, a
+  FujiNet-PC (the RS232 build) and a private `golfd` in namespaces of
+  their own, driven by a scenario of `tools/chfsim/chfsim.py` (the
+  controller and the console's buttons by their own names, memory by the
+  listing's, pictures, a WAV with `CHFSIM_WAV`, a film with `CHFSIM_AVI`,
+  and Lua run a frame at a time). `NAME=` and `ROOM=` empty start at the
+  title; `EXTRA` puts a proxy of `tools/rigs` in; `CONFIG=1` boots the
+  cartridge's CONFIG with the image on its SD card.
+  `tools/chfrig/soak.sh OUT` plays a whole round there, records the screen
+  as it goes, and `server/cmd/chfcheck` draws each from what the client
+  had been told and holds it to that, words and all.
 - `bash tools/s2/fit.sh && tools/s2sim/refcheck.py build/studio2-fit`: the
   Studio II's picture in MAME (`studio2` with the FujiNet cartridge's
   device): eight scenes fed through the client's decoder with the aim
@@ -479,7 +518,8 @@ defaults to `us`.
   the PC's; `-as intv -words` the Intellivision's (`-with` says what is on
   it: the golfer's pose, the gauge, a message); `-as vcs -words` (and
   `vcspal`) the Atari 2600's, as its television shows it; `-as astro -words`
-  the Astrocade's (`-with` as the Intellivision's); `-as h19 -words` the H19's,
+  the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
+  Channel F's (likewise); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -515,6 +555,8 @@ defaults to `us`.
 | `server/internal/vcs` | the 2600's colours, rows, things, gauge, golfer and words, and a painter that knows when in a row the kernel writes each: the client's tables are written from it (`cmd/vcsgen`), and the rigs' expected screens (`cmd/vcstap`, `cmd/vcscheck`) |
 | `src/astrocade/` | the Bally Astrocade: Z80 assembler (zmac) for the FujiNet cartridge, a banked image of 4K pages: the raster's interrupts and the mailbox in the half that never moves; the link with the picture's decoder; what is drawn on the picture and the gauge; a hole; the screens of words; the catalog; the sound |
 | `server/internal/astro` | the Astrocade's colours and ramps, its screen as its registers show it line by line, the bands' table, the gauge, the words: the client's tables, its test scenes and what each becomes are written from it (`cmd/astrogen`) |
+| `src/channelf/` | the Fairchild Channel F: F8 assembler (Macroassembler AS) for the FujiNet cartridge, a banked image: the link, the picture's decoder and the letters in the half that never moves; the start and the lists, the hole and what moves on it, the room and the scorecard in pages of 8K; every variable and a copy of the screen in the cartridge's RAM |
+| `server/internal/chf` | the Channel F's palettes, fills, golfer, gauge, title and words, and its whole video memory: the client's tables are written from it, and the scenes and screens the rigs hold it to (`cmd/chfgen`, `cmd/chfcheck`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

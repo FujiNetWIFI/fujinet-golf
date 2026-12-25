@@ -36,6 +36,13 @@
 #   make astrocade TEST=1          r2r/astrocade-test/golf.bin: with the offline test scenes
 #                                  (tools/astrosim/refcheck.py holds them to the server's picture;
 #                                  tools/astro/timing.sh: with every interrupt early and late)
+#   make channelf                  r2r/channelf/golf.bin (Fairchild Channel F, the FujiNet cartridge:
+#                                  a banked image; src/channelf/build.sh: Macroassembler AS in ~/asl,
+#                                  on this machine)
+#   make channelf-rig              build/channelf-rig: for the live rig (tools/chfrig: its server's
+#                                  address, the rigs' hook)
+#   make channelf TEST=1           r2r/channelf-test/golf.bin: with the rigs' hook (tools/chf/gates.sh
+#                                  builds its own, and holds them to the server's picture)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -51,6 +58,7 @@ export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: astrocade studio2
+.PHONY: channelf channelf-rig
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -263,6 +271,16 @@ atari2600-rig:
 # server's own model of its screen (server/cmd/astrogen, internal/astro).
 astrocade: gen/config.h
 	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) src/astrocade/build.sh
+
+# The Fairchild Channel F: F8 assembly for Macroassembler AS, a banked
+# image for the FujiNet cartridge (src/channelf/build.sh). Its tables are
+# written at each build from the server's own model of its screen
+# (server/cmd/chfgen, internal/chf).
+channelf: gen/config.h
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) src/channelf/build.sh
+
+channelf-rig:
+	TEST=1 SERVER=127.0.0.1:9914 OUT=build/channelf-rig/obj R2R=build/channelf-rig src/channelf/build.sh
 
 # The RCA Studio II: 1802 assembler for the FujiNet cartridge, an ST2 image
 # (src/studio2/build.sh; its tables from server/internal/studio2, as the
