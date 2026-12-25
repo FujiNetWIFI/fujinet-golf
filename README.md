@@ -12,7 +12,8 @@ rows of cards all see the same shot land in the same place.
 - **Clients** (`src/`): the Atari 400/800/XL/XE, the Atari 5200, the
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
-  VGA and MCGA), the Intellivision, the Heathkit H89 and the Atari 2600.
+  VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600 and
+  the Bally Astrocade.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -175,6 +176,29 @@ stands at the picture's left while it is up, and the second row says its
 power. While a new view is coming the picture is blank for a moment, the
 words still there.
 
+**On the Bally Astrocade** (the FujiNet cartridge;
+`tnfs://apps.irata.online/fujinet-golf/astrocade/golf.bin`, your own build
+`r2r/astrocade/golf.bin`): the picture is 160 pixels by 56 rows, four
+colours left of a boundary and four others right of it, both sets changed
+down the screen as the hole needs them, so a hole is in a few dozen
+colours, shaded by distance. A row of words over it says the hole, its par
+and length, the wind and the shot clock; the row under it the club and how
+far it goes, the way to the pin and the lie in the lie's own colour (on
+the green: the gauge's length, the way to the cup, the green's fall), or
+whose shot it is in that seat's colour, or what the last shot did. The
+handle's left and right aim (held at the picture's edge they turn the
+view) and the knob on it aims finely; up and down pick the club and move
+down lists; the trigger is FIRE. On the keypad 4 and 6 turn the view, 5 is
+the hole from above (and back), `=` the scorecard, `C` back out of either
+and then out of the room, and `MR` turns the sound off and on. A name is
+picked on a wheel of letters: up and down turn it, the trigger takes a
+letter, left rubs one out, `=` is done. In the waiting room the host's up
+and down pick a line and left and right change it (on the course's line
+they step through the library; the keypad's digits type a course's
+number, `=` takes it); the trigger starts the round. The swing gauge
+stands at the picture's left while it is up. While a new view is coming
+the picture is blank for a moment, the words still there.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -246,6 +270,8 @@ every server has are in `server/courses/` (drafts made by
                                  image for an NTSC console and for a PAL one; Macroassembler AS in
                                  ~/asl, on the host, and the FujiNet firmware's tree in ~/Workspace
                                  for the cartridge's mailbox header)
+    make astrocade               r2r/astrocade/golf.bin (the FujiNet cartridge's banked image, 40K; zmac
+                                 1.3, built from its source in ~/Workspace/zmac-1.3, on the host)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -390,6 +416,28 @@ defaults to `us`.
   (`golfbot`) in; `NETEM="delay 40ms 10ms loss 0.5%"` is a far server;
   `CONFIGBOOT=1` starts the console with no image, the client on the
   FujiNet's SD card to be booted from CONFIG.
+- `make astrocade TEST=1 && tools/astrosim/refcheck.py`: the Astrocade's
+  picture in MAME (`astrocde` with the FujiNet cartridge's slot): five
+  scenes fed through the client's decoder, then with the golfer, the aim
+  mark and the ball on them, with the gauge up, drawn again fuller and
+  emptier, and down again; each time the screen's memory, the table of
+  bands its interrupts go through and MAME's frame must be the server's
+  own (`server/cmd/astrogen` writes the scenes and what each becomes at
+  every build): 0 bytes and 0 pixels is the gate. `tools/astro/timing.sh`
+  builds the client four more times, every interrupt of the play screen a
+  scanline early and a scanline late, with a main loop that halts and one
+  that does not, and holds each to the same: no write to a colour register
+  may depend on where the beam is.
+- `tools/astrorig/rig.sh SCENARIO OUT`: the Astrocade live: MAME, a
+  FujiNet-PC (the RS232 build) and a private `golfd` in a network
+  namespace of their own, driven by a scenario of
+  `tools/astrosim/astrosim.py` (keys held, memory read by the listing's
+  names, screens of words read back as text, pictures, a WAV of the
+  sound). `BUILD=1` builds the image it runs; `NAME=` and `ROOM=` empty
+  start at the title; `EXTRA` puts a proxy of `tools/rigs` in (the first
+  frame lost, a byte garbled, the link cut); `FNPC=` another FujiNet-PC
+  (one built from the firmware FujiNet Go Astrocade Desktop pins).
+  `poke PLAUTO 2` in a scenario plays the shots and passes the cards.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
@@ -397,7 +445,8 @@ defaults to `us`.
   Computer's; `-as cga`, `pcjr` and `vga` (with `-words -pose 0 -gauge 60`)
   the PC's; `-as intv -words` the Intellivision's (`-with` says what is on
   it: the golfer's pose, the gauge, a message); `-as vcs -words` (and
-  `vcspal`) the Atari 2600's, as its television shows it; `-as h19 -words` the H19's,
+  `vcspal`) the Atari 2600's, as its television shows it; `-as astro -words`
+  the Astrocade's (`-with` as the Intellivision's); `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -431,4 +480,6 @@ defaults to `us`.
 | `server/internal/h19` | the H19's characters for each class, its screens, the terminal's sender (the count of bytes the client must match) and its character ROM's pictures: the client's tables are written from it (`cmd/h19gen`) |
 | `src/atari2600/` | the Atari 2600: fifteen 2K banks of 6502 assembler for the FujiNet cartridge: the picture's kernel (written by `tools/a26/mkkern.py`, every store's cycle checked), the frame, the link, the two decoders, the shot's player, the hole's logic, the rows of words, the screens of words, the keyboard, the scorecard |
 | `server/internal/vcs` | the 2600's colours, rows, things, gauge, golfer and words, and a painter that knows when in a row the kernel writes each: the client's tables are written from it (`cmd/vcsgen`), and the rigs' expected screens (`cmd/vcstap`, `cmd/vcscheck`) |
+| `src/astrocade/` | the Bally Astrocade: Z80 assembler (zmac) for the FujiNet cartridge, a banked image of 4K pages: the raster's interrupts and the mailbox in the half that never moves; the link with the picture's decoder; what is drawn on the picture and the gauge; a hole; the screens of words; the catalog; the sound |
+| `server/internal/astro` | the Astrocade's colours and ramps, its screen as its registers show it line by line, the bands' table, the gauge, the words: the client's tables, its test scenes and what each becomes are written from it (`cmd/astrogen`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

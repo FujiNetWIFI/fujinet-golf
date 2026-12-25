@@ -89,7 +89,7 @@ These are starting points, not promises: each port begins with step 1.
 | ZX Spectrum | cell 8x8 | (or 8x2 with a multicolour engine) |
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
-| Astrocade | free | 160 wide; 4K of RAM holds a short picture |
+| Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
 | Channel F | free | 102x58, a palette a row |
 | Arcadia 2001 | free or card | block graphics |
 | Odyssey 2 | card | characters only: the hardest |
@@ -101,6 +101,11 @@ These are starting points, not promises: each port begins with step 1.
 | TRS-80 Model I | free | 128x48 blocks, one bit |
 | BBC Micro | free | mode 1 or 4 |
 
+- **`FAM_SPLIT`**: `FAM_LINE` with a column in each band that splits it
+  into two sets of inks (the Astrocade). For a machine that changes its
+  colour registers on the fly and has nothing but the bitmap to draw in:
+  the server fits the pin, and the inks of the ball, the golfer and the
+  aim mark, into the bands with the picture.
 - **`FAM_PAL`**: a bitmap whose cells each show the classes of one palette
   half only. Apple II hi-res: a byte is seven dots and a palette bit, so
   blue and orange cannot share a byte with green and violet. HELLO names
@@ -758,3 +763,90 @@ path buffers.
   has done (the next row of words) looks first. A lobby's appkey is
   written as the value alone; a length before it becomes part of the
   value.
+
+## The Bally Astrocade: eight colours a line, no sprites, and 4K for everything
+
+`src/astrocade` is all Z80 assembler (zmac 1.3), for the FujiNet
+cartridge: a banked image, the 8K window and 4K pages, of which
+3000H-3AFFH never moves (the raster's interrupts, paging, the frame, the
+letters, the mailbox) and 2000H-2FFFH is whichever page is wanted. Its
+hardware layer is FujiBarrage's Astrocade client's; the game is the
+ColecoVision's `play.asm`, `room.asm` and `card.asm` again.
+
+- **The display is two bits a pixel and eight colour registers**: four
+  for what is left of a boundary on a byte's edge and four for what is
+  right of it, any of 256 colours each, and an interrupt on any scanline
+  that may write them. HELLO says `FAM_SPLIT` (docs/PROTOCOL.md): bands,
+  a boundary in each, four inks a side, at most six writes a band and
+  fifty-six in all, a band no sooner than two rows after the last. An ink
+  carries a shade, so the fairway is three greens by distance as on a VGA
+  card; `server/internal/astro` has the colours (the nearest the machine
+  has to the VGA's by a perceptual difference, with the classes kept
+  apart from each other). The server's fitter (`project/fitsplit.go`)
+  chooses the bands, the boundaries and the slots; over the built-in
+  courses' 189 views half a pixel in a hundred is not the colour it was
+  drawn in.
+- **No write depends on where the beam is.** A register is written while
+  the display goes by, and an interrupt is late by an instruction or
+  three. So the server writes a slot only after nothing on its side has
+  been drawn in it for two rows, and moves a boundary only across pixels
+  both sides show alike: the interrupt is asked for two rows early and
+  whenever in them its writes land the picture is the same.
+  `tools/astro/timing.sh` builds the client with every interrupt a
+  scanline early and late and holds MAME's frame to the server's each
+  time. A band's interrupt is the same thirty instructions for every band
+  (382 T for six writes; the next band may be 456 T on): nothing in the
+  main program holds interrupts off while the picture is on the screen.
+- **There are no sprites, so the things are pixels of the picture**: the
+  server draws the pin, and gives the bands the inks of what the client
+  draws: white where the ball lies and along the row the aim mark slides
+  on, and the golfer's colour (the seat's whose shot it is) in his rows.
+  The client finds the slot that holds a thing's colour on a row by going
+  down the bands' table as the interrupts do, and where a side has it not,
+  takes the lightest it has. Each thing keeps the bytes under it; they are
+  layers (the golfer, the aim mark, the ball) so the ball in flight costs
+  two bytes a frame and the golfer is drawn only when he moves.
+- **The gauge takes the left's registers.** It stands in the picture's
+  left eight pixels with the boundary at its edge all down the screen:
+  black, black, the swing's green, and red, which a band's interrupt
+  makes blue once the beam is in the green. What is left of a band's own
+  boundary is then shown in the right's colours (the fitter gives an ink
+  the same slot on both sides wherever it can; what still changes is 0.2%
+  of a picture's pixels). The interrupt must not grow for it: the bands'
+  table is changed where it stands while the gauge is up (a write to the
+  left's colours writes what the gauge has there, the first of them in
+  the green brings the blue) and put back after, all in the vertical
+  blank. The decoder gives the first band of the green a write of the
+  left's slot 3 if it has none, for the blue to ride.
+- **The only RAM is the screen's 4K**, and the cartridge has none. The
+  play screen is 70 lines (a header of words, two blank lines, the 56 of
+  the picture, two blank, a row of words): 2800 bytes. After it: the
+  bands' table and what the things keep (548 bytes), the whole STATE (363),
+  the link, the game and the sound (303), a stack of 64. A screen of words shows 78
+  lines over the first of that, so the hole's tables do not live across
+  one: a scene is taken only while the play screen is up, and one that
+  went by is asked for again (RESYNC) when the play screen comes back.
+  There is no room for a frame of the link either: frames are decoded and
+  applied as their bytes come, a running Fletcher sum checked at the end,
+  and a bad one asks for everything again. The scene's decoder is in the
+  link's page, so a byte of a scene costs no change of page; the picture
+  is black from a scene's first byte to its last (a view takes two thirds
+  of a second) and shown with its things already on it.
+- **The words** are a 4 by 6 font through the machine's expander, forty
+  columns. The play screen's two rows are drawn only when a sum of what
+  they say changes; the scorecard likewise (it is five hundred letters,
+  and the keys are read once a pass of the main loop). The waiting room
+  and the scorecard give each seat a row in its colour: on a screen of
+  words the left of the boundary has one ink, the seat's.
+- **The sound** is FujiBarrage's engine on the machine's three tones and
+  noise: the Atari's cues made for this chip, and the title's tune
+  (`tools/astro/mksnd.py`), ticked from the frame's interrupt.
+- **Tested** as the README says: the picture, the things and the gauge
+  held to the server's model byte for byte and pixel for pixel in MAME,
+  early and late; then live against a private `golfd` through a
+  FujiNet-PC: whole rounds against bots, every screen, the first frame
+  lost, a byte garbled, the link cut, RESET in the middle of a hole, the
+  shot clock run out with the gauge up; and the same round and screens on
+  a FujiNet-PC built from the firmware FujiNet Go Astrocade Desktop pins
+  (older than the fix that keeps a short read's bytes: the client never
+  asks for more than is waiting).

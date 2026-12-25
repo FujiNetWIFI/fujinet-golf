@@ -31,6 +31,11 @@
 #                                  Macroassembler AS in ~/asl, on this machine)
 #   make atari2600-rig             build/a26-rig and build/a26-rig-pal: for the live rig
 #                                  (tools/a26rig: its tap's address, the dev rooms listed)
+#   make astrocade                 r2r/astrocade/golf.bin (Bally Astrocade, the FujiNet cartridge:
+#                                  a banked image; src/astrocade/build.sh: zmac 1.3, on this machine)
+#   make astrocade TEST=1          r2r/astrocade-test/golf.bin: with the offline test scenes
+#                                  (tools/astrosim/refcheck.py holds them to the server's picture;
+#                                  tools/astro/timing.sh: with every interrupt early and late)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -45,6 +50,7 @@ PYTHON ?= python3
 export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
+.PHONY: astrocade
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -251,6 +257,12 @@ atari2600:
 atari2600-rig:
 	OUT=build/a26-rig DEFSRV=127.0.0.1:9916 DEVROOMS=1 tools/a26/build.sh
 	PAL=1 OUT=build/a26-rig-pal DEFSRV=127.0.0.1:9916 DEVROOMS=1 tools/a26/build.sh
+# The Bally Astrocade: Z80 assembly for zmac, a banked image for the
+# FujiNet cartridge (src/astrocade/build.sh). Its tables, its test scenes
+# and what each should look like are written at each build from the
+# server's own model of its screen (server/cmd/astrogen, internal/astro).
+astrocade: gen/config.h
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) src/astrocade/build.sh
 
 fixture-intv:
 	@mkdir -p src/intv/test
