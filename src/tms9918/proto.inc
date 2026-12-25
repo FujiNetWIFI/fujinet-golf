@@ -65,6 +65,7 @@
         defc    PLAT_H89 = 12
         defc    PLAT_ATARI2600 = 13
         defc    PLAT_ASTROCADE = 14
+        defc    PLAT_CHANNELF = 15
         defc    PLAT_STUDIO2 = 16
         defc    C_SKY = 0
         defc    C_ROUGH = 1

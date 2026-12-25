@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"fujigolf/internal/chf"
 	"fujigolf/internal/client"
 	"fujigolf/internal/game"
 	"fujigolf/internal/intv"
@@ -660,6 +661,70 @@ func TestIntvAgainstBots(t *testing.T) {
 		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
 	}
 	t.Logf("%d swings, %d scenes, the biggest %d bytes, at most %d patterns, %d bytes in", swings, scenes, biggest, most, player.BytesIn)
+	player.Bye()
+}
+
+// TestChfAgainstBots: a Fairchild Channel F (a picture of 102 by 46, any
+// class on any pixel) plays three holes against two bots. Every scene it is
+// sent is one the server drew, small enough for its link, with the sky over
+// the horizon and the ground from it down, and its video memory is that
+// picture in its fills.
+func TestChfAgainstBots(t *testing.T) {
+	rigged := newRig(t, map[int]int{proto.SetHoles: proto.HolesThree, proto.SetBots: 2, proto.SetClock: 0})
+	caps := project.Presets["chf"]
+	player := rigged.dial("dev1", "chf", caps, false)
+	seq, _ := player.Act(proto.ActStart)
+	if err := player.Until(5*time.Second, func() bool { return player.Acked == seq }); err != nil || player.Phase() != proto.PhPlay {
+		t.Fatalf("start: phase %d: %v", player.Phase(), err)
+	}
+	swings, scenes, checked, biggest := 0, 0, 0, 0
+	deadline := time.Now().Add(120 * time.Second)
+	for player.Phase() != proto.PhOver {
+		if time.Now().After(deadline) {
+			t.Fatalf("still playing: phase %d hole %d", player.Phase(), player.State[proto.OHole])
+		}
+		if _, err := player.Step(2 * time.Millisecond); err != nil && err.Error() != "client: timeout" {
+			t.Fatal(err)
+		}
+		if player.SceneErr != nil {
+			t.Fatalf("scene: %v", player.SceneErr)
+		}
+		if player.Scene != nil && player.Scenes != checked {
+			checked = player.Scenes
+			scenes++
+			biggest = max(biggest, player.SceneLen)
+			scene := player.Scene
+			scr := chf.NewScreen()
+			scr.Picture(scene.Pix, scene.Kind, scene.Horizon)
+			fills := chf.Fills(scene.Kind)
+			for spot, class := range scene.Pix {
+				col, row := spot%caps.W, spot/caps.W
+				if class == proto.CSky && scene.Kind != proto.SkMap && row >= scene.Horizon {
+					t.Fatalf("scene %d: sky at %d,%d, the horizon %d", player.SV, col, row, scene.Horizon)
+				}
+				if got := scr.Vram[(chf.PicTop+row)*chf.Wide+chf.PicLeft+col]; got != fills[class].At(col, row) {
+					t.Fatalf("scene %d: pixel %d,%d is %d", player.SV, col, row, got)
+				}
+			}
+		}
+		if did, err := player.Auto(); err != nil {
+			t.Fatal(err)
+		} else if did == "swing" {
+			swings++
+		}
+		if player.Phase() == proto.PhCard {
+			player.Act(proto.ActDone)
+		}
+	}
+	for hole := 0; hole < 3; hole++ {
+		if strokes := player.State[proto.OCard+hole]; strokes < 1 || strokes > 12 {
+			t.Errorf("card: hole %d: %d", hole+1, strokes)
+		}
+	}
+	if swings < 6 || scenes < swings || biggest > 700 {
+		t.Errorf("%d swings, %d scenes, the biggest %d bytes", swings, scenes, biggest)
+	}
+	t.Logf("%d swings, %d scenes, the biggest %d bytes, %d bytes in", swings, scenes, biggest, player.BytesIn)
 	player.Bye()
 }
 

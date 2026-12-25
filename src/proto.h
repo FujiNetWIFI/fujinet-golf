@@ -81,6 +81,7 @@
 #define PLAT_H89           12
 #define PLAT_ATARI2600     13
 #define PLAT_ASTROCADE     14
+#define PLAT_CHANNELF      15
 #define PLAT_STUDIO2       16
 
 /* classes */

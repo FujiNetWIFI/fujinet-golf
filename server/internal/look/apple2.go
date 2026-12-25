@@ -40,6 +40,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Astrocade's own picture: its bands' colours, the pin and the ball
 		return astroPicture(s, tall)
 	}
+	if Chf(as) {
+		// the Channel F's own picture: its rows' palettes, the pin and the ball
+		return chfPicture(s, tall)
+	}
 	if Studio2(as) {
 		return Studio2Scene(s).Image(max(1, (tall*cp.Par+32)/64), tall, studio2.PicH)
 	}

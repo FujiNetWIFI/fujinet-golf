@@ -166,8 +166,6 @@ var Presets = map[string]Caps{
 	"tms": {W: 256, H: 136, Par: 73, Hz: 60, Family: proto.FamCell, P1: 8, P2: 1, Buf: 512, Flags: proto.CapExact, Plat: proto.PlatAdam},
 	// ZX Spectrum: two inks in each 8x8 cell
 	"zx": {W: 256, H: 144, Par: 64, Hz: 50, Family: proto.FamCell, P1: 8, P2: 8, Buf: 512},
-	// Fairchild Channel F: 102x58, a low-res console bitmap
-	"lowres": {W: 96, H: 48, Par: 72, Hz: 60, Family: proto.FamFree, Buf: 256, Flags: proto.CapPlain},
 	// The IBM PC's three programs (src/msdos): 320x200 with a row of words
 	// above the picture and three under it. One shape, so one fitting does
 	// for all: CGA's four colours (a class a dither of them), the PCjr's

@@ -147,6 +147,7 @@ const (
 	PlatH89       = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
 	PlatAtari2600 = 13 // the Atari 2600, NTSC and PAL
 	PlatAstrocade = 14 // the Bally Astrocade
+	PlatChannelF  = 15 // the Fairchild Channel F
 	PlatStudio2   = 16 // the RCA Studio II
 )
 

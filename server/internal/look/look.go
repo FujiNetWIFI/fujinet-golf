@@ -100,11 +100,6 @@ var Looks = map[string]Look{
 		proto.CGreen: flat(0x98D860), proto.CSand: flat(0xE8D08C), proto.CWater: flat(0x2850C0),
 		proto.CLeaf: flat(0x1C5C30), proto.CDark: flat(0x0C3820), proto.CTrunk: flat(0x6C4418), proto.CCup: flat(black),
 	}, Ball: rgb(white), Pole: rgb(white), Flag: rgb(0xE03020)},
-	"lowres": {Fills: [proto.NClasses]Fill{
-		proto.CSky: flat(0x4BCBFF), proto.CRough: flat(0x02CC5D), proto.CFairway: flat(0x7FF2A0),
-		proto.CGreen: flat(0xE0FFE0), proto.CSand: flat(0xE0E0E0), proto.CWater: flat(0x4B3FF3),
-		proto.CLeaf: flat(0x02CC5D), proto.CDark: flat(0x101010), proto.CTrunk: flat(0x101010), proto.CCup: flat(0x101010),
-	}, Ball: rgb(white), Pole: rgb(0xFF3153), Flag: rgb(0xFF3153)},
 }
 
 // Draw paints scene s as look lk shows it, each pixel `tall` screen pixels
