@@ -143,6 +143,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.Sms(*as) && *words {
+		img, info := smsShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.Nes(*as) && *words {
 		img, info := nesShot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)

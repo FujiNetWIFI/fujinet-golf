@@ -274,7 +274,7 @@ type Preset struct {
 var presetLabels = map[string]string{
 	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)",
 	"atari": "Atari 8-bit / 5200", "mono": "Monochrome bitmap", "intv": "Intellivision",
-	"zx": "ZX Spectrum", "nes": "NES", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
+	"zx": "ZX Spectrum", "nes": "NES", "sms": "Sega Master System", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
 	"chf": "Fairchild Channel F", "arcadia": "Emerson Arcadia 2001",
 	"coco2": "Color Computer 1/2", "coco3": "Color Computer 3",
 	"cga": "IBM PC (CGA)", "pcjr": "IBM PCjr / Tandy 1000", "vga": "IBM PC (VGA / MCGA)",

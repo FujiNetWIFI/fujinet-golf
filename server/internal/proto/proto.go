@@ -160,6 +160,7 @@ const (
 	// (19 is the Odyssey 2's)
 	PlatArcadia = 20 // the Emerson Arcadia 2001
 	PlatNes     = 21 // the NES and the Famicom
+	PlatSms     = 22 // the Sega Master System
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

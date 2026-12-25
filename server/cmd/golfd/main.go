@@ -45,7 +45,7 @@ var platforms = []struct{ env, lobby string }{
 	{"CHANNELF", "channelf"},
 	{"STUDIO2", "studio2"},
 	{"OSIC1P", "osic1p"},
-	{"ZXSPECTRUM", "spectrum"}, {"NES", "nes"},
+	{"ZXSPECTRUM", "spectrum"}, {"NES", "nes"}, {"SMS", "sms"},
 	{"ARCADIA", "arcadia"},
 }
 

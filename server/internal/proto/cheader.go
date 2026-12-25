@@ -38,7 +38,7 @@ func CHeader(w io.Writer) {
 		"PLAT_COCO", PlatCoco, "PLAT_COCO3", PlatCoco3,
 		"PLAT_MSDOS", PlatMsdos, "PLAT_MSDOS_JR", PlatMsdosJr, "PLAT_MSDOS_VGA", PlatMsdosVga,
 		"PLAT_INTV", PlatIntv, "PLAT_H89", PlatH89, "PLAT_ATARI2600", PlatAtari2600, "PLAT_ASTROCADE", PlatAstrocade, "PLAT_CHANNELF", PlatChannelF,
-		"PLAT_STUDIO2", PlatStudio2, "PLAT_OSIC1P", PlatOsic1p, "PLAT_ZXSPECTRUM", PlatZXSpectrum, "PLAT_ARCADIA", PlatArcadia, "PLAT_NES", PlatNes)
+		"PLAT_STUDIO2", PlatStudio2, "PLAT_OSIC1P", PlatOsic1p, "PLAT_ZXSPECTRUM", PlatZXSpectrum, "PLAT_ARCADIA", PlatArcadia, "PLAT_NES", PlatNes, "PLAT_SMS", PlatSms)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)
