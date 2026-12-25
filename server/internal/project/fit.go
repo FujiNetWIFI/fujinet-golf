@@ -89,6 +89,9 @@ type Cell struct {
 // changed in place where the display cannot show them.
 func Fit(pic *Picture, cp Caps) *Fitted {
 	f := &Fitted{Picture: pic, Caps: cp}
+	if cp.Edge() {
+		pic.edge()
+	}
 	switch cp.Family {
 	case proto.FamLine:
 		if cp.TwoInk() && pic.Cam != nil && pic.Cam.Kind == proto.SkMap {

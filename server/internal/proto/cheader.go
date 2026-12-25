@@ -32,12 +32,13 @@ func CHeader(w io.Writer) {
 	group("a split family's inks", "SPLIT_WHITE", InkWhite, "SPLIT_FLAG", InkFlag, "SPLIT_GOLFER", InkGolfer,
 		"SPLIT_NONE", InkNone, "SPLIT_INKS", NInks, "SPLIT_MASK", InkMask, "SPLIT_TARGET", SplitTarget,
 		"SPLIT_MARGIN", SplitMargin, "SPLIT_GRID", SplitGrid)
-	group("capabilities", "CAP_EXACT", CapExact, "CAP_PLAIN", CapPlain)
+	group("capabilities", "CAP_EXACT", CapExact, "CAP_PLAIN", CapPlain, "CAP_EDGE", CapEdge)
 	group("platforms", "PLAT_TEST", PlatTest, "PLAT_ATARI", PlatAtari, "PLAT_ATARI5200", PlatAtari5200,
 		"PLAT_ADAM", PlatAdam, "PLAT_COLECO", PlatColeco, "PLAT_APPLE2", PlatApple2,
 		"PLAT_COCO", PlatCoco, "PLAT_COCO3", PlatCoco3,
 		"PLAT_MSDOS", PlatMsdos, "PLAT_MSDOS_JR", PlatMsdosJr, "PLAT_MSDOS_VGA", PlatMsdosVga,
-		"PLAT_INTV", PlatIntv, "PLAT_H89", PlatH89, "PLAT_ATARI2600", PlatAtari2600, "PLAT_ASTROCADE", PlatAstrocade)
+		"PLAT_INTV", PlatIntv, "PLAT_H89", PlatH89, "PLAT_ATARI2600", PlatAtari2600, "PLAT_ASTROCADE", PlatAstrocade,
+		"PLAT_STUDIO2", PlatStudio2)
 	group("classes",
 		"C_SKY", CSky, "C_ROUGH", CRough, "C_FAIRWAY", CFairway, "C_GREEN", CGreen, "C_SAND", CSand,
 		"C_WATER", CWater, "C_LEAF", CLeaf, "C_DARK", CDark, "C_TRUNK", CTrunk, "C_CUP", CCup, "N_CLASSES", NClasses)

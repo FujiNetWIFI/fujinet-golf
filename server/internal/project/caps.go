@@ -37,6 +37,7 @@ func (c Caps) Paper() int {
 }
 
 func (c Caps) Plain() bool { return c.Flags&proto.CapPlain != 0 }
+func (c Caps) Edge() bool  { return c.Flags&proto.CapEdge != 0 }
 func (c Caps) Exact() bool { return c.Flags&proto.CapExact != 0 }
 
 // Key names the client's shape: clients with the same key get the same

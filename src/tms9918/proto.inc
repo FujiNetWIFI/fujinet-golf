@@ -49,6 +49,7 @@
         defc    SPLIT_GRID = 4
         defc    CAP_EXACT = 1
         defc    CAP_PLAIN = 2
+        defc    CAP_EDGE = 4
         defc    PLAT_TEST = 0
         defc    PLAT_ATARI = 1
         defc    PLAT_ATARI5200 = 2
@@ -64,6 +65,7 @@
         defc    PLAT_H89 = 12
         defc    PLAT_ATARI2600 = 13
         defc    PLAT_ASTROCADE = 14
+        defc    PLAT_STUDIO2 = 16
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

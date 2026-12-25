@@ -68,7 +68,7 @@ nothing for half a second either, it takes the client's count for its own.
 | 24-26 | the family's three numbers |
 | 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show; split family: byte 27 the most writes a band may make, byte 28 the rows a slot rests before it is written |
 | 29-30 | script buffer, bytes (64 or more) |
-| 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns) |
+| 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns), 4 `CAP_EDGE` (a dark line around the green, the sand and the water, on the rough and the fairway beside them: for one bit a pixel, where patterns alone do not tell them apart) |
 | 32 | platform id (for the logs) |
 | 33-34 | palette family: the classes the second half can show, a bit each; card family, when sent and not 0: the classes that may be a card's background; split family, when sent and not 0: the most writes all the bands after the first may make |
 

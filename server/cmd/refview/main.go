@@ -121,6 +121,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.Studio2(*as) && *words {
+		img, info := studio2Shot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.Astro(*as) && *words {
 		img, info := astroShot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)

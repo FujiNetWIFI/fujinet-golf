@@ -121,6 +121,7 @@ const (
 const (
 	CapExact = 1 // counts every byte the stream delivers (see docs/PROTOCOL.md)
 	CapPlain = 2 // no ornament: no far treeline, no shade on crowns
+	CapEdge  = 4 // one bit a pixel: a dark edge around the green, the sand and the water
 )
 
 // Platform ids (HELLO byte 32): for the logs and the lobby only.
@@ -146,6 +147,7 @@ const (
 	PlatH89       = 12 // the Heathkit H89: its H19 terminal's characters (src/h89)
 	PlatAtari2600 = 13 // the Atari 2600, NTSC and PAL
 	PlatAstrocade = 14 // the Bally Astrocade
+	PlatStudio2   = 16 // the RCA Studio II
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

@@ -1,6 +1,7 @@
 package look
 
 import (
+	"fujigolf/internal/studio2"
 	"image"
 
 	"fujigolf/internal/apple2"
@@ -38,6 +39,9 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 	if Astro(as) {
 		// the Astrocade's own picture: its bands' colours, the pin and the ball
 		return astroPicture(s, tall)
+	}
+	if Studio2(as) {
+		return Studio2Scene(s).Image(max(1, (tall*cp.Par+32)/64), tall, studio2.PicH)
 	}
 	if H19(as) {
 		// the terminal's own characters, in the look called screen
