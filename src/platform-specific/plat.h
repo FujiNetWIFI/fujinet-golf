@@ -33,6 +33,18 @@ uint8_t __fastcall__ plat_title_key(uint8_t key);
 void plat_title(void);
 uint8_t plat_title_key(uint8_t key);
 #endif
+#ifdef __SPECTRUM__
+/* The title has a key of the Spectrum's own: BREAK goes back to the FujiNet
+ * card's CONFIG (src/zxspectrum/plat.c). */
+#define PLAT_TITLE
+void plat_title(void);
+uint8_t plat_title_key(uint8_t key);
+#define CREDIT_FIRST            /* (net.c: the link and the decoder take turns) */
+#ifdef TEST_SCENES
+#define TEST_TOUR               /* (a rig's pictures: src/zxspectrum/ztest.c) */
+uint8_t test_tour(void);
+#endif
+#endif
 extern volatile uint8_t vbi_count;  /* +1 each display frame (the script's clock) */
 #ifdef __H89__
 /* The H89's keys come down a serial line into an interrupt (src/h89/
@@ -60,6 +72,8 @@ uint8_t test_tour(void);
 #define PLAT_ID   PLAT_COCO
 #elif defined(__H89__)
 #define PLAT_ID   PLAT_H89
+#elif defined(__SPECTRUM__)
+#define PLAT_ID   PLAT_ZXSPECTRUM
 #elif defined(__MSDOS__)         /* (src/msdos: its three programs) */
 #ifdef DOS_VGA
 #define PLAT_ID   PLAT_MSDOS_VGA

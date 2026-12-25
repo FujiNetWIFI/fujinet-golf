@@ -123,6 +123,26 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 void view_off(void);            /* a screen of words takes the terminal (scr.c) */
 void view_frame(void);          /* once a pass: what moves, put where it is now (plat.c) */
 #endif
+/* The ZX Spectrum (src/zxspectrum): 17 of the screen's 24 rows of cells,
+ * two colours a cell; the numbers are gen/zxspectrum/zxtab.h's, from the
+ * server's internal/zx. The gauge's zones end where cells do. */
+#ifdef __SPECTRUM__
+#define VIEW_W      256
+#define VIEW_H      136
+#define VIEW_PAR    67
+#define VIEW_FAMILY FAM_CELL
+#define VIEW_P1     8
+#define VIEW_P2     8
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  512
+#define GOLFER_H    32
+#define HUD_ROWS    6
+#define BAR_G       88
+#define BAR_MAX     96
+#define BAR_LOW     31
+#define BAR_ZERO    104
+#endif
 #ifndef HUD_ROWS
 #define HUD_ROWS    3
 #endif
@@ -149,10 +169,12 @@ void view_frame(void);          /* once a pass: what moves, put where it is now 
  * the power: a tick every 10% is nearer the next the higher it is, so a soft
  * shot has as much of the gauge as a hard one. Above 100% is the overswing;
  * under the line, where the falling mark is caught late. */
+#ifndef BAR_G
 #define BAR_G     90            /* rows from the line to 100% */
 #define BAR_MAX   99            /* ...to the top: (99/90) squared is 121% */
 #define BAR_LOW   30            /* rows under the line */
 #define BAR_ZERO  102           /* the line's row */
+#endif
 
 extern uint8_t view_sv;         /* the scene held, or coming */
 extern uint8_t view_whole;      /* ...all of it */

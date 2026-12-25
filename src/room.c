@@ -101,7 +101,11 @@ static void wait_draw(void)
     }
 #if SCR_COLS < 40                       /* (the host's help takes two rows) */
     if (host()) {
+#ifdef __SPECTRUM__                     /* (a keyboard first) */
+        row(ROW_HELP - 1, PAL_HEAD, " SPACE: PLAY    QAOP: CHANGE");
+#else
         row(ROW_HELP - 1, PAL_HEAD, " FIRE: PLAY     STICK: CHANGE");
+#endif
         row(ROW_HELP, PAL_HEAD, " 0-9: A COURSE BY ITS NUMBER");
         return;
     }
@@ -323,12 +327,19 @@ void card_draw(void)
             i == my_seat ? PAL_SEAT + i : PAL_TEXT, line);
     }
 #if SCR_COLS < 40
+#ifdef __SPECTRUM__
+#define CARD_MORE "O P: MORE HOLES"
+#define CARD_ON   "SPACE: GO ON"
+#else
+#define CARD_MORE "STICK: MORE HOLES"
+#define CARD_ON   "FIRE: GO ON"
+#endif
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " STICK: MORE HOLES   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
+        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " " CARD_MORE "   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
         row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
     else
-        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " FIRE: GO ON  STICK: MORE HOLES" : " FIRE: GO ON");
+        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " " CARD_ON "  " CARD_MORE : " " CARD_ON);
 #else
     if (st[O_PHASE] == PH_PLAY)
         row(ROW_HELP, PAL_HEAD, n > 9 ? " " TXT_STICK ": THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");

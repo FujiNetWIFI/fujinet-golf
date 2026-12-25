@@ -1,0 +1,6 @@
+; every scene of build/zx-scenes (make fixture-zx) and all that may be on it,
+; a TEST=1 tape (tools/zxgo/refcheck.sh gives the folder's whole path)
+model 48k
+boot
+scenes build/zx-scenes
+pass

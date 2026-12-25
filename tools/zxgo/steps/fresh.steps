@@ -1,0 +1,59 @@
+; a player's first time (NAME= ROOM= ALIAS=fujinet.online, the shipping tape):
+; the title, a name, the rooms, a room, one shot, all by the keys
+model 48k
+boot
+wait "PRESS SPACE" 30
+sleep 1
+shot title
+key SPACE
+wait "WHAT'S YOUR NAME?" 10
+type "SINCLAIR"
+sleep 0.3
+shot name
+key ENTER
+wait "THE ROOMS" 30
+sleep 1
+shot rooms
+key A
+sleep 0.3
+key SPACE
+wait "SPACE: PLAY" 30
+sleep 1
+shot room
+key SPACE
+until st+10 1 90
+sleep 1
+key O 0.5
+key A
+sleep 0.3
+shot aim
+key SPACE 0.1
+sleep 0.9
+key SPACE 0.1
+sleep 0.5
+shot gauge
+key SPACE 0.1
+sleep 1
+dump flight
+sleep 7
+shot after
+text
+key M
+sleep 2
+shot map
+key M
+sleep 2
+key S
+sleep 1
+shot card
+key S
+sleep 1
+peek net_resyncs
+key CAPS+SPACE 0.2
+wait "THE ROOMS" 20
+key CAPS+SPACE 0.2
+wait "PRESS SPACE" 20
+sleep 1
+key CAPS+SPACE 0.2
+wait "Boot slot 1" 40
+pass

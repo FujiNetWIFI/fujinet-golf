@@ -1,0 +1,9 @@
+; every cue in turn, a second and a half apart (a TEST=1 tape): the shot's by
+; their numbers (1-8), then the screens' (the tick first)
+model 48k
+boot
+record cues
+poke test_scene 64
+until test_done 3 60
+silence
+pass

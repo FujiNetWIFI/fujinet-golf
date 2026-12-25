@@ -1,0 +1,69 @@
+; the waiting room by the keys (a RIG=1 tape): every setting stepped on and
+; back, a course by its number, one by left and right; then BREAK, the rooms,
+; BREAK, the title, BREAK: CONFIG
+model 48k
+boot
+until net_heard 1 90
+wait "SPACE: PLAY" 30
+sleep 1
+until course_n 2 20
+key P
+sleep 1
+wait "COURSE 2" 5
+shot course2
+key O
+sleep 1
+wait "COURSE 1" 5
+key A
+key P
+sleep 0.5
+text
+key A
+key P
+key A
+key P
+key A
+key P
+key A
+key P
+key A
+key P
+key A
+key P
+key A
+key P
+sleep 1
+shot settings
+text
+key 2
+sleep 0.5
+wait "COURSE 2_" 5
+shot typed
+key ENTER
+sleep 1
+wait "COURSE 2" 5
+key CAPS+5
+sleep 1
+wait "COURSE 1" 5
+key CAPS+SPACE 0.2
+wait "THE ROOMS" 20
+sleep 1
+key A
+key A
+key Q
+sleep 0.5
+shot rooms
+text
+key SPACE
+wait "ROOM ROOM2" 20
+sleep 1
+key CAPS+SPACE 0.2
+wait "THE ROOMS" 20
+sleep 1
+key CAPS+SPACE 0.2
+wait "PRESS SPACE" 20
+sleep 1
+key CAPS+SPACE 0.2
+wait "Boot slot 1" 40
+shot config
+pass

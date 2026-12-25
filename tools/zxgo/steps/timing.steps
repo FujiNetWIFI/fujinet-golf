@@ -1,0 +1,27 @@
+; a traced aim, swing and flight (a RIG=1 tape; DEVSET=holes=3,bots=0): the
+; picture's frames against the program's passes (tools/zxgo/timing.py reads it)
+model 48k
+boot
+wait "SPACE: PLAY" 60
+sleep 1
+key SPACE
+until st+10 1 60
+sleep 2
+trace shot mode aim aim+1 zt_said+17 zt_said+18 zt_said+12 zt_said+14 play_passes view_whole view_sv playing zt_said+7
+key P 1.5
+sleep 0.3
+key O 1.5
+sleep 0.3
+key SPACE 0.1
+sleep 1.0
+key SPACE 0.1
+sleep 1.0
+key SPACE 0.1
+sleep 14
+traced
+key M
+sleep 0.05
+trace map mode aim aim+1 zt_said+17 zt_said+18 zt_said+12 zt_said+14 play_passes view_whole view_sv playing zt_said+7
+sleep 4
+traced
+pass

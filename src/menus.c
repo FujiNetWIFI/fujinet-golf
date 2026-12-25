@@ -189,7 +189,11 @@ uint8_t room_list(void)
 #define ROOM_NAME 14
     scr_text(4, 4, "ROOM          PLAYERS");
 #endif
+#ifdef __SPECTRUM__                     /* (32 columns, and longer words) */
+    centre(21, "Q/A, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
+#else
     centre(21, "UP/DOWN, THEN " TXT_FIRE ".  " TXT_ESC ": BACK");
+#endif
     scr_show();
     for (;;) {
         for (i = 0; i < n; ++i) {

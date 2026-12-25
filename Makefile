@@ -43,6 +43,12 @@
 #                                  address, the rigs' hook)
 #   make channelf TEST=1           r2r/channelf-test/golf.bin: with the rigs' hook (tools/chf/gates.sh
 #                                  builds its own, and holds them to the server's picture)
+#   make zxspectrum                r2r/zxspectrum/golf.tap (ZX Spectrum 48K, 128K, +2, +2A, +3, the
+#                                  FujiNet card; z88dk in defoogi: tools/zx/build.mk)
+#   make zxspectrum TEST=1         r2r/zxspectrum-test/golf.tap: with the offline test scenes
+#                                  (tools/zxgo/refcheck.sh holds them to the server's screen)
+#   make fixture-zx                src/zxspectrum/test/fixture.h: its test scene and drive; build/zx-scenes:
+#                                  the scenes its rig feeds it, and what each should become
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
@@ -59,6 +65,7 @@ export FUJINET_LIB
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
 .PHONY: astrocade studio2
 .PHONY: channelf channelf-rig
+.PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
 
@@ -230,6 +237,22 @@ h89-boot: h89-cpm
 	tools/h89/mkboot.sh r2r/h89-cpm/golf.com r2r/h89-cpm/golf-boot.h8d
 build/fnlib-h89/fujinet-h89.lib:
 	tools/z80/fnlib_h89.sh $(FNLIB_H89) $(FNLIB_H89_COMMIT) build/fnlib-h89
+
+# The ZX Spectrum with the FujiNet card: z88dk in the defoogi container unless
+# it is installed here (tools/z80/z88dk; tools/zx/build.mk). fujinet-lib is
+# built with zsdcc from a commit of it (tools/z80/fnlib_zx.sh); the client's
+# tables are the server's (server/cmd/zxgen).
+FNLIB_ZX ?= $(HOME)/Workspace/fujinet-lib
+FNLIB_ZX_COMMIT ?= 9da0f05
+zxspectrum: gen-zx build/fnlib-zx/fujinet-zxspectrum.lib
+	tools/z80/z88dk $(MAKE) -f tools/zx/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(RIG),RIG=$(RIG)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+gen-zx: gen/config.h FORCE
+	cd server && go run ./cmd/zxgen -o ../gen/zxspectrum
+fixture-zx:
+	@mkdir -p src/zxspectrum/test
+	cd server && go run ./cmd/zxgen -scenes ../build/zx-scenes -fixture ../src/zxspectrum/test/fixture.h
+build/fnlib-zx/fujinet-zxspectrum.lib:
+	tools/z80/fnlib_zx.sh $(FNLIB_ZX) $(FNLIB_ZX_COMMIT) build/fnlib-zx
 
 # The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
 # (tools/coleco/build.sh: z88dk's z80asm).

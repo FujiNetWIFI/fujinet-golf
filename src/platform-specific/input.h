@@ -50,6 +50,15 @@
 #define TXT_FIRE   "SPACE"
 #define TXT_STICK  "ARROWS"
 #define TXT_GAP    " "
+#elif defined(__SPECTRUM__)     /* (32 columns; the keys, or a Kempston joystick) */
+#define TXT_ESC    "BREAK"
+#define TXT_CARD   "S"
+#define TXT_RETURN "ENTER"
+#define TXT_AIM    " QAOP:AIM/CLUB SPACE:HIT M:MAP"
+#define TXT_WAIT_HOST " WAIT FOR THE HOST. BREAK: LEAVE"
+#define TXT_FIRE   "SPACE"
+#define TXT_STICK  "QAOP"
+#define TXT_GAP    " "
 #elif defined(__H89__)          /* (the keypad's arrows; the terminal has no keys held) */
 #define TXT_ESC    "ESC"
 #define TXT_CARD   "S"

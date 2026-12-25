@@ -13,7 +13,8 @@ rows of cards all see the same shot land in the same place.
   Apple II (hi-res and double hi-res), the Coleco Adam, the ColecoVision,
   the Color Computer 1, 2 and 3, the IBM PC (CGA, the PCjr and Tandy 1000,
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
-  Bally Astrocade, the Fairchild Channel F and the RCA Studio II.
+  Bally Astrocade, the Fairchild Channel F, the RCA Studio II and the
+  ZX Spectrum.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -235,6 +236,19 @@ it; 5 starts the round. A name is picked a letter at a time: 2 and 8 turn
 the letter, 5 takes it, 4 rubs one out, 9 is done. The machine has one
 tone, so the sounds are rhythms.
 
+**On the ZX Spectrum** (a 48K, 48K+, 128K, +2, +2A or +3 with the FujiNet
+card; `tnfs://apps.irata.online/fujinet-golf/zxspectrum/golf.tap`, your own
+build `r2r/zxspectrum/golf.tap`): one tape for all of them, started from
+CONFIG's slot 1. The picture is 256 dots by 136, two colours to a cell of
+eight by eight, with the hole, its par and the wind over it and six rows of
+words under it. `Q` and `A` pick the club and move up and down lists, `O`
+and `P` aim and change a setting; the cursor keys (CAPS SHIFT and `5` to
+`8`) and a Kempston joystick do the same. SPACE or the joystick's button is
+FIRE; `M` and `S` are as above, `Z` and `X` turn the view, ENTER is RETURN
+and BREAK (CAPS SHIFT and SPACE) is ESC; at the title BREAK goes back to
+CONFIG. A 128K's sound chip plays the sounds and the title's tune, a 48K's
+loudspeaker does it without one.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -312,6 +326,9 @@ every server has are in `server/courses/` (drafts made by
                                  Macroassembler AS in ~/asl, on the host)
     make studio2                 r2r/studio2/golf.st2 (the FujiNet cartridge's image, 30K; Macroassembler
                                  AS in ~/asl, on the host)
+    make zxspectrum              r2r/zxspectrum/golf.tap (one tape for every Spectrum from the 48K up;
+                                 z88dk's zsdcc, in the defoogi container, and fujinet-lib from
+                                 ~/Workspace/fujinet-lib)
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -510,6 +527,21 @@ defaults to `us`.
   `tools/s2sim/livecheck.py` holds the pictures a run saved to the
   server's; `tools/s2rig/gocore.sh` runs the client on FujiNet Go Studio
   II Desktop's core; `tools/s2/sndwav.py OUT` records every sound.
+- `make fixture-zx && make zxspectrum TEST=1 && tools/zxgo/refcheck.sh`:
+  the ZX Spectrum's picture on FujiNet Go Spectrum Desktop's core: 364
+  scenes fed to the client's decoder in pieces of any size, seven sets of
+  things put on each, and a drive to where it ends: 0 bytes of the screen
+  different from the server's own (`server/cmd/zxgen` writes them) is the
+  gate.
+- `tools/zxgo/zxprobe.sh OUT STEPS`: the Spectrum live, as its player has
+  it: the desktop's core and the FujiNet in it, booted through CONFIG,
+  against a private `golfd` in a network of its own, driven by a script
+  (`tools/zxgo/steps/`: a round, the waiting room, a late join, a full
+  room, the shot clock, the title's tune recorded). `EXTRA` puts a proxy
+  of `tools/rigs` in, `NETEM` an internet. `server/cmd/zxcheck` holds the
+  dumps it saves to the model; `tools/zxgo/timing.py` reads a traced shot.
+  `tools/zxgo/rounds.sh OUT` plays eleven whole rounds side by side: every
+  model, and the 48K through each bad link of `tools/rigs`.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
@@ -519,7 +551,8 @@ defaults to `us`.
   it: the golfer's pose, the gauge, a message); `-as vcs -words` (and
   `vcspal`) the Atari 2600's, as its television shows it; `-as astro -words`
   the Astrocade's (`-with` as the Intellivision's); `-as chf -words` the
-  Channel F's (likewise); `-as h19 -words` the H19's,
+  Channel F's and `-as zx -words` the ZX Spectrum's (likewise); `-as h19
+  -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -559,4 +592,6 @@ defaults to `us`.
 | `server/internal/chf` | the Channel F's palettes, fills, golfer, gauge, title and words, and its whole video memory: the client's tables are written from it, and the scenes and screens the rigs hold it to (`cmd/chfgen`, `cmd/chfcheck`) |
 | `src/studio2/` | the RCA Studio II: 1802 assembler for the FujiNet cartridge: the runtime (`rt/`); the link; the picture's decoder and the sprites; the shot's player; a hole; the screens of words; the sound |
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
+| `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |
+| `server/internal/zx` | the Spectrum's colours, cells, things, gauge, golfer and words, byte for byte: the client's tables, its test scenes and what each becomes are written from it (`cmd/zxgen`, `cmd/zxcheck`) |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |

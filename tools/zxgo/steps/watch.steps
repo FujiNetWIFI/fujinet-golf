@@ -1,0 +1,25 @@
+; into a full room (EXTRA: eight golfbots): we watch
+model 48k
+boot
+until net_heard 1 90
+sleep 3
+shot watch0
+text
+expect st+1 255
+until view_whole 1 60
+sleep 3
+dump watch1
+shot watch1
+text
+sleep 12
+dump watch2
+key S
+sleep 1
+shot watchcard
+key S
+sleep 1
+dump watch3
+key CAPS+SPACE 0.2
+wait "THE ROOMS" 20
+peek net_resyncs
+pass

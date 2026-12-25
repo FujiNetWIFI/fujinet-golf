@@ -325,6 +325,10 @@ uint8_t net_poll(void)
             resync();
             continue;
         }
+#ifdef CREDIT_FIRST                     /* (the next bytes set off while these are decoded) */
+        if ((uint8_t)(nst_taken - credited) >= 48)
+            send_credit();
+#endif
         f = frame(n);
         if (f == NET_STATE)
             r = NET_STATE;

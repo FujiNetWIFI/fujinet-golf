@@ -1,0 +1,21 @@
+; the title (NAME= ROOM=): its tune, once round and on (34 s), then a name, the
+; rooms, the settings, by the keys (a RIG=1 tape); MODEL's line is first
+model 48k
+boot
+wait "PRESS SPACE" 20
+shot title
+record title
+sleep 38
+silence
+key SPACE
+wait "WHAT'S YOUR NAME?" 10
+type "QPZX5"
+key CAPS+0
+sleep 0.3
+shot name
+key ENTER
+wait "THE ROOMS" 30
+sleep 1
+shot rooms
+text
+pass

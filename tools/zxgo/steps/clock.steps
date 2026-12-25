@@ -1,0 +1,26 @@
+; the shot clock (DEVSET clock=1): nobody plays our shot in time
+model 48k
+boot
+until net_heard 1 90
+wait "SPACE: PLAY" 30
+sleep 1
+key SPACE
+until st+10 1 60
+peek st+27
+sleep 1
+; the gauge is up when it runs out
+until st+27 2 90
+key SPACE 0.1
+sleep 1
+shot clock1
+sleep 5
+shot clock2
+text
+peek st 32
+until st+10 1 90
+sleep 1
+dump clock3
+shot clock3
+text
+peek net_resyncs
+pass

@@ -1,0 +1,72 @@
+; a whole three-hole round with two bots on a private server (a RIG=1 tape):
+; the first shot by the keys, the rest by play.c's play_auto; every screen
+model 48k
+boot
+until net_heard 1 60
+wait "SPACE: PLAY" 20
+sleep 1
+shot 01-wait
+key SPACE
+until st 1 20
+until view_whole 1 20
+until st+10 1 60
+sleep 1
+dump 02-tee
+shot 02-tee
+key M
+sleep 4
+dump 03-map
+shot 03-map
+key M
+sleep 4
+dump 04-back
+key S
+sleep 1
+shot 05-card
+key S
+sleep 1
+dump 06-back
+key X
+sleep 4
+dump 07-turned
+shot 07-turned
+key Z
+sleep 4
+key P 0.8
+dump 08-aimed
+shot 08-aimed
+key Q
+key A
+; the swing: up, the power, the snap
+key SPACE 0.1
+sleep 0.55
+dump 09-gauge
+shot 09-gauge
+key SPACE 0.1
+sleep 0.4
+dump 10-fall
+key SPACE 0.1
+sleep 1
+dump 11-flight
+shot 11-flight
+sleep 0.4
+dump 12-flight
+sleep 4
+dump 13-after
+poke play_auto 1
+until st 2 400
+sleep 1
+shot 14-card
+poke play_auto 2
+until st 1 60
+until st+14 4 200
+sleep 2
+dump 15-putt
+shot 15-putt
+until st 3 900
+sleep 1
+shot 16-final
+peek net_resyncs
+peek net_why 4
+peek st 32
+pass

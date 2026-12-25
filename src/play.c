@@ -289,6 +289,19 @@ static void hud(void)
 #endif
 }
 
+#ifdef __SPECTRUM__
+/* The last shot's yards, after a line that ends at P: 32 columns hold the
+ * longest name and lie only without the indent, the comma and the word. */
+static void yards_row(char *ptr)
+{
+    uint8_t len = ptr - line;
+    ptr = add(ptr, len > 23 ? " " : ", ");
+    ptr = numstr(ptr, ST16(O_MSG_VAL));
+    add(ptr, len > 21 ? " YDS" : " YARDS");
+    put(R_MSG, len > 23 ? line + 1 : line);
+}
+#endif
+
 static void message_row(void)
 {
     char *p, v[24];
@@ -325,9 +338,14 @@ static void message_row(void)
     cat_msg(st[O_MSG], v);
     p = add(p, v);
     if (ST16(O_MSG_VAL) && st[O_MSG] < MSG_GIMME) {
+#ifdef __SPECTRUM__
+        yards_row(p);
+        return;
+#else
         p = add(p, ", ");
         p = numstr(p, ST16(O_MSG_VAL));
         add(p, " YARDS");
+#endif
     }
     put(R_MSG, line);
 }
@@ -357,7 +375,7 @@ static void show_aim(void)
 #endif
 
 static uint8_t posed = 0xFF;            /* the golfer's pose as drawn */
-#ifdef TMS9918
+#if defined(TMS9918) || defined(__SPECTRUM__)
 static uint8_t posed_s;                 /* ...and for whom: he wears his seat's colour */
 #endif
 static void pose(uint8_t n);
@@ -398,7 +416,7 @@ static void pose(uint8_t n)
     if (n == posed)
         return;
     posed = n;
-#ifdef TMS9918
+#if defined(TMS9918) || defined(__SPECTRUM__)
     posed_s = st[O_SUBJECT];
 #endif
     if (view_hdr[SN_KIND] == SK_VIEW && hdr16(SN_BALLX) != 0xFFFFu)
@@ -479,7 +497,7 @@ void play_state(void)
         message_row();
     hud_n = st[O_MSG_N];
     if (ready() && placed == view_sv && !playing) {
-#ifdef TMS9918
+#if defined(TMS9918) || defined(__SPECTRUM__)
         /* the next player from the same spot: the picture is the same one,
          * the golfer is not (his colour; at address) */
         if (st[O_SUBJECT] != NONE && st[O_SUBJECT] != posed_s && mode < P_UP) {
@@ -770,6 +788,12 @@ static void aim_frame(void)
     if (ev_key == '4')
         ev_key = '<';
     if (ev_key == '6')
+        ev_key = '>';
+#endif
+#ifdef __SPECTRUM__                     /* (',' and '.' are shifted keys: Z and X) */
+    if (ev_key == 'Z')
+        ev_key = '<';
+    if (ev_key == 'X')
         ev_key = '>';
 #endif
     if (ev_key == ',' || ev_key == '<' || ev_key == '.' || ev_key == '>') {

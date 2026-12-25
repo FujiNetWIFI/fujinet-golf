@@ -21,5 +21,6 @@ __pycache__/
 src/coco2/test/*.slots
 src/coco3/test/*.slots
 src/h89/test/*.slots
+tools/zxgo/zxprobe
 server/vcsgen
 tools/a26sim/vprobe

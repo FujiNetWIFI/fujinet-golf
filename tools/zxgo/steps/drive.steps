@@ -1,0 +1,44 @@
+; the fixture's drive over its scene, played to its end (a TEST=1 tape): the
+; ball ends where server/internal/view's player puts it (zxgen's drive.end:
+; 128 52 1: zt_said's ball_x16, ball_y, size), then an aim and a swing's gauge
+model 48k
+boot
+poke test_scene 17
+until test_done 1 10
+sleep 0.2
+dump fly01
+sleep 0.2
+dump fly02
+sleep 0.2
+dump fly03
+sleep 0.2
+dump fly04
+sleep 0.2
+dump fly05
+sleep 0.2
+dump fly06
+sleep 0.2
+dump fly07
+sleep 0.2
+dump fly08
+sleep 0.2
+dump fly09
+sleep 0.2
+dump fly10
+sleep 0.2
+dump fly11
+sleep 0.2
+dump fly12
+sleep 0.2
+dump fly13
+sleep 0.2
+dump fly14
+sleep 0.2
+dump fly15
+sleep 0.2
+dump fly16
+until test_done 2 40
+expect zt_said+12 128 0 52 1
+dump end
+shot end
+pass

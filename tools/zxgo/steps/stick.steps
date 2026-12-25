@@ -1,0 +1,49 @@
+; the Kempston joystick alone (a RIG=1 tape): the waiting room's list and a
+; setting, FIRE to start, the club, the aim, a swing in three presses
+model 48k
+boot
+until net_heard 1 90
+wait "SPACE: PLAY" 30
+sleep 1
+expect kb_kempston 1
+key JOYRIGHT
+sleep 1
+wait "COURSE 2" 5
+key JOYLEFT
+sleep 1
+wait "COURSE 1" 5
+key JOYDOWN
+key JOYRIGHT
+sleep 0.5
+text
+key JOYLEFT
+key JOYFIRE
+until st+10 1 60
+sleep 1
+text
+key JOYUP
+sleep 0.5
+text
+key JOYDOWN
+sleep 0.5
+text
+peek zt_said 19
+key JOYRIGHT 0.8
+sleep 0.3
+peek zt_said 19
+key JOYLEFT 0.4
+sleep 0.3
+peek zt_said 19
+dump stick1
+key JOYFIRE 0.1
+sleep 0.9
+key JOYFIRE 0.1
+sleep 0.5
+shot gauge
+key JOYFIRE 0.1
+sleep 1
+dump stick2
+sleep 6
+text
+peek net_resyncs
+pass

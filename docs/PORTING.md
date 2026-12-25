@@ -87,7 +87,7 @@ These are starting points, not promises: each port begins with step 1.
 | Coleco Adam | cell 8x1 | done: `src/adam` (the shared C) on `src/tms9918`, `src/sn76489` |
 | ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
 | MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
-| ZX Spectrum | cell 8x8 | (or 8x2 with a multicolour engine) |
+| ZX Spectrum | cell 8x8 | done: `src/zxspectrum` (the shared C). 256 by 136, two colours a cell, for every model from the 48K up on one tape; what moves is composed with the picture, a cell at a time |
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES, Master System | tiles | a tile budget and palettes a block: a family yet to be added |
 | Astrocade | split, 4 inks a side | done: `src/astrocade`, all assembler. 160 by 56 of the screen's 4K, which is all the RAM there is; the colour boundary and eight registers written by line interrupts; no sprites |
@@ -971,3 +971,58 @@ runtime (`rt/`) and its link are FujiBlast's Studio II client's.
   a round under way and a full room; booted from the cartridge's CONFIG;
   and played on FujiNet Go Studio II Desktop's core. MAME's cartridge does
   a drawing at once; a real one queues them, and that is not measured.
+
+## The ZX Spectrum: two colours a cell, and nothing but the bitmap
+
+`src/zxspectrum` is the shared C under z88dk's zsdcc, with the machine's
+own modules in Z80 assembler. Its link, keys and card are FujiBarrage's
+Spectrum client's. One tape runs on every model from the 48K up; nothing
+in it knows which, except the sound.
+
+- **Eight by eight, not eight by two.** A multicolour engine draws two
+  colours every two lines, and takes most of each frame to do it. Measured
+  over 189 of the courses' views before anything was written, the server's
+  fitter changes 0.6% of the pixels for cells of eight lines and 0.2% for
+  two: the pictures look the same, so the plain screen has the whole frame
+  for the game.
+- **All colours BRIGHT**: a cell has both its colours bright or neither,
+  and pairs meet anywhere. The rough is the fairway's green with one
+  dot in four black, so a fairway's edge is exact inside a cell. The model is
+  `server/internal/zx`: `PairOf` gives any two classes their attribute and
+  their patterns, and `cmd/zxgen` writes the client's tables from it.
+- **No sprites, so no drawing over and putting back.** The picture is kept
+  clean beside the screen (4896 bytes); a cell something moves on is made
+  whole from it and from everything standing there now, always in the same
+  order, then written once (`thing.asm`). What a thing leaves is what was
+  there. Two things of different colours in one cell have rules
+  (`things.go`): the ball in a sky or tree cell is that cell's other
+  colour turned over, elsewhere the cell goes plain under it.
+- **The decoder keeps two classes and eight masks a cell**, thirty-two
+  cells at a time, in the page BASIC's printer buffer was. Whole cells of a
+  run are stored without a look at their pixels; most cells are one class
+  and are copied from a table. A scene takes 13 frames of fifty to a
+  second, 17 at most, and draws itself from the top.
+- **The link is the slow part of a new picture.** The server has at most
+  192 bytes on the way, which is one full frame of 130, so every one costs
+  a round trip and each round trip is three calls through the card's
+  mailbox. The credit goes out before the frame is decoded (`CREDIT_FIRST`
+  in `net.c`), the decoder looks at the mailbox every 24 bytes, and
+  `frame_wait` keeps looking while there is nothing else to do: a picture
+  went from a second and a half to under one.
+- **The gauge's zones end where cells do**: 88 rows to the line, 96 to the
+  top (`BAR_G`, `BAR_MAX` in `view.h`).
+- **Sound**: an AY where one answers. A bare 48K's cue is a burst of its
+  pitch inside the frame interrupt, as long as it is loud. Its title tune
+  is two square waves taking turns at the speaker while the title waits.
+  The interrupt stops them for part of every frame, and a wave that then
+  went on where it stopped would be pulled to a multiple of 50 Hz (notes
+  were up to 60 cents out): so the interrupt moves each wave on by a whole
+  frame's worth, and every note is within 8 cents.
+- **Memory**: the program and its variables from 6000h, the clean picture
+  from E800h, the stack and the interrupt's table over it; the link's
+  buffers in what was BASIC's. The assembler is linked last, over 8000h,
+  where the ULA does not make it wait. The ROM is never called: the card's
+  window covers it.
+- **zsdcc**: `-SO2`; `-SO3` drops stores. Even so it lost the count of a
+  `0x80 >> (n & 7)` in a loop, with no warning: a mask that moves is used.
+- **Tested** on FujiNet Go Spectrum Desktop's core, as the README says.

@@ -1,0 +1,22 @@
+; into a room where a round is being played (EXTRA: golfbot starts it): the
+; picture comes, the round goes on, we play when it is our turn
+model 48k
+boot
+until net_heard 1 90
+until view_whole 1 60
+sleep 2
+shot late1
+text
+dump late1
+peek st 32
+poke play_auto 2
+sleep 20
+dump late2
+shot late2
+sleep 20
+dump late3
+shot late3
+until st 3 900
+peek net_resyncs
+peek net_why 4
+pass

@@ -1,0 +1,53 @@
+; a whole round of three holes played by play.c's play_auto (a RIG=1 tape),
+; the cards passed by the keys; a dump every few seconds for zxcheck, and what
+; the link went through at the end. The faults and the other models use it.
+model 48k
+boot
+until net_heard 1 90
+wait "SPACE: PLAY" 30
+sleep 1
+key SPACE
+until st 1 30
+poke play_auto 1
+sleep 5
+dump a1
+sleep 7
+dump a2
+sleep 7
+dump a3
+sleep 7
+dump a4
+sleep 7
+dump a5
+sleep 7
+dump a6
+until st 2 600
+sleep 1
+key SPACE
+until st 1 60
+sleep 6
+dump b1
+sleep 7
+dump b2
+sleep 7
+dump b3
+until st 2 600
+sleep 1
+key SPACE
+until st 1 60
+sleep 6
+dump c1
+sleep 7
+dump c2
+; the last hole's card is the round's (phase 3), with no phase 2 before it
+until st 3 600
+sleep 1
+shot final
+dump final
+text
+key SPACE
+until st 0 60
+sleep 1
+peek net_resyncs
+peek net_why 4
+pass
