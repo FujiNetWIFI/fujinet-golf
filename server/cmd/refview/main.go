@@ -69,6 +69,9 @@ func main() {
 		osiMain(c, *hole, shape, *kind, *turn, *out, *sheet, *set)
 		return
 	}
+	if look.O2(*as) && *set != "" {
+		o2Set(*set)
+	}
 	if *sheet != "" {
 		sheets(c, *sheet, *as)
 		return
@@ -169,6 +172,12 @@ func main() {
 	}
 	if look.Chf(*as) && *words {
 		img, info := chfShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
+	if look.O2(*as) && *words {
+		img, info := o2Shot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)
 		save(*out, img)
 		return

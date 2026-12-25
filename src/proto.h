@@ -48,6 +48,7 @@
 #define FAM_CARD           3
 #define FAM_PAL            4
 #define FAM_SPLIT          5
+#define FAM_VDC            6
 #define FAM_TILE           7
 
 /* a split family's inks */
@@ -60,6 +61,9 @@
 #define SPLIT_TARGET       8
 #define SPLIT_MARGIN       6
 #define SPLIT_GRID         4
+
+/* an 8244 scene's bands */
+#define VDC_LOAD           1
 
 /* capabilities */
 #define CAP_EXACT          1
@@ -86,6 +90,7 @@
 #define PLAT_STUDIO2       16
 #define PLAT_OSIC1P        17
 #define PLAT_ZXSPECTRUM    18
+#define PLAT_ODYSSEY2      19
 #define PLAT_ARCADIA       20
 #define PLAT_NES           21
 #define PLAT_SMS           22

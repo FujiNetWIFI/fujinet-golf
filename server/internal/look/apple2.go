@@ -61,6 +61,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Spectrum's own cells, the pin and the ball
 		return zxPicture(s, tall)
 	}
+	if O2(as) {
+		// the 8244's own picture: its grid, its characters, the pin and the ball
+		return o2Picture(s, tall)
+	}
 	if Studio2(as) {
 		return Studio2Scene(s).Image(max(1, (tall*cp.Par+32)/64), tall, studio2.PicH)
 	}

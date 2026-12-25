@@ -1,0 +1,415 @@
+// Command o2gen writes the Odyssey 2 client's tables, Macroassembler AS
+// source, from the server's own packages (internal/o2, game, sim), so that
+// the console and the server's model of its screen cannot differ:
+//
+//	o2gen -client DIR
+//
+// One file for each page of the client's that has some: a table must be in
+// the 256 bytes that read it.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"fujigolf/internal/game"
+	"fujigolf/internal/look"
+	"fujigolf/internal/o2"
+	"fujigolf/internal/project"
+	"fujigolf/internal/proto"
+	"fujigolf/internal/sim"
+)
+
+// title writes the title's picture's tables as the decoder would leave them, a block to a
+// place in the cartridge's fixed half (titl.inc).
+func title(dir string) {
+	bytes, scene, err := look.O2TitleScene()
+	if err != nil {
+		log.Fatal(err)
+	}
+	tab := look.O2Still(scene).Tables(0, false)
+	bands, arm := tuned(tab.Bands[:len(tab.Bands)-8], tab.First) // (the last two are always there)
+	out := begin("gtitle.inc")
+	out.equ("TI_ARM", int(arm))
+	out.equ("TI_COL", int(tab.First[1]))
+	out.equ("TI_BANDS", len(bands))
+	block := func(place string, data []uint8) {
+		fmt.Fprintf(&out.text, "    db (%s)>>8, (%s)&0FFh, %d\n", place, place, len(data))
+		out.table("", data)
+	}
+	out.text.WriteString("TITLE:\n")
+	block("GRID0", tab.First[2:])
+	if len(bands) > 0 {
+		fmt.Fprintf(&out.text, "    db BANDS>>8, (BANDEND-%d)&0FFh, %d\n", len(bands), len(bands))
+		for at := 0; at < len(bands); at += 4 {
+			band := bands[at : at+4]
+			if band[2] == 0 && band[3] == 0 {
+				fmt.Fprintf(&out.text, "    db %d,%d,0,0\n", band[0], band[1])
+			} else if band[2] == 0 {
+				fmt.Fprintf(&out.text, "    db %d,%d,(TT_BUF+%d)&0FFh,0\n", band[0], band[1], band[3]-1)
+			} else {
+				fmt.Fprintf(&out.text, "    db %d,%d,%d,(LOADS+%d)&0FFh\n", band[0], band[1], band[2], band[3])
+			}
+		}
+	}
+	if len(tab.Loads) > 0 {
+		block("LOADS", tab.Loads)
+	}
+	block("SINGLES", tab.Singles)
+	block("QUADS", tab.Quads)
+	block("VHDR", bytes[:proto.SceneHdr])
+	block(fmt.Sprintf("ST+%d", proto.OSubject), []uint8{0, 0}) // (seat 0's golfer, and no aim: OSub)
+	out.text.WriteString("    db 0\n")
+	out.write(dir)
+}
+
+// tuneLines are the screen's lines the title's tune is written on, as far
+// apart as src/o2/snd.inc has them (GAP1, GAP2; the vblank is GAP3 on).
+var tuneLines = [3]int{26, 98, 154}
+
+// tuned puts bands there that change nothing: the place of their bytes, and
+// one, is where a load has its columns.
+func tuned(bands, first []uint8) (out []uint8, arm uint8) {
+	type band struct {
+		line int
+		rest [3]uint8
+	}
+	line := 256 - int(first[0]) + 1
+	col := first[1]
+	var all []band
+	next := 0
+	quiet := func(until int) {
+		for ; next < len(tuneLines) && tuneLines[next] < until; next++ {
+			all = append(all, band{tuneLines[next], [3]uint8{col, 0, uint8(4*next + 1)}})
+		}
+	}
+	for at := 0; at < len(bands); at += 4 {
+		if quiet(line); next > 0 && line-tuneLines[next-1] < 6 || next < len(tuneLines) && tuneLines[next]-line < 9 {
+			log.Fatalf("the title: a band at line %d is too near the tune's", line)
+		}
+		all = append(all, band{line, [3]uint8{bands[at+1], bands[at+2], bands[at+3]}})
+		if col = bands[at+1]; bands[at+2] != 0 {
+			col = bands[at+2]
+		}
+		line += 256 - int(bands[at])
+	}
+	quiet(line)
+	for num, one := range all {
+		to := line
+		if num+1 < len(all) {
+			to = all[num+1].line
+		}
+		out = append(out, uint8(256-(to-one.line)), one.rest[0], one.rest[1], one.rest[2])
+	}
+	return out, uint8(256 - (all[0].line - 1))
+}
+
+type file struct {
+	name string
+	text strings.Builder
+}
+
+func (out *file) equ(name string, val int) { fmt.Fprintf(&out.text, "%-10s equ %d\n", name, val) }
+
+func (out *file) table(name string, data []uint8) {
+	for at := 0; at < len(data); at += 12 {
+		label := ""
+		if at == 0 && name != "" {
+			label = name + ":"
+		}
+		var row []string
+		for _, val := range data[at:min(at+12, len(data))] {
+			row = append(row, fmt.Sprint(val))
+		}
+		fmt.Fprintf(&out.text, "%-8s db %s\n", label, strings.Join(row, ","))
+	}
+}
+
+// glyphs is text as the font's numbers, the last with bit 7 set.
+func glyphs(text string) []uint8 {
+	var out []uint8
+	for at := 0; at < len(text); at++ {
+		code := o2.Code(text[at])
+		if code == o2.GBlank && text[at] != ' ' {
+			log.Fatalf("%q: the font has no %q", text, text[at])
+		}
+		out = append(out, code)
+	}
+	out[len(out)-1] |= 0x80
+	return out
+}
+
+// names writes a list of texts as one table, and one of where each begins.
+func (out *file) names(name string, list []string) {
+	var data, offs []uint8
+	for _, text := range list {
+		offs = append(offs, uint8(len(data)))
+		if text == "" {
+			text = " "
+		}
+		data = append(data, glyphs(text)...)
+	}
+	if len(data) > 250 {
+		log.Fatalf("%s: %d bytes", name, len(data))
+	}
+	out.table(name+"O", offs)
+	out.table(name, data)
+}
+
+func begin(name string) *file {
+	out := &file{name: name}
+	out.text.WriteString("; GENERATED by server/cmd/o2gen (server/internal/o2, game, sim): do not edit.\n")
+	return out
+}
+
+func (out *file) write(dir string) {
+	if err := os.WriteFile(filepath.Join(dir, out.name), []byte(out.text.String()), 0o644); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func attr(ink uint8, big bool) uint8 {
+	return o2.Sprite{On: true, Ink: ink, Big: big}.Regs()[2]
+}
+
+func main() {
+	dir := flag.String("client", "", "the folder for the client's tables")
+	flag.Parse()
+	if *dir == "" {
+		log.Fatal("o2gen: -client DIR")
+	}
+
+	// what every page knows
+	out := begin("gen.inc")
+	cat := game.Catalog()
+	out.equ("CATLEN", len(cat))
+	out.equ("NCLUBS", len(sim.Clubs))
+	out.equ("PUTTER", sim.Putter)
+	out.equ("GUTTERB", o2.GutterBits)
+	out.equ("Y_WORD0", o2.PicLine+o2.WordTop[0])
+	out.equ("Y_WORD1", o2.PicLine+o2.WordTop[1])
+	out.equ("X_WORDS", o2.PicX+o2.WordLeft)
+	out.equ("X_ARROW", o2.PicX+o2.WordLeft+8*o2.ArrowCol)
+	out.equ("X_GMARK", o2.PicX+o2.GaugeLeft+9)
+	out.equ("L_END", o2.EndLine)
+	out.equ("L_ROW", o2.RowLine+o2.WordTop[0])
+	out.equ("GAUGELOW", o2.GaugeLow)
+	out.equ("GAUGEMAX", o2.GaugeMax)
+	out.equ("MAPPIN", o2.MapPin)
+	out.equ("BLANKCOL", int(o2.ColorReg(o2.DimGreen, o2.DimGreen)))
+	for num, name := range []string{"GREY", "RED", "GREEN", "TAN", "BLUE", "VIOLET", "CYAN", "WHITE"} {
+		out.equ("I_"+name, num<<1) // (a control byte's)
+	}
+	out.equ("A_WHITE", int(attr(o2.White, false)))
+	out.equ("A_GREY", int(attr(o2.Grey, false)))
+	out.equ("A_RED", int(attr(o2.Red, false)))
+	out.write(*dir)
+
+	// the assembler's strings, in the font's numbers
+	out = begin("gfont.inc")
+	for letter := byte(' '); letter < 'a'; letter++ {
+		if code := o2.Code(letter); code != o2.GBlank || letter == ' ' {
+			fmt.Fprintf(&out.text, "    charset %d,%d\n", letter, code)
+		}
+	}
+	out.write(*dir)
+
+	// HELLO, from the picture's width on (the frames a second are the
+	// console's to say)
+	out = begin("ghello.inc")
+	caps := project.Presets["o2"]
+	out.table("hconst", []uint8{uint8(caps.W), uint8(caps.W >> 8), uint8(caps.H), uint8(caps.Par), uint8(caps.Hz), uint8(caps.Family),
+		uint8(caps.P1), uint8(caps.P2), uint8(caps.P3), uint8(caps.Fg), uint8(caps.Fg >> 8), uint8(caps.Buf), uint8(caps.Buf >> 8),
+		uint8(caps.Flags), uint8(caps.Plat)})
+	out.write(*dir)
+
+	// what stands on the picture
+	out = begin("gthings.inc")
+	var shapes, across, down []uint8
+	scr := o2.NewScreen()
+	for size := 1; size <= 3; size++ {
+		scr.Ball(100, 100, size)
+		ball := scr.Sprites[o2.SpBall]
+		shapes = append(shapes, ball.Bits[:]...)
+		across = append(across, uint8(o2.PicX+ball.X-100)) // (added to its column, its row)
+		down = append(down, uint8(o2.PicLine+ball.Y-100))
+	}
+	out.table("BALLX", across)
+	out.table("BALLY", down)
+	out.table("BALLSH", shapes)
+	scr.Shadow(0, 0)
+	shadow := scr.Sprites[o2.SpMark].Bits
+	out.table("MARKSH", append(append(append([]uint8(nil), o2.AimShape[:]...), o2.MarkShape[:]...), shadow[:]...))
+	var golfer []uint8
+	for _, pose := range o2.Golfer {
+		golfer = append(golfer, pose[:]...)
+	}
+	out.table("GOLFSH", golfer)
+	var seats []uint8
+	for _, ink := range o2.SeatInk {
+		seats = append(seats, attr(ink, true))
+	}
+	out.table("GOLFINK", seats)
+	out.write(*dir)
+
+	// the gauge: 256 less the line its top is on at a height; the mark's Y
+	// at a height from GaugeLow under the line up
+	out = begin("gtops.inc")
+	var tops, marks []uint8
+	for rows := 0; rows <= o2.GaugeMax; rows++ {
+		tops = append(tops, uint8(-(o2.PicLine + o2.GaugeRow(min(rows, o2.GaugeFull))&^1)))
+	}
+	for height := -o2.GaugeLow; height <= o2.GaugeMax; height++ {
+		scr.MarkAt(height)
+		marks = append(marks, scr.Sprites[o2.SpMark].Regs()[0])
+	}
+	out.table("GTOP", tops)
+	out.table("GMARK", marks)
+	out.write(*dir)
+
+	// ...its characters: each green's foot, filled and as a dash; the whole
+	// of them empty
+	out = begin("ggauge.inc")
+	var greens, empty []uint8
+	for num := 0; num < o2.GaugeGreens; num++ {
+		full, dash := o2.Gauge(o2.GaugeFull)[1+num].Regs(), o2.Gauge(0)[1+num].Regs()
+		greens = append(greens, uint8(o2.PicLine+o2.GaugeLine-num*14), full[2], full[3], dash[0], dash[2], dash[3])
+	}
+	for _, ch := range o2.Gauge(0) {
+		regs := ch.Regs()
+		empty = append(empty, regs[:]...)
+	}
+	out.table("GGREEN", greens)
+	out.table("GEMPTY", empty)
+	out.write(*dir)
+
+	out = begin("gpower.inc")
+	var power []uint8
+	for rows := 0; rows <= o2.GaugeMax; rows++ {
+		power = append(power, uint8(min(rows*rows/(o2.GaugeFull*o2.GaugeFull/100), 120)))
+	}
+	out.table("POWER", power)
+	out.write(*dir)
+
+	// the words
+	out = begin("gclubs.inc")
+	var clubs, carry []uint8
+	for _, club := range sim.Clubs {
+		if len(club.Name) != 2 || club.Carry > 255 {
+			log.Fatalf("club %s: the client has room for two letters and 255 yards", club.Name)
+		}
+		clubs = append(clubs, o2.Code(club.Name[0]), o2.Code(club.Name[1])|0x80)
+		carry = append(carry, uint8(club.Carry))
+	}
+	out.table("CLUBNM", clubs)
+	var lies, inks []uint8
+	for num, lie := range o2.Lies {
+		lies = append(lies, glyphs(lie)...)
+		inks = append(inks, o2.LieInk[num]&7<<1)
+	}
+	out.table("LIENM", lies)
+	out.table("LIEINK", inks)
+	out.write(*dir)
+	out = begin("gyards.inc")
+	out.table("CLUBYD", carry)
+	out.write(*dir)
+
+	out = begin("gmsgs.inc")
+	var texts []string
+	var yards uint32
+	for num, msg := range o2.Messages {
+		texts = append(texts, msg.Text)
+		if msg.Yards {
+			yards |= 1 << num
+		}
+	}
+	if len(texts) != proto.NMessages || yards>>8 != 0 {
+		log.Fatal("the messages: only the first seven may have yards")
+	}
+	out.equ("MSGYARDS", int(yards))
+	out.names("MSGS", texts)
+	inks = nil
+	for _, ink := range o2.SeatInk {
+		inks = append(inks, ink&7<<1)
+	}
+	out.table("SEATINK", inks)
+	out.write(*dir)
+
+	out = begin("garrows.inc")
+	var arrows []uint8
+	for num := 0; num < 8; num++ {
+		bits := o2.ArrowShape(num)
+		arrows = append(arrows, bits[:]...)
+	}
+	out.table("ARROWS", arrows)
+	out.write(*dir)
+
+	title(*dir)
+
+	// the settings: what each is called here and its choices, both a list of
+	// texts; where each one's choices begin, and how many there are
+	out = begin("gsets.inc")
+	texts = nil
+	var firsts, counts []uint8
+	for num, name := range o2.SetNames {
+		_, choices := game.Setting(num)
+		texts = append(texts, name)
+		firsts, counts = append(firsts, 0), append(counts, uint8(len(choices)))
+	}
+	for num := range o2.SetNames {
+		_, choices := game.Setting(num)
+		if num == proto.SetBots { // (figures)
+			continue
+		}
+		same := false
+		for first := len(o2.SetNames); first+len(choices) <= len(texts); first++ {
+			if same = strings.Join(texts[first:first+len(choices)], "|") == strings.Join(choices, "|"); same {
+				firsts[num] = uint8(first)
+				break
+			}
+		}
+		if !same {
+			firsts[num] = uint8(len(texts))
+			texts = append(texts, choices...)
+		}
+		for _, choice := range choices {
+			if len(o2.SetNames[num])+1+len(choice) > o2.WordCols {
+				log.Fatalf("setting %s %s: longer than a row", o2.SetNames[num], choice)
+			}
+		}
+	}
+	out.names("SETS", texts)
+	out.table("SETFIRST", firsts)
+	out.table("SETMANY", counts)
+	out.write(*dir)
+
+	// the seats' colours, for a row of words
+	out = begin("gseats.inc")
+	out.table("SEATINK", inks)
+	out.write(*dir)
+
+	// a key's letter or figure in ASCII (a key's number is its glyph's), 0:
+	// it is neither
+	out = begin("gkeys.inc")
+	keys := make([]uint8, 48)
+	for letter := byte('0'); letter <= 'Z'; letter++ {
+		if letter <= '9' || letter >= 'A' {
+			keys[o2.Code(letter)] = letter
+		}
+	}
+	out.table("KEYS", keys)
+	out.write(*dir)
+
+	// a letter of a name, ' ' to '_', as the font has it
+	out = begin("gchars.inc")
+	var chars []uint8
+	for letter := byte(' '); letter < 0x60; letter++ {
+		chars = append(chars, o2.Code(letter))
+	}
+	out.table("CHARS", chars)
+	out.write(*dir)
+}

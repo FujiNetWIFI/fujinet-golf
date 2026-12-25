@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"fujigolf/internal/o2"
 	"fujigolf/internal/proto"
 )
 
@@ -147,6 +148,10 @@ func (c Caps) Check() error {
 		if c.P1 < 2 || c.P1 > 4 || c.P3 < 3 || c.W%proto.SplitGrid != 0 || c.W/proto.SplitGrid > 63 ||
 			c.Writes() < 2 || c.Writes() > proto.MaxWrites || c.Rest() < 1 || c.Rest() > 8 {
 			return fmt.Errorf("split family: %d inks, %d bands, %d writes, %d rows of rest, %d wide", c.P1, c.P3, c.Writes(), c.Rest(), c.W)
+		}
+	case proto.FamVdc:
+		if c.W != o2.PicW || c.H != o2.PicH || c.P1 > 12 || c.Fg > 12 || c.P2 > o2.MaxQuads || c.P3 < 2 || c.P3 > 15 {
+			return fmt.Errorf("8244 family: %d and %d characters, %d quads, %d bands in %dx%d", c.P1, c.Fg, c.P2, c.P3, c.W, c.H)
 		}
 	case proto.FamTile:
 		if c.P1 < 8 || c.P1 > 32 || c.P2 < 8 || c.P2 > 32 || c.P3 < 1 || c.P3 > 4 || c.W%c.P1 != 0 || c.H%c.P2 != 0 || c.W/c.P1*(c.H/c.P2) > 1024 {

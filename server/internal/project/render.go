@@ -257,12 +257,13 @@ func (p *Picture) renderMap(h *course.Hole, cp Caps) {
 	// what is not the hole is the dark; for a client whose cards are an ink
 	// on a paper (the H19), where the dark is the pines' white, the sky; for
 	// a client of two inks a row (the Atari 2600) the rough's colour: dark
-	// down both sides would be an ink of every row
+	// down both sides would be an ink of every row; and for an 8244 (the
+	// Odyssey 2), whose grid has better things to show
 	outside := uint8(proto.CDark)
 	if cp.Paper() != 0 {
 		outside = proto.CSky
 	}
-	if cp.TwoInk() {
+	if cp.TwoInk() || cp.Family == proto.FamVdc {
 		outside = proto.CRough
 	}
 	for y := 0; y < p.H; y++ {

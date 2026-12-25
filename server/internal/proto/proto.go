@@ -89,6 +89,11 @@ const HelloWatch = 1 // watch, never take a seat
 //	                      after the first may make. The server puts the
 //	                      pin in the picture, and gives a band the inks of
 //	                      what the client draws there (Ink*)
+//	FamVdc   singles, quads, bands   the Intel 8244 (Odyssey 2): the picture
+//	                      is the chip's registers, not classes. The most
+//	                      single characters in a view, the most quads, the
+//	                      most changes down the screen; byte 27 is the most
+//	                      single characters on a map
 //	FamTile  block w, h, palettes   two bits a pixel, and each block's
 //	                      colours from one of that many palettes of three
 //	                      classes and one all of them share (the NES). Byte
@@ -100,8 +105,8 @@ const (
 	FamCard
 	FamPal
 	FamSplit
-	// (6 is the Odyssey 2's)
-	FamTile = 7
+	FamVdc
+	FamTile
 )
 
 // A FamSplit HELLO's bytes 27-28.
@@ -157,11 +162,11 @@ const (
 	PlatStudio2    = 16 // the RCA Studio II
 	PlatOsic1p     = 17 // the Ohio Scientific Challenger 1P
 	PlatZXSpectrum = 18 // the ZX Spectrum, 48K to +3
-	// (19 is the Odyssey 2's)
-	PlatArcadia   = 20 // the Emerson Arcadia 2001
-	PlatNes       = 21 // the NES and the Famicom
-	PlatSms       = 22 // the Sega Master System
-	PlatAtari7800 = 23 // the Atari 7800
+	PlatOdyssey2   = 19 // the Odyssey 2 and the Videopac G7000
+	PlatArcadia    = 20 // the Emerson Arcadia 2001
+	PlatNes        = 21 // the NES and the Famicom
+	PlatSms        = 22 // the Sega Master System
+	PlatAtari7800  = 23 // the Atari 7800
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
@@ -228,7 +233,18 @@ const (
 // Cards: count, then ch bytes a pattern (a set bit is foreground, the high
 // bit leftmost). Cells, row by row: n, pattern, fg<<4|bg for n cells alike
 // (pattern 0 is none: the cell is all bg).
+//
+// FamVdc: a byte of counts (low four bits the bands, high four the quads),
+// a byte of the singles' count, then the bands, the quads and the singles.
+// A band: its row (the picture is 144 rows; the first band is at
+// row 0), with VdcLoad set where it loads the grid (bands' rows are even),
+// then the colour register, then for a load the grid's ten columns. A quad
+// is the chip's ten registers (y, x, four of pointer and control), a single
+// its four (y, x, pointer, control).
 const (
+	VdcLoad  = 1 // in a band's row: it loads the grid
+	VdcQuads = 4 // the shift of the quads' count
+
 	SplitTarget = 8 // a FamSplit write's target: the split
 	SplitMargin = 6 // ...its value's shift to the margins' slot
 

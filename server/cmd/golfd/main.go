@@ -47,6 +47,7 @@ var platforms = []struct{ env, lobby string }{
 	{"OSIC1P", "osic1p"},
 	{"ZXSPECTRUM", "spectrum"}, {"NES", "nes"}, {"SMS", "sms"}, {"ATARI7800", "atari7800"},
 	{"ARCADIA", "arcadia"},
+	{"O2", "o2"},
 }
 
 func main() {

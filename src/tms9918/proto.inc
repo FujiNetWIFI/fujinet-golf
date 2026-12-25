@@ -38,6 +38,7 @@
         defc    FAM_CARD = 3
         defc    FAM_PAL = 4
         defc    FAM_SPLIT = 5
+        defc    FAM_VDC = 6
         defc    FAM_TILE = 7
         defc    SPLIT_WHITE = 10
         defc    SPLIT_FLAG = 11
@@ -48,6 +49,7 @@
         defc    SPLIT_TARGET = 8
         defc    SPLIT_MARGIN = 6
         defc    SPLIT_GRID = 4
+        defc    VDC_LOAD = 1
         defc    CAP_EXACT = 1
         defc    CAP_PLAIN = 2
         defc    CAP_EDGE = 4
@@ -70,6 +72,7 @@
         defc    PLAT_STUDIO2 = 16
         defc    PLAT_OSIC1P = 17
         defc    PLAT_ZXSPECTRUM = 18
+        defc    PLAT_ODYSSEY2 = 19
         defc    PLAT_ARCADIA = 20
         defc    PLAT_NES = 21
         defc    PLAT_SMS = 22

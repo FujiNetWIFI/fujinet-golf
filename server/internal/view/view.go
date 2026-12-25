@@ -6,6 +6,7 @@ package view
 import (
 	"errors"
 
+	"fujigolf/internal/o2"
 	"fujigolf/internal/project"
 	"fujigolf/internal/proto"
 )
@@ -29,6 +30,7 @@ type Scene struct {
 	Cells        []project.Cell      // ...and the cells
 	Split        []project.SplitBand // FamSplit: the bands, the end's last (Pix: an ink a pixel)
 	Writes       []int               // ...and how many registers each writes
+	Vdc          *o2.Picture         // FamVdc: the chip's registers (Pix: a colour a pixel)
 	Tiles        *project.Tiles      // FamTile: the palettes and each block's (Slot: the slot a pixel)
 }
 
@@ -147,6 +149,10 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 				s.Pix[y*cp.W+x] = ink & proto.InkMask
 			}
 		}
+	case proto.FamVdc:
+		if b, err = s.vdc(b); err != nil {
+			return nil, err
+		}
 	case proto.FamCard:
 		cw, ch := cp.CellW(), cp.CellH()
 		if len(b) < 1 || len(b) < 1+int(b[0])*ch {
@@ -222,6 +228,9 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 		return nil, errors.New("scene: bytes left over")
 	}
 	most := uint8(proto.NClasses)
+	if cp.Family == proto.FamVdc {
+		most = 16
+	}
 	if cp.Family == proto.FamSplit {
 		most = proto.InkNone // (a split picture has the pin in it: its white and its flag's ink)
 	}
@@ -231,6 +240,52 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 		}
 	}
 	return s, nil
+}
+
+// vdc reads the 8244's registers.
+func (s *Scene) vdc(b []byte) ([]byte, error) {
+	if len(b) < 2 {
+		return nil, errShort
+	}
+	bands, quads, ones := int(b[0]&15), int(b[0]>>proto.VdcQuads), int(b[1])
+	b = b[2:]
+	s.Vdc = &o2.Picture{}
+	for num := 0; num < bands; num++ {
+		if len(b) < 2 {
+			return nil, errShort
+		}
+		band := o2.Band{Row: int(b[0] &^ proto.VdcLoad), Load: b[0]&proto.VdcLoad != 0}
+		band.Back, band.Grid = o2.ColorInks(b[1])
+		b = b[2:]
+		if band.Load {
+			if len(b) < o2.Cols {
+				return nil, errShort
+			}
+			copy(band.Cols[:], b)
+			b = b[o2.Cols:]
+		}
+		if (num == 0) != (band.Row == 0) || (num == 0 && !band.Load) || band.Row >= s.H ||
+			(num > 0 && band.Row <= s.Vdc.Bands[num-1].Row) {
+			return nil, errors.New("scene: bad band")
+		}
+		s.Vdc.Bands = append(s.Vdc.Bands, band)
+	}
+	if bands == 0 {
+		return nil, errors.New("scene: no bands")
+	}
+	if len(b) < 10*quads+4*ones {
+		return nil, errShort
+	}
+	for ; quads > 0; quads-- {
+		s.Vdc.Quads = append(s.Vdc.Quads, o2.QuadOf([10]uint8(b[:10])))
+		b = b[10:]
+	}
+	for ; ones > 0; ones-- {
+		s.Vdc.Singles = append(s.Vdc.Singles, o2.CharOf([4]uint8(b[:4])))
+		b = b[4:]
+	}
+	copy(s.Pix, s.Vdc.Pixels())
+	return b, nil
 }
 
 // rows reads rows of runs into pix.

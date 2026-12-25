@@ -1,6 +1,7 @@
 package project
 
 import (
+	"fujigolf/internal/o2"
 	"fujigolf/internal/proto"
 )
 
@@ -56,6 +57,26 @@ func (f *Fitted) Scene() []byte {
 			was = band
 		}
 		b = appendRows(b, f.Slot, f.W, f.H)
+	case proto.FamVdc:
+		b = append(b, byte(len(f.Vdc.Bands)|len(f.Vdc.Quads)<<proto.VdcQuads), byte(len(f.Vdc.Singles)))
+		for _, band := range f.Vdc.Bands {
+			row := byte(band.Row)
+			if band.Load {
+				row |= proto.VdcLoad
+			}
+			b = append(b, row, o2.ColorReg(band.Back, band.Grid))
+			if band.Load {
+				b = append(b, band.Cols[:]...)
+			}
+		}
+		for _, qd := range f.Vdc.Quads {
+			regs := qd.Regs()
+			b = append(b, regs[:]...)
+		}
+		for _, ch := range f.Vdc.Singles {
+			regs := ch.Regs()
+			b = append(b, regs[:]...)
+		}
 	case proto.FamCard:
 		cw, ch := f.Caps.CellW(), f.Caps.CellH()
 		b = append(b, byte(len(f.Cards)))

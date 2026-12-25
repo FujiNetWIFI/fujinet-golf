@@ -85,6 +85,7 @@ sending: classes that cannot be shown become their nearest that can.
 | `FAM_CARD` 3 | cell width (1 to 8; the other families' start at 2), height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged. A client whose cards can only be some classes on some others names both in HELLO (the Heathkit H89: its terminal's block characters are white on black, so its white classes are the foregrounds and its black ones the backgrounds). The classes of each of the two masks then count as one where a cell is weighed; a cell whose heaviest two are a foreground and a background is a card, any other cell is all its heaviest class; and on the map what is outside the hole is the sky, not the dark |
 | `FAM_PAL` 4 | cell width, height | a cell shows the classes of one palette half only (Apple II hi-res: a byte is seven dots and one palette bit, so blue and green cannot share it). HELLO names each half's classes; a class in both (black, white) sits beside either. Where a cell held classes of both halves, the half that weighs more keeps it and the other's pixels are an outline: the darkest class both halves show |
 | `FAM_SPLIT` 5 | inks, gap, bands | bands as a line family's, and in each a column on a 4-pixel boundary that splits it: `inks` inks to its left and `inks` others to its right (the Astrocade's colour boundary, and its eight colour registers written by a line interrupt). A register is written while the display goes by, and no write falls exactly between two rows; so a slot is written (its ink, or only its ink's shade) only after nothing on its side has been drawn in it for the rows of rest the client asks for, and the split moves only across pixels both sides show in one colour: whenever in those rows a write comes, nothing changes that can be seen. What a slot showed in those rows, if it had to be taken all the same, is drawn in another's ink there. An ink has the same slot on both sides wherever it can. The client has no sprites: the server puts the pin in the picture, and gives the bands the inks of what the client draws on it (below) |
+| `FAM_VDC` 6 | characters in a view, quads, bands (byte 27: characters on a map) | the Intel 8244 (Magnavox Odyssey 2, Philips Videopac), which has no bitmap and no characters of its own: the picture is a background and a grid of 10 by 6 cells whose colours change down the screen, the grid itself loaded again up to three times on the way, and characters of the font in the chip. Always 160 x 144. The server does all the fitting and sends the chip's registers, not classes; how far apart two changes are and what each class is drawn as are `server/internal/o2`'s |
 | `FAM_TILE` 7 | block width, height, palettes | a bitmap of two bits a pixel; each block takes three classes from one of at most `palettes` palettes, and every palette shares a fourth class (the NES: blocks of 16 by 16, four palettes). The server chooses the palettes, the shared class and each block's palette for this picture. HELLO's bytes 27-28 say which classes the shared one may be |
 
 ### Actions
@@ -192,6 +193,15 @@ Body, by family:
   client's, and keep that slot until the picture has begun). The last
   band's row is the picture's height: it writes `SPLIT_NONE` to slot 0 of
   each side again, for the rows under the picture.
+- **8244:** a byte of counts (low four bits the bands, high four the quads),
+  a byte with the count of single characters, then the bands, the quads and
+  the characters. A band: its row, always even, with bit 0 (`VDC_LOAD`) set
+  where it loads the grid; the colour register (`$A3`); and for a load the
+  grid's ten columns (`$E0`-`$E9`). The first is at row 0 and is a load. A
+  load further down shows no grid for four lines. Two changes are at least
+  four lines apart, eight after a load. A quad is its ten registers: y, x,
+  then pointer and control four times. A character is its four. Places are
+  the chip's: the picture's row 0 is line 24, its column 0 is x 8.
 
   An ink is a class, or 10 white (the ball, the pin's pole, the aim mark),
   11 the pin's flag, 12 the golfer (the colour of whose shot it is), 13

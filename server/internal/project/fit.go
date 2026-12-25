@@ -4,6 +4,7 @@ import (
 	"math/bits"
 	"sort"
 
+	"fujigolf/internal/o2"
 	"fujigolf/internal/proto"
 )
 
@@ -72,6 +73,9 @@ type Fitted struct {
 	Split []SplitBand
 	True  []uint8 // ...and the picture before it was fitted, the pin in it
 
+	// FamVdc: what the chip is given; Pix holds one of its sixteen colours
+	// a pixel
+	Vdc *o2.Picture
 	// FamTile: the palettes; Slot holds a slot number a pixel
 	Tiles *Tiles
 }
@@ -109,6 +113,8 @@ func Fit(pic *Picture, cp Caps) *Fitted {
 		f.fitPal()
 	case proto.FamSplit:
 		f.fitSplit()
+	case proto.FamVdc:
+		f.fitVdc()
 	case proto.FamTile:
 		f.fitTiles()
 	}
