@@ -44,6 +44,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Channel F's own picture: its rows' palettes, the pin and the ball
 		return chfPicture(s, tall)
 	}
+	if ZX(as) {
+		// the Spectrum's own cells, the pin and the ball
+		return zxPicture(s, tall)
+	}
 	if Studio2(as) {
 		return Studio2Scene(s).Image(max(1, (tall*cp.Par+32)/64), tall, studio2.PicH)
 	}

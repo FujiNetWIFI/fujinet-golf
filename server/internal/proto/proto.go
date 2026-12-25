@@ -149,6 +149,8 @@ const (
 	PlatAstrocade = 14 // the Bally Astrocade
 	PlatChannelF  = 15 // the Fairchild Channel F
 	PlatStudio2   = 16 // the RCA Studio II
+	// (17: the OSI Challenger 1P's)
+	PlatZXSpectrum = 18 // the ZX Spectrum, 48K to +3
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

@@ -133,6 +133,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.ZX(*as) && *words {
+		img, info := zxShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.Chf(*as) && *words {
 		img, info := chfShot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)

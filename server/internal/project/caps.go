@@ -164,8 +164,6 @@ var Presets = map[string]Caps{
 	// TMS9918A Graphics II (Coleco Adam, ColecoVision): two of its fifteen
 	// colours in each 8x1 cell; 17 of the screen's 24 rows are the picture
 	"tms": {W: 256, H: 136, Par: 73, Hz: 60, Family: proto.FamCell, P1: 8, P2: 1, Buf: 512, Flags: proto.CapExact, Plat: proto.PlatAdam},
-	// ZX Spectrum: two inks in each 8x8 cell
-	"zx": {W: 256, H: 144, Par: 64, Hz: 50, Family: proto.FamCell, P1: 8, P2: 8, Buf: 512},
 	// The IBM PC's three programs (src/msdos): 320x200 with a row of words
 	// above the picture and three under it. One shape, so one fitting does
 	// for all: CGA's four colours (a class a dither of them), the PCjr's

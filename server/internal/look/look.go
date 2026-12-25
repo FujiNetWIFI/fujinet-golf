@@ -85,11 +85,6 @@ var Looks = map[string]Look{
 		proto.CGreen: flat(tms3), proto.CSand: flat(tms11), proto.CWater: flat(tms4),
 		proto.CLeaf: flat(tms12), proto.CDark: flat(black), proto.CTrunk: flat(tms6), proto.CCup: flat(black),
 	}, Ball: rgb(white), Pole: rgb(white), Flag: rgb(tms8), Map: map[uint8]Fill{proto.CLeaf: flat(black)}},
-	"zx": {Fills: [proto.NClasses]Fill{
-		proto.CSky: flat(0x00D7D7), proto.CRough: flat(0x00C000), proto.CFairway: flat(0x00FF00),
-		proto.CGreen: flat(0xFFFF00), proto.CSand: flat(0xFFFFFF), proto.CWater: flat(0x0000D7),
-		proto.CLeaf: flat(black), proto.CDark: flat(black), proto.CTrunk: flat(0xD70000), proto.CCup: flat(black),
-	}, Ball: rgb(white), Pole: rgb(white), Flag: rgb(0xD70000)},
 	"intv": {Fills: [proto.NClasses]Fill{
 		proto.CSky: flat(0x24B8FF), proto.CRough: flat(0x546E00), proto.CFairway: flat(0x00A756),
 		proto.CGreen: flat(0x75CC80), proto.CSand: flat(0xC9CFAB), proto.CWater: flat(0x002DFF),
