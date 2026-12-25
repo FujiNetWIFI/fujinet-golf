@@ -38,6 +38,7 @@
         defc    FAM_CARD = 3
         defc    FAM_PAL = 4
         defc    FAM_SPLIT = 5
+        defc    FAM_TILE = 7
         defc    SPLIT_WHITE = 10
         defc    SPLIT_FLAG = 11
         defc    SPLIT_GOLFER = 12
@@ -70,6 +71,7 @@
         defc    PLAT_OSIC1P = 17
         defc    PLAT_ZXSPECTRUM = 18
         defc    PLAT_ARCADIA = 20
+        defc    PLAT_NES = 21
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2

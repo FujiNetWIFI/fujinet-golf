@@ -48,6 +48,9 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Arcadia's own cells and sprites
 		return arcadiaPicture(s, tall)
 	}
+	if Nes(as) {
+		return nesPicture(s, tall)
+	}
 	if ZX(as) {
 		// the Spectrum's own cells, the pin and the ball
 		return zxPicture(s, tall)

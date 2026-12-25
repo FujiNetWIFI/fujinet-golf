@@ -74,6 +74,20 @@ func (f *Fitted) Scene() []byte {
 			b = append(b, byte(j-i), byte(c.Card), c.Fg<<4|c.Bg)
 			i = j
 		}
+	case proto.FamTile:
+		b = append(b, f.Tiles.Shared)
+		for _, inks := range f.Tiles.Palettes {
+			b = append(b, inks[:]...)
+		}
+		across := f.W / f.Caps.CellW()
+		for block := 0; block < len(f.Tiles.Pick); block += across {
+			line := make([]byte, (across+3)/4)
+			for col, pick := range f.Tiles.Pick[block : block+across] {
+				line[col/4] |= pick << (col % 4 * 2)
+			}
+			b = append(b, line...)
+		}
+		b = appendRows(b, f.Slot, f.W, f.H)
 	default:
 		b = appendRows(b, f.Pix, f.W, f.H)
 	}

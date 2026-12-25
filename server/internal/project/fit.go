@@ -71,6 +71,9 @@ type Fitted struct {
 	// ink (a class, or the pin's white or its flag's)
 	Split []SplitBand
 	True  []uint8 // ...and the picture before it was fitted, the pin in it
+
+	// FamTile: the palettes; Slot holds a slot number a pixel
+	Tiles *Tiles
 }
 
 // Band says which class each ink slot holds from row Row down.
@@ -106,6 +109,8 @@ func Fit(pic *Picture, cp Caps) *Fitted {
 		f.fitPal()
 	case proto.FamSplit:
 		f.fitSplit()
+	case proto.FamTile:
+		f.fitTiles()
 	}
 	return f
 }

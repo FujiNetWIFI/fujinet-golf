@@ -66,7 +66,7 @@ nothing for half a second either, it takes the client's count for its own.
 | 22 | frame rate: 50 or 60 |
 | 23 | display family (below) |
 | 24-26 | the family's three numbers |
-| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show; split family: byte 27 the most writes a band may make, byte 28 the rows a slot rests before it is written |
+| 27-28 | card family: the classes that may be a card's foreground, a bit each (0: any); palette family: the classes the first half can show; split family: byte 27 the most writes a band may make, byte 28 the rows a slot rests before it is written; tile family: the classes the shared one may be, a bit each (0: any) |
 | 29-30 | script buffer, bytes (64 or more) |
 | 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns), 4 `CAP_EDGE` (a dark line around the green, the sand and the water, on the rough and the fairway beside them: for one bit a pixel, where patterns alone do not tell them apart) |
 | 32 | platform id (for the logs) |
@@ -85,6 +85,7 @@ sending: classes that cannot be shown become their nearest that can.
 | `FAM_CARD` 3 | cell width (1 to 8; the other families' start at 2), height, cards | no bitmap: each cell is one class, or one of at most `cards` two-class patterns the server defines for this picture (Intellivision). Patterns shared wherever two cells match; when there are still too many, the most alike are merged. A client whose cards can only be some classes on some others names both in HELLO (the Heathkit H89: its terminal's block characters are white on black, so its white classes are the foregrounds and its black ones the backgrounds). The classes of each of the two masks then count as one where a cell is weighed; a cell whose heaviest two are a foreground and a background is a card, any other cell is all its heaviest class; and on the map what is outside the hole is the sky, not the dark |
 | `FAM_PAL` 4 | cell width, height | a cell shows the classes of one palette half only (Apple II hi-res: a byte is seven dots and one palette bit, so blue and green cannot share it). HELLO names each half's classes; a class in both (black, white) sits beside either. Where a cell held classes of both halves, the half that weighs more keeps it and the other's pixels are an outline: the darkest class both halves show |
 | `FAM_SPLIT` 5 | inks, gap, bands | bands as a line family's, and in each a column on a 4-pixel boundary that splits it: `inks` inks to its left and `inks` others to its right (the Astrocade's colour boundary, and its eight colour registers written by a line interrupt). A register is written while the display goes by, and no write falls exactly between two rows; so a slot is written (its ink, or only its ink's shade) only after nothing on its side has been drawn in it for the rows of rest the client asks for, and the split moves only across pixels both sides show in one colour: whenever in those rows a write comes, nothing changes that can be seen. What a slot showed in those rows, if it had to be taken all the same, is drawn in another's ink there. An ink has the same slot on both sides wherever it can. The client has no sprites: the server puts the pin in the picture, and gives the bands the inks of what the client draws on it (below) |
+| `FAM_TILE` 7 | block width, height, palettes | a bitmap of two bits a pixel; each block takes three classes from one of at most `palettes` palettes, and every palette shares a fourth class (the NES: blocks of 16 by 16, four palettes). The server chooses the palettes, the shared class and each block's palette for this picture. HELLO's bytes 27-28 say which classes the shared one may be |
 
 ### Actions
 
@@ -173,6 +174,10 @@ Body, by family:
 - **Free, cell, palette:** rows of runs of classes.
 - **Line:** a band table (count; then for each band its first row and one
   class for each ink slot), then rows of runs of slot numbers.
+- **Tile:** the shared class; each palette's three classes; a palette
+  number for each block, two bits each, row by row, a row's first block in
+  its first byte's low bits; then rows of runs of slot numbers (0 the shared
+  class, 1-3 the block's palette's).
 - **Split:** a band table, then rows of runs of slot numbers (a pixel left
   of its band's split is one of the left's slots, right of it one of the
   right's). The table: a count, then for each band its first row, a byte

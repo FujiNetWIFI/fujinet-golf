@@ -48,6 +48,7 @@
 #define FAM_CARD           3
 #define FAM_PAL            4
 #define FAM_SPLIT          5
+#define FAM_TILE           7
 
 /* a split family's inks */
 #define SPLIT_WHITE        10
@@ -86,6 +87,7 @@
 #define PLAT_OSIC1P        17
 #define PLAT_ZXSPECTRUM    18
 #define PLAT_ARCADIA       20
+#define PLAT_NES           21
 
 /* classes */
 #define C_SKY              0

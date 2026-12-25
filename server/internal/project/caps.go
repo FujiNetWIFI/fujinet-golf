@@ -148,6 +148,10 @@ func (c Caps) Check() error {
 			c.Writes() < 2 || c.Writes() > proto.MaxWrites || c.Rest() < 1 || c.Rest() > 8 {
 			return fmt.Errorf("split family: %d inks, %d bands, %d writes, %d rows of rest, %d wide", c.P1, c.P3, c.Writes(), c.Rest(), c.W)
 		}
+	case proto.FamTile:
+		if c.P1 < 8 || c.P1 > 32 || c.P2 < 8 || c.P2 > 32 || c.P3 < 1 || c.P3 > 4 || c.W%c.P1 != 0 || c.H%c.P2 != 0 || c.W/c.P1*(c.H/c.P2) > 1024 {
+			return fmt.Errorf("tile family: %d palettes, blocks of %dx%d in %dx%d", c.P3, c.P1, c.P2, c.W, c.H)
+		}
 	default:
 		return fmt.Errorf("display family %d", c.Family)
 	}

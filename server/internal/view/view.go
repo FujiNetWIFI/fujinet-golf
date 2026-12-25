@@ -29,6 +29,7 @@ type Scene struct {
 	Cells        []project.Cell      // ...and the cells
 	Split        []project.SplitBand // FamSplit: the bands, the end's last (Pix: an ink a pixel)
 	Writes       []int               // ...and how many registers each writes
+	Tiles        *project.Tiles      // FamTile: the palettes and each block's (Slot: the slot a pixel)
 }
 
 var errShort = errors.New("scene: short")
@@ -181,6 +182,36 @@ func Decode(b []byte, cp project.Caps) (*Scene, error) {
 					}
 				}
 			}
+		}
+	case proto.FamTile:
+		across, down := cp.W/cp.CellW(), cp.H/cp.CellH()
+		line := (across + 3) / 4
+		if len(b) < 1+3*cp.Palettes()+line*down {
+			return nil, errShort
+		}
+		s.Tiles = &project.Tiles{Shared: b[0]}
+		b = b[1:]
+		for num := 0; num < cp.Palettes(); num++ {
+			s.Tiles.Palettes = append(s.Tiles.Palettes, [3]uint8(b[:3]))
+			b = b[3:]
+		}
+		for block := 0; block < across*down; block++ {
+			pick := b[block/across*line+block%across/4] >> (block % across % 4 * 2) & 3
+			if int(pick) >= cp.Palettes() {
+				return nil, errors.New("scene: no such palette")
+			}
+			s.Tiles.Pick = append(s.Tiles.Pick, pick)
+		}
+		b = b[line*down:]
+		s.Slot = make([]uint8, cp.W*cp.H)
+		if b, err = rows(b, s.Slot, cp.W, cp.H); err != nil {
+			return nil, err
+		}
+		for idx, slot := range s.Slot {
+			if slot > 3 {
+				return nil, errors.New("scene: no such slot")
+			}
+			s.Pix[idx] = s.Tiles.Class(idx/cp.W/cp.CellH()*across+idx%cp.W/cp.CellW(), slot)
 		}
 	default:
 		if b, err = rows(b, s.Pix, cp.W, cp.H); err != nil {

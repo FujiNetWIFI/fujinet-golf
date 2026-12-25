@@ -89,6 +89,10 @@ const HelloWatch = 1 // watch, never take a seat
 //	                      after the first may make. The server puts the
 //	                      pin in the picture, and gives a band the inks of
 //	                      what the client draws there (Ink*)
+//	FamTile  block w, h, palettes   two bits a pixel, and each block's
+//	                      colours from one of that many palettes of three
+//	                      classes and one all of them share (the NES). Byte
+//	                      27: the classes that may be the shared one
 const (
 	FamFree = iota
 	FamLine
@@ -96,6 +100,8 @@ const (
 	FamCard
 	FamPal
 	FamSplit
+	// (6 is the Odyssey 2's)
+	FamTile = 7
 )
 
 // A FamSplit HELLO's bytes 27-28.
@@ -153,6 +159,7 @@ const (
 	PlatZXSpectrum = 18 // the ZX Spectrum, 48K to +3
 	// (19 is the Odyssey 2's)
 	PlatArcadia = 20 // the Emerson Arcadia 2001
+	PlatNes     = 21 // the NES and the Famicom
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.
@@ -210,6 +217,11 @@ const (
 // the picture has begun). The last band's row is the picture's height: it
 // writes InkNone to slot 0 of each side (if they are not that already),
 // which the rows below then have again.
+//
+// FamTile: the shared class, each palette's three classes, then a palette
+// number for each block, row by row, two bits each, the leftmost block in
+// the low bits (a row of blocks begins a byte); then rows of runs of slot
+// numbers: 0 the shared class, 1-3 the block's palette's.
 //
 // Cards: count, then ch bytes a pattern (a set bit is foreground, the high
 // bit leftmost). Cells, row by row: n, pattern, fg<<4|bg for n cells alike
