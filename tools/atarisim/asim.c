@@ -1,8 +1,16 @@
 /* asim -- a scripted libatari800 driver for the Atari client (and for
  * studying the original disk). It grew out of tools/extract/capture/cap.c.
  *
- * usage: asim [-xl] [-pal] [-netsio PORT] disk.atr|- script.txt outdir
+ * usage: asim [-xl] [-pal] [-os ROM] [-5200 BIOS] [-netsio PORT] disk.atr|cart.a52|- script.txt outdir
  *   -xl      an 800XL with 64K (default: an 800 with 48K, no BASIC)
+ *   -os ROM  Atari's own OS (10K OS B for an 800, 16K for an XL) in place of
+ *            the built-in AltirraOS: the timing rigs' (the path to a handler
+ *            is the ROM's)
+ *   -5200 BIOS  a 5200 with its 2K BIOS; the image is a 32K cartridge (no
+ *            FujiNet cartridge behind it: a TEST=1 build, which needs none)
+ *
+ * Built against a cycle-exact libatari800 (Makefile): ANTIC's stolen cycles
+ * fall where the chip's do, so a store's place on its line is the machine's.
  *
  * Script commands (one per line, '#' comments; numbers in hex where noted):
  *   wait N                 run N frames
@@ -16,6 +24,10 @@
  *   untildl ADDR [MAX]     run until the display list pointer is ADDR (hex)
  *   pokey FILE | off       log POKEY writes: frame,scanline,pc,reg,value
  *   gtia FILE | off        log GTIA/ANTIC colour, position and size writes likewise
+ *   dli FILE | off         log every store to WSYNC (W) and to a colour register
+ *                          (G12-G1a): frame,line,cycle,reg,value -- the line and
+ *                          the machine cycle (0-113) the store itself lands on
+ *                          (tools/atarisim/dlicheck.py reads it)
  *   wav FILE | off         record the sound (16-bit mono)
  *   trace FILE [ADDRS] | off   per-frame CSV of the given RAM addresses (hex, comma separated)
  *   film FILE | off        append every frame's screen (384x240 colour indices) to FILE
@@ -48,7 +60,7 @@
 
 static input_template_t in;
 static const char *outdir;
-static FILE *pokeyf, *gtiaf, *wavf, *tracef, *filmf, *flogf;
+static FILE *pokeyf, *gtiaf, *dlif, *wavf, *tracef, *filmf, *flogf;
 static long wavbytes;
 static int nextra, nflog;
 static unsigned extra[64], flog[64];
@@ -68,10 +80,26 @@ void __wrap_POKEY_PutByte(UWORD addr, UBYTE byte)
 	__real_POKEY_PutByte(addr, byte);
 }
 
+/* Where the store being made lands: its line and machine cycle. The CPU
+ * core has already counted the whole instruction (ANTIC_xpos is the cycle
+ * after its last, in CPU cycles of this line: cpu2antic turns that into the
+ * machine's while a line is drawn), and the store is its last cycle. */
+static void dli_log(const char *reg, int n, UBYTE byte)
+{
+	int x = ANTIC_xpos - 1, y = ANTIC_ypos;
+	if (x < 0) x = 0;
+#ifdef NEW_CYCLE_EXACT
+	if (ANTIC_DRAWING_SCREEN && x < 114 + 9) x = ANTIC_cpu2antic_ptr[x];
+#endif
+	if (x >= ANTIC_LINE_C) { x -= ANTIC_LINE_C; y++; }
+	fprintf(dlif, "%d,%d,%d,%s%02x,%02x\n", libatari800_get_frame_number(), y, x, reg, n, byte);
+}
+
 void __real_GTIA_PutByte(UWORD addr, UBYTE byte);
 void __wrap_GTIA_PutByte(UWORD addr, UBYTE byte)
 {
 	if (gtiaf) fprintf(gtiaf, "%d,%d,%04x,G%02x,%02x\n", libatari800_get_frame_number(), ANTIC_ypos, CPU_regPC, addr & 0x1f, byte);
+	if (dlif && (addr & 0x1f) >= 0x12 && (addr & 0x1f) <= 0x1a) dli_log("G", addr & 0x1f, byte);
 	__real_GTIA_PutByte(addr, byte);
 }
 
@@ -80,6 +108,7 @@ void __wrap_ANTIC_PutByte(UWORD addr, UBYTE byte)
 {
 	if (gtiaf && (addr & 0x0f) != 0x0a) /* not WSYNC */
 		fprintf(gtiaf, "%d,%d,%04x,A%x,%02x\n", libatari800_get_frame_number(), ANTIC_ypos, CPU_regPC, addr & 0x0f, byte);
+	if (dlif && (addr & 0x0f) == 0x0a) dli_log("W", 0, byte);
 	__real_ANTIC_PutByte(addr, byte);
 }
 
@@ -194,23 +223,37 @@ static FILE *reopen(FILE *old, const char *name, const char *mode)
 int main(int argc, char **argv)
 {
 	int xl = 0, pal = 0, ai = 1;
-	const char *netsio = NULL;
+	const char *netsio = NULL, *os = NULL, *bios = NULL;
 	while (ai < argc && argv[ai][0] == '-' && argv[ai][1]) {
 		if (!strcmp(argv[ai], "-xl")) xl = 1;
 		else if (!strcmp(argv[ai], "-pal")) pal = 1;
 		else if (!strcmp(argv[ai], "-netsio") && ai + 1 < argc) netsio = argv[++ai];
+		else if (!strcmp(argv[ai], "-os") && ai + 1 < argc) os = argv[++ai];
+		else if (!strcmp(argv[ai], "-5200") && ai + 1 < argc) bios = argv[++ai];
 		ai++;
 	}
-	if (argc - ai < 3) { fprintf(stderr, "usage: asim [-xl] [-pal] [-netsio PORT] disk.atr script.txt outdir\n"); return 1; }
-	char *args[16];
+	if (argc - ai < 3) { fprintf(stderr, "usage: asim [-xl] [-pal] [-os ROM] [-5200 BIOS] [-netsio PORT] disk.atr|cart.a52 script.txt outdir\n"); return 1; }
+	char *args[24];
 	int na = 0;
 	args[na++] = "atari800"; args[na++] = "-config"; args[na++] = "/dev/null";
-	if (xl) { args[na++] = "-xl"; args[na++] = "-xl-rev"; args[na++] = "altirra"; }
-	else { args[na++] = "-atari"; args[na++] = "-800-rev"; args[na++] = "altirra"; }
-	args[na++] = "-nobasic"; args[na++] = pal ? "-pal" : "-ntsc";
+	if (bios) {
+		args[na++] = "-5200"; args[na++] = "-5200_rom"; args[na++] = (char *)bios;
+		args[na++] = "-5200-rev"; args[na++] = "AUTO";
+	} else if (xl) {
+		args[na++] = "-xl";
+		if (os) { args[na++] = "-xlxe_rom"; args[na++] = (char *)os; }
+		args[na++] = "-xl-rev"; args[na++] = os ? "AUTO" : "altirra";
+	} else {
+		args[na++] = "-atari";
+		if (os) { args[na++] = "-osb_rom"; args[na++] = (char *)os; }
+		args[na++] = "-800-rev"; args[na++] = os ? "AUTO" : "altirra";
+	}
+	if (!bios) args[na++] = "-nobasic";
+	args[na++] = pal ? "-pal" : "-ntsc";
 	realtime = netsio != NULL;
 	if (netsio) { args[na++] = "-netsio"; args[na++] = (char *)netsio; args[na++] = "-nopatchall"; }
-	if (strcmp(argv[ai], "-")) args[na++] = argv[ai];     /* "-": no disk (FujiNet boots it) */
+	if (bios) { args[na++] = "-cart"; args[na++] = argv[ai]; args[na++] = "-cart-type"; args[na++] = "4"; }  /* a 32K 5200 cartridge */
+	else if (strcmp(argv[ai], "-")) args[na++] = argv[ai];     /* "-": no disk (FujiNet boots it) */
 	args[na] = NULL;
 	outdir = argv[ai + 2];
 	if (!libatari800_init(na, args)) { fprintf(stderr, "init failed: %s\n", libatari800_error_message()); return 1; }
@@ -250,6 +293,7 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(cmd, "pokey")) pokeyf = reopen(pokeyf, a1, "w");
 		else if (!strcmp(cmd, "gtia")) gtiaf = reopen(gtiaf, a1, "w");
+		else if (!strcmp(cmd, "dli")) dlif = reopen(dlif, a1, "w");
 		else if (!strcmp(cmd, "wav")) {
 			if (wavf) { fseek(wavf, 0, SEEK_SET); wav_header(wavf, wavbytes); }
 			wavf = reopen(wavf, a1, "wb");
@@ -299,6 +343,7 @@ int main(int argc, char **argv)
 	if (wavf) { fseek(wavf, 0, SEEK_SET); wav_header(wavf, wavbytes); fclose(wavf); }
 	if (pokeyf) fclose(pokeyf);
 	if (gtiaf) fclose(gtiaf);
+	if (dlif) fclose(dlif);
 	if (tracef) fclose(tracef);
 	if (filmf) fclose(filmf);
 	if (flogf) fclose(flogf);

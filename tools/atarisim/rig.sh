@@ -18,7 +18,13 @@
 # The script is asim's own language (asim.c): it starts with "wait 120"
 # and "coldstart" (FujiNet is there by then); @symbol[+n] stands for that
 # address in build/atari/golf.map, in hex. XL=1: an 800XL; PAL=1: a
-# PAL machine. EXTRA: a command run in the namespace (in the background)
+# PAL machine; OS=file: Atari's own OS ROM in place of AltirraOS (the timing
+# of the display's interrupts is the ROM's: tools/atarisim/dlicheck.py -log
+# reads a script's `dli` log). GO=1: FujiNet Go Atari 800's own core in
+# asim's place (tools/atarisim/gorun: `make -C tools/atarisim gorun`), the
+# same script; its `film NAME N` holds N frames of a screen to each other.
+# ATR=file MAP=file: another disk than r2r/atari/golf.atr and its map (an
+# older build's). EXTRA: a command run in the namespace (in the background)
 # before asim, e.g. a proxy in front of the server. The ports
 # are the namespace's alone. The copied fujinet-pc config loses its cloud
 # sections (they hold tokens). Kills what it started when asim ends.
@@ -35,6 +41,7 @@ TABLE=${TABLE:-dev1}
 ROOM=${ROOM-tcp://127.0.0.1:9914/?table=$TABLE}
 FNPC_DIST=${FNPC_DIST:-$HOME/Workspace/fujinet-pc-atari/build/dist}
 ASIM=$HERE/tools/atarisim/asim
+MAP=${MAP:-$HERE/build/atari/golf.map}
 mkdir -p "$RIG" "$OUT"
 
 if [ "${BUILD:-0}" = 1 ]; then
@@ -43,7 +50,7 @@ fi
 ( cd "$HERE/server" && go build -o "$RIG/golfd" ./cmd/golfd )
 
 # the script, its symbols resolved
-python3 - "$HERE/build/atari/golf.map" "$SCRIPT" "$OUT/script.txt" <<'PY'
+python3 - "$MAP" "$SCRIPT" "$OUT/script.txt" <<'PY'
 import re, sys
 t = open(sys.argv[1]).read().split("Exports list by name:")[1].split("Exports list by value:")[0]
 s = {n: int(a, 16) for n, a in re.findall(r"(\S+)\s+([0-9A-F]{6})\s+\S+", t)}
@@ -75,12 +82,12 @@ for line in open(sys.argv[1]).read().splitlines():
     out.append(line)
 open(sys.argv[2], "w").write("\n".join(out) + "\n")
 PY
-cp "$HERE/r2r/atari/golf.atr" "$RIG/fn/SD/golf.atr"
+cp "${ATR:-$HERE/r2r/atari/golf.atr}" "$RIG/fn/SD/golf.atr"
 [ -n "$NAME" ] && printf '%s' "$NAME" > "$RIG/fn/SD/FujiNet/00010100.key"
 [ -n "$ROOM" ] && printf '%s' "$ROOM" > "$RIG/fn/SD/FujiNet/00010114.key"
 
 DEVSET=${DEVSET-holes=3,bots=1,clock=0}
-export RIG OUT ASIM XL PAL TABLE EXTRA DEVSET ALIAS
+export RIG OUT ASIM XL PAL OS TABLE EXTRA DEVSET ALIAS GO MAP SECS
 exec unshare -rn ${ALIAS:+-m} bash -c '
     ip link set lo up
     if [ -n "${ALIAS:-}" ]; then
@@ -99,6 +106,10 @@ exec unshare -rn ${ALIAS:+-m} bash -c '
     for i in $(seq 40); do ss -ltn | grep -q ":9914 " && break; sleep 0.25; done
     if [ -n "${EXTRA:-}" ]; then bash -c "$EXTRA" > "$RIG/extra.log" 2>&1 & bots="$bots $!"; fi
     sleep 1
-    "$ASIM" ${XL:+-xl} ${PAL:+-pal} -netsio 9997 - "$OUT/script.txt" "$OUT" > "$OUT/asim.log" 2>&1 || true
+    if [ -n "${GO:-}" ]; then
+        timeout "${SECS:-900}" "$(dirname "$ASIM")/gorun" 127.0.0.1:9997 "$MAP" "$OUT/script.txt" "$OUT" > "$OUT/asim.log" 2>&1 || true
+    else
+        "$ASIM" ${XL:+-xl} ${PAL:+-pal} ${OS:+-os "$OS"} -netsio 9997 - "$OUT/script.txt" "$OUT" > "$OUT/asim.log" 2>&1 || true
+    fi
     grep -v "^$" "$OUT/asim.log" | tail -40
 '

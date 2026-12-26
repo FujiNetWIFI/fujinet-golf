@@ -9,7 +9,9 @@ snapshots the Atari's memory when the scene is whole, and compares the
 picture's two bits a pixel with src/test/fixture.h.N.slots (what refview
 says a client's ink slots are). Prints the pixels that differ: 0 is the
 gate. Scene 1 is also run with the drive's script (16 + 1): it must end.
-PAL=1 runs it all on a PAL machine.
+PAL=1 runs it all on a PAL machine. A52=1: the 5200's TEST cartridge (`make
+atari5200 TEST=1`) on asim's 5200, with the BIOS in ROMS (_cache/roms: `make
+-C tools/atarisim roms`).
 """
 import os
 import re
@@ -18,7 +20,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-PICT, W, H = 0xA010, 160, 136
+A52 = bool(os.environ.get("A52"))
+PICT, W, H = (0x1010 if A52 else 0xA010), 160, 136
+IMAGE = "r2r/atari5200-test/golf.a52" if A52 else "r2r/atari-test/golf.atr"
+MAP = "build/a52-test/golf.map" if A52 else "build/atari-test/golf.map"
+ROMS = os.environ.get("ROMS", os.path.join(ROOT, "_cache/roms"))
 
 
 def symbols(mapfile):
@@ -38,8 +44,8 @@ def run(scene, out, syms, script_too=False):
              "peek %x 1" % syms["_view_whole"]]
     path = os.path.join(out, name + ".txt")
     open(path, "w").write("\n".join(lines) + "\n")
-    pal = ["-pal"] if os.environ.get("PAL") else []
-    r = subprocess.run([os.path.join(HERE, "asim")] + pal + [os.path.join(ROOT, "r2r/atari-test/golf.atr"), path, out],
+    pal = ["-5200", os.path.join(ROMS, "5200.rom")] if A52 else ["-pal"] if os.environ.get("PAL") else []
+    r = subprocess.run([os.path.join(HERE, "asim")] + pal + [os.path.join(ROOT, IMAGE), path, out],
                        capture_output=True, text=True, timeout=300)
     log = r.stdout + r.stderr
     if "CRASH" in log:
@@ -52,9 +58,9 @@ def run(scene, out, syms, script_too=False):
 def main():
     out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build/refcheck"))
     os.makedirs(out, exist_ok=True)
-    if not os.path.exists(os.path.join(ROOT, "r2r/atari-test/golf.atr")):
-        subprocess.check_call(["make", "-C", ROOT, "atari", "TEST=1"])
-    syms = symbols(os.path.join(ROOT, "build/atari-test/golf.map"))
+    if not os.path.exists(os.path.join(ROOT, IMAGE)):
+        subprocess.check_call(["make", "-C", ROOT, "atari5200" if A52 else "atari", "TEST=1"])
+    syms = symbols(os.path.join(ROOT, MAP))
     bad = 0
     for scene in (1, 2, 3, 4):
         name, done = run(scene, out, syms)

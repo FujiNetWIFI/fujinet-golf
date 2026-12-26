@@ -33,6 +33,9 @@
 
 uint16_t frame_count;
 static uint8_t last_rt, pal_n, is_pal;
+#ifdef TEST_DLI
+void test_mix(void);
+#endif
 
 void plat_init(void)
 {
@@ -86,8 +89,12 @@ void frame_wait(void)
         return;
     }
     skipped = 0;
-    while (frame_count == seen)
+    while (frame_count == seen) {
+#ifdef TEST_DLI
+        test_mix();             /* (tmix.s: the display interrupts' test) */
+#endif
         catch_up();
+    }
     ++seen;
 }
 

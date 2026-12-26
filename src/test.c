@@ -9,12 +9,16 @@
  * over it; +32: it is our shot (the aim mark, the gauge: the rig's stick).
  * 64: no scene, every sound in turn, a second and a half apart (the shot's
  * by their numbers, then the screens'). After a scene, test_bar and
- * test_cur show the swing gauge.
+ * test_cur show the swing gauge. 96 (the Atari's, TEST_DLI): a text screen,
+ * its rows in every palette in turn, for the display interrupts' test
+ * (tools/atarisim/dlicheck.py); +128: any of them with POKEY's timer
+ * interrupting as the serial port does in a game (tmix.s).
  */
 #ifdef TEST_SCENES
 #include <string.h>
 #include "game.h"
 #include "plat.h"
+#include "scr.h"
 #include "input.h"
 #include "sound.h"
 #ifdef __CC65__
@@ -29,6 +33,9 @@
 void __fastcall__ ovl_load(uint8_t overlay);
 uint8_t test_pose;              /* the rig's: the golfer in this pose, 1 on */
 uint8_t test_ready;
+#endif
+#ifdef TEST_DLI
+void test_irqs(void);
 #endif
 uint8_t test_scene, test_done;
 uint8_t test_bar, test_cur = 0x80;      /* the rig's: the gauge filled test_bar - 1 rows, its mark at test_cur */
@@ -55,6 +62,23 @@ again:
 #ifdef __OSIC1P__                       /* (the fixture is the ROOM overlay's: src/osic1p/golf.cfg) */
     ovl_load(1);
     memcpy(script, fx_script, sizeof(fx_script));
+#endif
+#ifdef TEST_DLI
+    if (test_scene & 128) {
+        test_irqs();
+        test_scene &= 127;
+    }
+    if (test_scene == 96) {
+        scr_begin();
+        for (n = 0; n < SCR_ROWS; ++n) {
+            scr_row(n, n % (PAL_SEAT + 8));
+            scr_text(n, 3, "FUJINET GOLF 0123456789 THE ROWS");
+        }
+        scr_show();
+        test_done = 1;
+        for (;;)
+            tick();
+    }
 #endif
     if (test_scene == 64) {
         for (n = 1; n <= SND_ROLL + 5; ++n) {

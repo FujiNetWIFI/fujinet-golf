@@ -27,3 +27,5 @@ tools/a26sim/vprobe
 tools/nessim/nesrun
 tools/smssim/smsrun
 tools/a78sim/gorun
+tools/atarisim/gorun
+tools/atarisim/gorun52

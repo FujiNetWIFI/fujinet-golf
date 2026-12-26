@@ -21,7 +21,10 @@
 # a52sim's output kept (40). ALIAS=name: the private golfd answers to
 # that host name too, in the namespace alone (its own /etc/hosts): for a
 # cartridge built with SERVER=name:9914. Never the production
-# server or the lobby.
+# server or the lobby. GO=1: FujiNet Go Atari 5200's own core in MAME's
+# place (tools/atarisim/gorun52, `make -C tools/atarisim gorun52`): it counts
+# ANTIC's cycles, which MAME does not; pictures are OUTDIR/NAME.xrgb, and a
+# scenario's `film NAME N` holds N frames of a screen to each other.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 SCEN=$(realpath "$1")
@@ -62,7 +65,7 @@ PY
 [ -n "$NAME" ] && printf '%s' "$NAME" > "$RIG/fn/SD/FujiNet/00010100.key"
 [ -n "$ROOM" ] && printf '%s' "$ROOM" > "$RIG/fn/SD/FujiNet/00010114.key"
 
-export RIG OUT HERE SCEN CART MAP DEVSET EXTRA SECS A52WAV TAIL ALIAS
+export RIG OUT HERE SCEN CART MAP DEVSET EXTRA SECS A52WAV TAIL ALIAS GO
 exec unshare -rn ${ALIAS:+-m} bash -c '
     ip link set lo up
     if [ -n "${ALIAS:-}" ]; then
@@ -82,6 +85,10 @@ exec unshare -rn ${ALIAS:+-m} bash -c '
     for i in $(seq 40); do ss -ltn | grep -q ":9988 " && break; sleep 0.25; done
     if [ -n "${EXTRA:-}" ]; then bash -c "$EXTRA" > "$OUT/extra.log" 2>&1 & pids="$pids $!"; fi
     sleep 1
-    FUJINET_TCP=127.0.0.1:9988 A52SIM_THROTTLE=1 A52SIM_SECONDS=$SECS \
-        python3 "$HERE/tools/a52sim/a52sim.py" "$CART" "$MAP" "$SCEN" "$OUT" 2>&1 | tail -"${TAIL:-40}"
+    if [ -n "${GO:-}" ]; then
+        timeout "$SECS" "$HERE/tools/atarisim/gorun52" 127.0.0.1:9988 "$MAP" "$SCEN" "$OUT" "$CART" 2>&1 | tail -"${TAIL:-40}"
+    else
+        FUJINET_TCP=127.0.0.1:9988 A52SIM_THROTTLE=1 A52SIM_SECONDS=$SECS \
+            python3 "$HERE/tools/a52sim/a52sim.py" "$CART" "$MAP" "$SCEN" "$OUT" 2>&1 | tail -"${TAIL:-40}"
+    fi
 '

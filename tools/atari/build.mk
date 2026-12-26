@@ -12,7 +12,8 @@ CFLAGS := -t atari -Os -Cl -O --cpu 6502 -DUSING_FUJINET_LIB=1 \
 	-I src -I src/platform-specific -I src/atari -I src/test -I gen -I $(FNLIB)
 AFLAGS := -t atari -I src/atari
 ifeq ($(TEST),1)
-  CFLAGS += -DTEST_SCENES -DNO_APPKEYS
+  CFLAGS += -DTEST_SCENES -DNO_APPKEYS -DTEST_DLI
+  TMIX := src/atari/tmix.s
   B := build/atari-test
   R := r2r/atari-test
 endif
@@ -22,7 +23,7 @@ HDR := $(wildcard src/*.h src/platform-specific/*.h src/atari/*.h src/atari/*.in
 
 SRC_C := src/main.c src/menus.c src/net.c src/cat.c src/appkey.c src/room.c src/play.c src/test.c \
 	src/atari/scr.c src/atari/plat.c src/atari/input.c src/atari/nsatari.c src/atari/sound.c src/atari/view.c
-SRC_S := src/atari/start.s src/atari/dsp.s src/atari/view.s src/atari/nstream.s src/atari/snd.s gen/atari/golfer.s
+SRC_S := src/atari/start.s src/atari/dsp.s src/atari/view.s src/atari/nstream.s src/atari/snd.s gen/atari/golfer.s $(TMIX)
 OBJ   := $(patsubst %,$(B)/%.o,$(SRC_C) $(SRC_S))
 
 all: $(R)/golf.atr

@@ -473,9 +473,20 @@ defaults to `us`.
 - `make fixture && make atari TEST=1 && tools/atarisim/refcheck.py`: the
   Atari's picture memory against the server's reference, pixel for pixel
   (0 is the gate), and a drive's script played to its end.
+  `A52=1` runs the 5200's TEST cartridge the same way.
+- `make atari TEST=1 && make atari5200 TEST=1 && tools/atarisim/dlicheck.py`:
+  where the Atari's and the 5200's display list interrupts land, cycle for
+  cycle, on an 800, a PAL 800, an 800XL and a 5200 with Atari's own ROMs
+  (`make -C tools/atarisim lib roms asim` first: asim on a libatari800 that
+  counts ANTIC's cycles). No WSYNC store past its line's deadline, the inks
+  in before the picture's first pixel, a row's left edge the colours of its
+  right, and 600 frames of each screen the same picture.
 - `tools/atarisim/rig.sh SCRIPT OUT`: the Atari client live against a
   private `golfd` and fujinet-pc, in a network namespace of their own.
-  `tools/a52sim/rig.sh SCENARIO OUT` is the 5200's, in MAME.
+  `tools/a52sim/rig.sh SCENARIO OUT` is the 5200's, in MAME. `GO=1` runs
+  either on FujiNet Go's own core (`make -C tools/atarisim gorun gorun52`),
+  and a script's `dli FILE` logs the interrupts' stores for `dlicheck.py
+  -log`.
 - `make fixture-apple2 && make apple2 TEST=1 && tools/a2sim/refcheck.py`: the
   Apple II's hi-res page (and the auxiliary memory's half, in double
   hi-res) against the page bytes the server's reference makes, byte for

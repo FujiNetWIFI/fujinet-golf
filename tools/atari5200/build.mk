@@ -16,7 +16,8 @@ AFLAGS := -t atari5200 -I src/atari
 NST := src/atari5200/nstrans.c
 ifeq ($(TEST),1)
   # (the fixture takes the room the link's code had: 32K is all there is)
-  CFLAGS += -DTEST_SCENES -DNO_APPKEYS -DTEST_NO_NET
+  CFLAGS += -DTEST_SCENES -DNO_APPKEYS -DTEST_NO_NET -DTEST_DLI
+  TMIX := src/atari/tmix.s
   B := build/a52-test
   R := r2r/atari5200-test
   NST :=
@@ -28,7 +29,7 @@ HDR := $(wildcard src/*.h src/platform-specific/*.h src/atari/*.h src/atari/*.in
 SRC_C := src/main.c src/menus.c src/net.c src/cat.c src/appkey.c src/room.c src/play.c src/test.c \
 	src/atari/scr.c src/atari/plat.c src/atari/sound.c src/atari/view.c \
 	src/atari5200/input.c $(NST)
-SRC_S := src/atari5200/crt0.s src/atari/dsp.s src/atari/view.s src/atari/snd.s gen/atari/golfer.s
+SRC_S := src/atari5200/crt0.s src/atari/dsp.s src/atari/view.s src/atari/snd.s gen/atari/golfer.s $(TMIX)
 OBJ   := $(patsubst %,$(B)/%.o,$(SRC_C) $(SRC_S))
 
 all: $(R)/golf.a52
