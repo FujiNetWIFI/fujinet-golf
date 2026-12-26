@@ -122,23 +122,48 @@ These are starting points, not promises: each port begins with step 1.
   list: a display list interrupt on the line before each band loads the
   band's four inks (`dsp.s`). A band's inks stay black until the picture's
   rows reach it, so the hole draws itself top to bottom.
-- **The band interrupt is one register and a WSYNC.** Anything more before
-  the WSYNC and the store comes after the line's end is already past: the
-  CPU then sleeps through the next line as well, the serial port's IRQ
-  waits, and netstream's bytes are overrun wherever a picture has many
-  bands (the map lost a frame in two that way; it showed as endless
-  resyncs, never as a link error). The 5200's NMI is five cycles slower
-  still, so its budget is smaller. And no CLI in it: it may have
-  interrupted the serial IRQ's handler before the byte was acknowledged, and
-  the byte is then taken twice.
+- **A display list interrupt stores to WSYNC before anything else.** Its
+  stores have to fall in the blank between two lines, and WSYNC holds the
+  CPU to the line's end only if the store to it lands by cycle 103. The
+  interrupt begins at cycle 10 to 16 (the instruction it meets ends first),
+  the OS takes 11 cycles to reach the handler and the 5200's BIOS 16, and
+  from cycle 20 every other cycle is ANTIC's: each CPU cycle spent first
+  costs two. Miss it and the CPU sleeps through the next line too: the
+  colours change a line down, on that frame only. The text rows' interrupt
+  and the bands' first loaded two registers before the store (20 and 19
+  cycles): the 800 had a cycle or two to spare and the 5200 none, so its
+  rows' and bands' edges flickered on most frames. Now the text rows'
+  interrupt is `pha`, `sta WSYNC`, and a band's is `pha`, `lda #`, `sta
+  WSYNC`.
+- **And its stores are in by cycle 24.** A store on cycle n shows from colour
+  clock 2n - 1, and the picture's first is 48. A band's four inks cannot be
+  loaded from tables in that time, so each band has its own interrupt, a
+  27-byte stub in RAM with the inks immediate in it (`dsp.s`): the last is
+  in by cycle 19, 21 on the two lines that load the memory scan counter.
+  The stubs are a chain: the tail they share moves VDSLST on to the next,
+  and the vertical blank points it at the first. One is only rewritten with
+  the display off and a blank passed. The words under the picture are a
+  text row, whose first line ANTIC takes whole from cycle 18: three stores
+  fit before it, so that stub has no COLPF0.
+- **No CLI in an interrupt**: it may have interrupted the serial IRQ's
+  handler before the byte was acknowledged, and the byte is then taken
+  twice. And none may run long: the serial port's IRQ waits for it, and
+  netstream's bytes are overrun wherever a picture has many bands (it
+  shows as endless resyncs, never as a link error).
+- **Hold them to an emulator that counts ANTIC's cycles**
+  (`tools/atarisim/dlicheck.py`: asim on a cycle-exact libatari800, with
+  Atari's own OS and BIOS, the path to the handler being the ROM's). A
+  libatari800 as it configures itself, and MAME, take a line's stolen
+  cycles in a block: there a late WSYNC never shows.
 - **Interrupts on lines in a row run into each other**: the 800 asks for
   bands no nearer than three rows apart (the serial IRQ gets its turn
   between them), the 5200 two; the words under the picture get their
   colours from an interrupt on a blank line after it.
 - **Players and missiles**: players 0 and 1 side by side are the golfer,
   player 2 the swing gauge (its three zones' colours ride the bands'
-  interrupts, written before the WSYNC: the gauge is at the left edge, which
-  the beam has passed), player 3 the pin; the missiles are the ball's
+  interrupts, written after the inks: the gauge is at the left edge, which
+  the beam has passed, so its bands are a row early), player 3 the pin; the
+  missiles are the ball's
   shadow, the aim mark and the ball, each in its player's colour.
 - **The link**: FujiNet netstream at 19200 baud. It clocks the serial port
   with POKEY's voices 3 and 4, so sound has voices 1 and 2. The client

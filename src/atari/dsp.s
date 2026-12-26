@@ -6,8 +6,28 @@
 ;   view   a row of words, 136 lines of ANTIC E (the picture the server
 ;          sent, view.s), a blank line and three more rows of words. The
 ;          picture's four inks change down the screen: the server's bands.
-;          A DLI on the line before each band loads its inks from the bd_*
-;          tables; the last entry is the lower words' colours.
+;          A DLI on the line before each band stores its inks; the last is
+;          the lower words' colours.
+;
+; A DLI's stores must fall in the blank between two lines, and the only way
+; there is a store to WSYNC, which holds the CPU to the line's end if it
+; lands by cycle 103. The interrupt begins at cycle 10 to 16 (whatever
+; instruction it meets has to end first), the OS takes 11 cycles to get to
+; the handler and the 5200's BIOS 16, and from cycle 20 ANTIC has every
+; other cycle for the line's picture: each CPU cycle spent before that
+; store costs two. So the store comes first, after a PHA and no more than
+; one LDA #: late by a cycle and the colours change a whole line down, on
+; that frame only (the rows' and the bands' edges flickered, the 5200's on
+; most frames). And after it the stores must be done by cycle 24: a store
+; on cycle n shows from colour clock 2n - 1, the picture's first is 48, and
+; a later one is the old colour at the left edge.
+; tools/atarisim/dlicheck.py holds both, on an emulator that counts ANTIC's
+; cycles.
+;
+; The picture's DLIs are a chain of stubs in RAM, one a band, the inks
+; immediate in each, VDSLST moved on by the tail they share: no register to
+; save but A, no table to index, and the four inks are in before ANTIC
+; fetches the line's first byte.
 ;
 ; The VBI stays short (FujiBlast's traps): IRQs go back on first unless it
 ; came in over an IRQ handler; it writes the registers the OS's second
@@ -15,11 +35,13 @@
 ; players and missiles from their shadows (pm_*), so a frame never shows
 ; one moved and another not.
 ;
-        .export _dsp_init, _dsp_mode, _dsp_dma
+        .export _dsp_init, _dsp_mode, _dsp_dma, _dsp_vwait
+        .export _dsp_stub, _dsp_swing, _dsp_under, _dsp_lit, _dsp_last
         .export _dl_text, _dl_view, _rw_bk, _rw_c1, _rw_c2
-        .export _bd_bk, _bd_p0, _bd_p1, _bd_p2, _bd_pm, _hud_bk, _hud_c1, _hud_c2
+        .export _bd_bk, _bd_p0, _bd_p1, _bd_p2, _zone_col, _hud_bk, _hud_c1, _hud_c2
         .export _pm_x, _pm_col, _pm_size, _pm_sizem, _vbi_count
         .import _snd_vbi
+        .importzp ptr1
 .ifdef __ATARI5200__
         .import vbi_tail        ; (crt0.s: the clock, the pots, then out)
 .else
@@ -30,6 +52,12 @@
 
 ROWS    = 24
 BANDS   = 46            ; the picture's bands, the bar's zones, the words under it
+STUB    = 27            ; a band's interrupt, in bytes (stub, below)
+S_P2    = 2             ; where its inks are: COLPF2, COLBK, COLPF1, COLPF0
+S_BK    = 10
+S_P1    = 15
+S_P0    = 20
+S_TAIL  = 25            ; ...and where it goes on to
 
         .segment "PMGFREE"
 _dl_text: .res 32       ; the text screen's display list
@@ -37,17 +65,19 @@ _dl_view: .res 160      ; the picture's
 _rw_bk:  .res ROWS      ; each text row's border, text brightness, background
 _rw_c1:  .res ROWS
 _rw_c2:  .res ROWS
-_bd_bk:  .res BANDS     ; each band's inks: COLBK, COLPF0, COLPF1, COLPF2
-_bd_p0:  .res BANDS
-_bd_p1:  .res BANDS
+_bd_bk:  .res BANDS     ; each band's inks: COLBK, COLPF0, COLPF1, COLPF2 (its
+_bd_p0:  .res BANDS     ; stub has them once the picture's rows reach it:
+_bd_p1:  .res BANDS     ; dsp_lit)
 _bd_p2:  .res BANDS
-_bd_pm:  .res BANDS     ; ...and the swing bar's colour (player 2) from there down
 nx_bk:   .res 1
 nx_c1:   .res 1
 nx_c2:   .res 1
 
         .segment "ZEROPAGE"
-dli_idx: .res 1         ; the band the next DLI loads
+dli_idx: .res 1         ; the text row the next DLI loads
+
+        .segment "BSS"
+stubs:   .res BANDS * STUB      ; the picture's DLIs, a band each
 
         .segment "BSS2"
 _dsp_dma:   .res 1      ; SDMCTL: 0 while a screen is built
@@ -60,6 +90,7 @@ _pm_col:    .res 4      ; COLPM0-3
 _pm_size:   .res 4      ; SIZEP0-3
 _pm_sizem:  .res 1
 _vbi_count: .res 1
+_zone_col:  .res 2      ; the swing bar's colour (player 2) from its second zone down, its third
 
         .code
 
@@ -107,17 +138,26 @@ _dsp_init:
         sta     NMIEN
         rts
 
+; void dsp_vwait(void): until a vertical blank has passed
+_dsp_vwait:
+        lda     _vbi_count
+@w:     cmp     _vbi_count
+        beq     @w
+        rts
+
 ; ---- the text screen's DLI: the next row's colours, ready since the last --
+; Nothing before the WSYNC but the PHA. The three stores are in by cycle 11
+; of the row's first line, which ANTIC has to itself from cycle 26.
 tdli:   pha
-        txa
-        pha
-        lda     nx_c2
-        ldx     nx_bk
         sta     WSYNC
+        lda     nx_c2
         sta     COLPF2
-        stx     COLBK
+        lda     nx_bk
+        sta     COLBK
         lda     nx_c1
         sta     COLPF1
+        txa
+        pha
         jsr     prep
         pla
         tax
@@ -138,39 +178,136 @@ prep:   ldx     dli_idx
         sta     nx_c2
         rts
 
-; ---- the picture's DLI: the next band's four inks ---------------------------
-; Little may come before the WSYNC: one register is loaded, no more. With
-; two loaded and Y saved as well, the 800's store to WSYNC came after the
-; line's end was already past, the CPU slept through the next line too, and
-; netstream's bytes were overrun wherever a picture had many bands (the
-; map: a frame in two was damaged). The 5200's NMI takes five cycles longer
-; still to get here. The four inks are written in the blank before the next
-; line's first pixel; the gauge's colour after them (the gauge is at the
-; left edge, already drawn by then: its colour is a line late, which view.c
-; allows for). No CLI in here: this may have interrupted the serial port's
-; IRQ handler before it acknowledged its byte, and with IRQs back on the
-; same IRQ would be taken again inside, and the byte stored twice (it was:
-; every scene with bands near busy rows came with doubled bytes).
-vdli:   pha
-        txa
-        pha
-        ldx     dli_idx
-        lda     _bd_bk,x
+; ---- the picture's DLIs: a band's four inks ---------------------------------
+; A band's stub as dsp_stub copies it to RAM, its inks 0: the band is dark
+; until the picture's rows reach it. One ink is loaded before the WSYNC
+; (nine cycles in all: the 5200's store still lands eleven cycles before
+; the deadline at the worst), and it is COLPF2's, stored where the line
+; before is still at the screen's right edge: the border there is COLBK's,
+; which goes second, in the blank. The other two follow at once; the last
+; is in by cycle 19, and by 21 on the two lines that load ANTIC's memory
+; scan counter (their cycles 6 and 7 are ANTIC's too).
+; The words under the picture are a text row, whose first line ANTIC takes
+; whole from cycle 18: three stores fit before it, not four. That row has
+; no use for COLPF0, so COLPF0 is the last and dsp_last cuts it off.
+; No CLI in here: this may have interrupted the serial port's IRQ handler
+; before it acknowledged its byte, and with IRQs back on the same IRQ would
+; be taken again inside, and the byte stored twice.
+stub:   pha
+        lda     #0
         sta     WSYNC
-        sta     COLBK
-        lda     _bd_p0,x
-        sta     COLPF0
-        lda     _bd_p1,x
-        sta     COLPF1
-        lda     _bd_p2,x
         sta     COLPF2
-        lda     _bd_pm,x
-        sta     COLPM0+2
-        inc     dli_idx
+        lda     #0
+        sta     COLBK
+        lda     #0
+        sta     COLPF1
+        lda     #0
+        sta     COLPF0
+        jmp     vnext
+        .assert * - stub = STUB, error, "the band's stub is not STUB bytes"
+
+; Where a stub goes on to: the next DLI is the next stub's. Two bands change
+; the swing bar's colour as well (the bar is at the left edge, drawn by
+; then: its colour is a line late, which view.c allows for).
+vn_sw:  lda     _zone_col
+        jmp     vn_pm
+vn_un:  lda     _zone_col+1
+vn_pm:  sta     COLPM0+2
+vnext:  lda     VDSLST
+        clc
+        adc     #STUB
+        sta     VDSLST
+        bcc     @x
+        inc     VDSLST+1
+@x:     pla
+        rti
+
+; ptr1 = band A's stub
+sptr:   tax
+        lda     #<stubs
+        sta     ptr1
+        lda     #>stubs
+        sta     ptr1+1
+        txa
+        beq     @x
+@a:     lda     ptr1
+        clc
+        adc     #STUB
+        sta     ptr1
+        bcc     @n
+        inc     ptr1+1
+@n:     dex
+        bne     @a
+@x:     rts
+
+; void __fastcall__ dsp_stub(uint8_t band): its stub, dark. Never while the
+; picture's DLIs run (view.c: the display off and a blank passed).
+_dsp_stub:
+        jsr     sptr
+        ldy     #STUB-1
+@c:     lda     stub,y
+        sta     (ptr1),y
+        dey
+        bpl     @c
+        rts
+
+; void __fastcall__ dsp_swing(uint8_t band), dsp_under(uint8_t band): from
+; this band down the swing bar is its second zone's colour, its third's
+_dsp_swing:
+        jsr     sptr
+        lda     #<vn_sw
+        ldx     #>vn_sw
+        bne     tail
+_dsp_under:
+        jsr     sptr
+        lda     #<vn_un
+        ldx     #>vn_un
+tail:   ldy     #S_TAIL
+        sta     (ptr1),y
+        iny
+        txa
+        sta     (ptr1),y
+        rts
+
+; void __fastcall__ dsp_last(uint8_t band): the stub of the words under the
+; picture: its inks, and no COLPF0
+_dsp_last:
+        pha
+        jsr     sptr
+        ldy     #S_P0-1
+        lda     #$4C            ; jmp vnext
+        sta     (ptr1),y
+        iny
+        lda     #<vnext
+        sta     (ptr1),y
+        iny
+        lda     #>vnext
+        sta     (ptr1),y
+        pla
+        ; (and its inks: dsp_lit, whose COLPF0 falls in the jmp's place: not that one)
+        tax
+        bpl     lit3            ; (always: a band's number)
+
+; void __fastcall__ dsp_lit(uint8_t band): its inks, from the bd_* tables
+; (a byte at a time: a DLI may run its stub between any two)
+_dsp_lit:
+        pha
+        jsr     sptr
         pla
         tax
-        pla
-        rti
+        ldy     #S_P0
+        lda     _bd_p0,x
+        sta     (ptr1),y
+lit3:   ldy     #S_P2
+        lda     _bd_p2,x
+        sta     (ptr1),y
+        ldy     #S_BK
+        lda     _bd_bk,x
+        sta     (ptr1),y
+        ldy     #S_P1
+        lda     _bd_p1,x
+        sta     (ptr1),y
+        rts
 
 ; ---- the VBI ----------------------------------------------------------------
 vbi:
@@ -222,9 +359,9 @@ vbi:
         sta     DLISTL
         lda     #>_dl_view
         sta     DLISTL+1
-        lda     #<vdli
+        lda     #<stubs         ; the first band's
         sta     VDSLST
-        lda     #>vdli
+        lda     #>stubs
         sta     VDSLST+1
         lda     _hud_bk
         sta     COLBK

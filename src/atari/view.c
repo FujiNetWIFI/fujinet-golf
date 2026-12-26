@@ -17,8 +17,14 @@
 #include "view.h"
 #include "plat.h"
 
-extern uint8_t dl_view[], bd_bk[], bd_p0[], bd_p1[], bd_p2[], bd_pm[];
+extern uint8_t dl_view[], bd_bk[], bd_p0[], bd_p1[], bd_p2[], zone_col[2];
 extern uint8_t hud_bk, hud_c1, hud_c2, dsp_mode, dsp_dma;
+void __fastcall__ dsp_stub(uint8_t band);       /* (dsp.s: a band's interrupt, its inks) */
+void __fastcall__ dsp_swing(uint8_t band);
+void __fastcall__ dsp_under(uint8_t band);
+void __fastcall__ dsp_lit(uint8_t band);
+void __fastcall__ dsp_last(uint8_t band);
+void dsp_vwait(void);
 extern uint8_t pm_x[8], pm_col[4], pm_size[4], pm_sizem;
 extern uint8_t vw_row;
 void vw_home(void);
@@ -63,19 +69,17 @@ static uint8_t col(uint8_t c)
 }
 
 /* The picture draws itself as it comes. Rows not here yet would show their
- * band's background ink: so a band's inks stay black until the rows reach
- * it, and only the band being drawn shows a few plain rows. */
+ * band's background ink: so a band's inks stay black (its interrupt stores
+ * 0s) until the rows reach it, and only the band being drawn shows a few
+ * plain rows. */
 #define DSP_BANDS 46
-static uint8_t band_row[DSP_BANDS], ink_bk[DSP_BANDS], ink_p0[DSP_BANDS], ink_p1[DSP_BANDS], ink_p2[DSP_BANDS];
+static uint8_t band_row[DSP_BANDS];
 static uint8_t band_k, lit;
 
 static void reveal(void)
 {
     while (lit < band_k && band_row[lit] <= vw_row) {
-        bd_bk[lit] = ink_bk[lit];
-        bd_p0[lit] = ink_p0[lit];
-        bd_p1[lit] = ink_p1[lit];
-        bd_p2[lit] = ink_p2[lit];
+        dsp_lit(lit);
         ++lit;
     }
 }
@@ -87,16 +91,20 @@ static void reveal(void)
 #define COL_SWING 0xBA
 #define COL_UNDER 0x86
 
-/* The display list and the inks from the bands. The bar's two changes of
- * colour are bands of our own, each moved onto a band of the server's if
- * one is a row away (interrupts on lines in a row would run into each
- * other). */
+/* The display list and the bands' interrupts (dsp.s: a stub each, in the
+ * order the display list meets them). The bar's two changes of colour are
+ * bands of our own, each moved onto a band of the server's if one is a row
+ * away (interrupts on lines in a row would run into each other). */
 static void setup(void)
 {
     static uint8_t ev[P_LINES];         /* a row's band: the server's (its number + 1), or 0x80 ours */
     uint8_t i, r, p = 0, k = 0, cur = 0;
     uint8_t zone[2];
     const uint8_t *b = bands;
+    if (dsp_mode) {                     /* the picture's interrupts are running these: the */
+        dsp_dma = 0;                    /* display off, and a blank passed, before one is rewritten */
+        dsp_vwait();
+    }
     memset(ev, 0, sizeof(ev));
     ev[0] = 1;
     for (i = 1, b += 5; i < band_n; ++i, b += 5)
@@ -122,12 +130,15 @@ static void setup(void)
         b = bands + cur * 5;
         /* the band is dark until the picture's rows reach it (reveal) */
         band_row[k] = r;
-        ink_bk[k] = col(b[1]);
-        ink_p0[k] = col(b[2]);
-        ink_p1[k] = col(b[3]);
-        ink_p2[k] = col(b[4]);
-        bd_bk[k] = bd_p0[k] = bd_p1[k] = bd_p2[k] = 0;
-        bd_pm[k] = hue(r >= zone[1] ? COL_UNDER : r >= zone[0] ? COL_SWING : COL_OVER);
+        bd_bk[k] = col(b[1]);
+        bd_p0[k] = col(b[2]);
+        bd_p1[k] = col(b[3]);
+        bd_p2[k] = col(b[4]);
+        dsp_stub(k);
+        if (r == zone[0])
+            dsp_swing(k);
+        else if (r == zone[1])
+            dsp_under(k);
         ev[r] = 0;
         if (r)
             ev[r - 1] = 0x80;           /* the interrupt is on the line before */
@@ -137,8 +148,11 @@ static void setup(void)
     bd_p0[k] = 0;
     bd_p1[k] = hud_c1;
     bd_p2[k] = hud_c2;
-    bd_pm[k] = 0;
-    pm_col[2] = bd_pm[0];
+    dsp_stub(k);
+    dsp_last(k);
+    pm_col[2] = hue(COL_OVER);          /* the bar's colour at the top; its zones' from their bands */
+    zone_col[0] = hue(COL_SWING);
+    zone_col[1] = hue(COL_UNDER);
     band_k = k;
     lit = 0;
     reveal();
@@ -184,7 +198,7 @@ void view_init(void)
     vw_clear();
     setup();
     pm_col[0] = pm_col[1] = 0x02;       /* the golfer, the shadow */
-    /* (2: the bar and the aim mark: the bands' bd_pm) */
+    /* (2: the bar and the aim mark: setup's, and the bar's zones') */
     pm_col[3] = 0x0E;                   /* the pin, the ball */
     pm_size[0] = pm_size[1] = pm_size[2] = pm_size[3] = 0;
 }
