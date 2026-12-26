@@ -74,10 +74,14 @@ def symbols(mapfile):
 
 def events(path):
     """The log as frames of interrupts: each a WSYNC store and the colour
-    stores after it. (The vertical blank's own stores follow no WSYNC.)"""
+    stores after it. The vertical blank's own stores (line 248 on) are no
+    interrupt's, and a WSYNC store with none after it is not ours: the OS
+    stores to WSYNC in SETVBV, which SIO calls for its timeouts."""
     frames = collections.OrderedDict()
     for row in open(path):
         f, line, cyc, reg, _ = row.strip().split(",")
+        if int(line) >= 248 and not reg.startswith("W"):
+            continue
         frames.setdefault(int(f), []).append((int(line) * LINE + int(cyc), reg[:3]))
     out = []
     for f in list(frames)[1:-1]:                # (the first and the last are not whole)

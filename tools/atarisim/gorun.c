@@ -17,7 +17,9 @@
  * press, hold, key, peek, poke, until; bare symbols), whichever the machine's
  * rig has, and
  *   film NAME N    the next N frames: how many differ from the commonest,
- *                  and on which lines (a screen standing still should not)
+ *                  and on which lines (a screen standing still should not);
+ *                  the commonest and the first that differs are kept as
+ *                  NAME-a and NAME-b
  * Pictures are OUTDIR/NAME.xrgb: width, height (a word each), the pixels.
  * Symbols are MAP's (the linker's). What it does not know it skips.
  */
@@ -125,12 +127,11 @@ static int grab(void)
     return SES(copy_frame)(ses, pix, &wide, &high, &par, &serial);
 }
 
-static void shot(const char *name)
+static void save(const char *name)
 {
     char path[600];
     FILE *f;
     uint32_t size[2];
-    grab();
     snprintf(path, sizeof path, "%s/%s.xrgb", out, name);
     if (!(f = fopen(path, "wb"))) { perror(path); exit(3); }
     size[0] = (uint32_t)wide;
@@ -138,6 +139,12 @@ static void shot(const char *name)
     fwrite(size, 4, 2, f);
     fwrite(pix, 4, (size_t)(wide * high), f);
     fclose(f);
+}
+
+static void shot(const char *name)
+{
+    grab();
+    save(name);
 }
 
 /* n frames, each held to the commonest of them, line by line */
@@ -177,6 +184,17 @@ static void film(const char *name, int n)
         if (lines[y]) { printf(" %d(%d)", y, lines[y]); ++nl; }
     printf("%s\n", nl ? "" : " none");
     fflush(stdout);
+    if (differ) {                               /* the commonest and the first that differs: NAME-a, NAME-b */
+        char both[300];
+        for (i = 0; i < n && !memcmp(all + (size_t)i * size, all + (size_t)best * size, size * 4); ++i)
+            ;
+        memcpy(pix, all + (size_t)best * size, size * 4);
+        snprintf(both, sizeof both, "%s-a", name);
+        save(both);
+        memcpy(pix, all + (size_t)i * size, size * 4);
+        snprintf(both, sizeof both, "%s-b", name);
+        save(both);
+    }
 }
 
 static void stick(const char *dirs)
