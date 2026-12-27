@@ -13,6 +13,10 @@ tools/atarisim/asim
 tools/tmssim/tmsrun
 tools/a2rig/a2rig
 src/apple2/test/*/*.slots
+src/apple2gs/test/*.slots
+tools/gsrig/gsrig
+server/gsgen
+server/gscheck
 src/msdos/test/*.slots
 # (the PC's reference screens: 2 MB that `make fixture-msdos` writes again)
 src/msdos/test/fixture.h.[0-9]*

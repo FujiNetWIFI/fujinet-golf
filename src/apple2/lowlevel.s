@@ -204,9 +204,10 @@ tick:   inc     _frame_count
 :       jmp     _snd_tick       ; (snd.s: the sound's sixtieth)
 
 ; uint8_t vbl_pal(void): 1 when the blank comes 50 times a second (a //e
-; or a IIgs: clk_mode 0 or 1). A loop's passes over one frame are counted,
-; from a blank's start to the next: 33 cycles each, so about 516 at 60 a
-; second (17030 cycles) and 614 at 50 (20280).
+; or a IIgs: clk_mode 0 or 1). A frame's picture is 192 lines either way,
+; its blank 70 of 262 at 60 a second and 120 of 312 at 50: twice the blank
+; is more than the picture only at 50, however fast the processor runs (a
+; IIgs's is 2.8 times a //e's, and //e's have accelerators).
 .proc   _vbl_pal
         lda     #0
         ldx     _clk_mode
@@ -217,31 +218,37 @@ w1:     jsr     drawing         ; the picture, then a blank's start
         beq     w1
 w2:     jsr     drawing
         bne     w2
-        lda     #0
-        sta     tmp1
-        sta     tmp2
-p1:     inc     tmp1            ; through the blank
-        bne     :+
-        inc     tmp2
-:       jsr     drawing
+        jsr     zero
+p1:     jsr     one             ; through the blank
+        jsr     drawing
         beq     p1
-p2:     inc     tmp1            ; through the picture
-        bne     :+
-        inc     tmp2
-:       jsr     drawing
+        lda     tmp1            ; twice it
+        asl
+        sta     t1last
+        lda     tmp2
+        rol
+        sta     t1last+1
+        jsr     zero
+p2:     jsr     one             ; through the picture
+        jsr     drawing
         bne     p2
         ldx     #0
-        lda     tmp2
-        cmp     #>565
-        bcc     ntsc
-        bne     pal
         lda     tmp1
-        cmp     #<565
-        bcc     ntsc
-pal:    lda     #1
+        cmp     t1last
+        lda     tmp2
+        sbc     t1last+1
+        lda     #0
+        bcs     :+
+        lda     #1
+:       rts
+zero:   lda     #0
+        sta     tmp1
+        sta     tmp2
         rts
-ntsc:   lda     #0
-        rts
+one:    inc     tmp1
+        bne     :+
+        inc     tmp2
+:       rts
 ; A: $80 while the picture is drawn, 0 in the blank
 drawing:
         lda     RDVBLBAR

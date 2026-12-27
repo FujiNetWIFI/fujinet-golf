@@ -84,6 +84,7 @@ These are starting points, not promises: each port begins with step 1.
 | Atari 7800 | free | done: `src/atari7800` (the shared C). MARIA's 160B, 160 by 144, a color a pixel, shaded by interrupts, as `FAM_FREE`; objects of the same mode for what moves, 320A words. No cartridge yet: emulation only |
 | Atari 2600 | line, 2 inks | done: `src/atari2600`, all assembler, for the FujiNet cartridge. The 40-pixel playfield, eighty rows; its words on the cartridge's 36-column kernel |
 | Apple II | palette 7x1; free | done: `src/apple2`. Hi-res (any Apple II with 64K) and double hi-res (128K) |
+| Apple IIgs | free | done: `src/apple2gs` with `src/apple2`, on the Apple II's disk. Super Hi-Res, 320 by 168 with a palette a line |
 | Coleco Adam | cell 8x1 | done: `src/adam` (the shared C) on `src/tms9918`, `src/sn76489` |
 | ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
 | MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
@@ -222,6 +223,27 @@ the one for the machine.
   with a FujiNet in it, live against a private server). AppleWin answers a
   SmartPort call in no time at all: the real card's cost is not in any
   measurement made there.
+
+## The Apple IIgs: a palette a line
+
+`src/apple2gs` is a third program on the Apple II's disk, GOLFG. The game's
+C is in bank 0, in emulation mode, as the other two's; what draws is 65816
+code in bank 1 (`engine.s`), beside the screen, and `gs_call` goes over.
+
+- **Fifteen palettes for the picture**, one for the words, fitted to each
+  scene: every line picks one, so the sky and the ground shade down the
+  screen. The colours of what moves are in all of them.
+- **The picture's model is the server's** (`server/internal/apple2gs`), and
+  the gate is all 32K of the screen's memory: pixels, each line's palette,
+  the palettes (`cmd/gscheck`).
+- **Nothing is seen half drawn.** Writes to bank 1's screen show because the
+  hardware copies them to bank $E1. What moves is lifted and put back with
+  that off; then the boxes it left and is in are copied over themselves with
+  it on. A row of words is drawn once a pass, when all of it is written.
+- **A text screen takes the picture's memory**, so the scene's bytes are kept
+  and decoded again after it; one too long for the space is sent again.
+- **50 or 60 a second** is told by the blank's length against the picture's,
+  not by counting a loop: the processor may run at any speed.
 
 ## The TMS9918A machines: one bitmap, two colours a cell, and 1K
 

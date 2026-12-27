@@ -34,6 +34,10 @@ void __fastcall__ ovl_load(uint8_t overlay);
 uint8_t test_pose;              /* the rig's: the golfer in this pose, 1 on */
 uint8_t test_ready;
 #endif
+#ifdef APPLE2GS                 /* (src/apple2gs/gstest.c feeds them too) */
+const unsigned char *const *const fx_all = fx_scenes;
+const unsigned int *const fx_long = fx_lens;
+#endif
 #ifdef TEST_DLI
 void test_irqs(void);
 #endif

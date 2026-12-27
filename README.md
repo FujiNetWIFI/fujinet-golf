@@ -58,18 +58,19 @@ lower button the map, `#` the scorecard, `4` and `6` turn the view, `*` is
 ESC and START is RETURN; a name is picked from a wheel of letters.
 
 **On the Apple II** (`tnfs://apps.irata.online/fujinet-golf/apple2/golf.po`,
-a ProDOS disk; your own build is `r2r/apple2/golf.po`): the disk holds two
+a ProDOS disk; your own build is `r2r/apple2/golf.po`): the disk holds three
 programs and starts the one for the machine. On a II+, whose ROM starts
 only a Disk II by itself, type `PR#7` (the FujiNet's slot) at BASIC's
-prompt. A 128K //e, a //c or a
-IIgs plays in double hi-res, sixteen colours; any other Apple II with 64K
-(a II+, a 64K //e) plays in hi-res. Hold `H` or `D` while the disk boots,
-or press it at the title, for the other; in hi-res `C` at the title changes
+prompt. A IIgs (256K, ROM 01 or 03) plays in Super Hi-Res, 320 by 200 with
+a palette a line, and the sounds and the title's tune are its Ensoniq's; a
+128K //e or a //c plays in double hi-res, sixteen colours; any other Apple
+II with 64K (a II+, a 64K //e) plays in hi-res. Hold `H`, `D` or (on a
+IIgs) `G` while the disk boots, or press it at the title, for another; in hi-res `C` at the title changes
 to the fills for a screen of one colour (a green or amber monitor) and
 back. The arrows aim; up and down, or `A` and `Z` (a II+ has no up and down
 arrows), pick the club and move down lists; SPACE or a joystick's button
 (Open-Apple) is FIRE; `M`, `S`, `<` `>`, RETURN and ESC are as above. A
-joystick works too. The sounds play on a Mockingboard when there is one,
+joystick works too. Except on a IIgs in Super Hi-Res, the sounds play on a Mockingboard when there is one,
 else as clicks of the speaker; a II+ with no Mockingboard has no clock, and
 times the swing gauge by its own loop.
 
@@ -401,7 +402,7 @@ every server has are in `server/courses/` (drafts made by
     make test                    the server's tests
     make atari                   r2r/atari/golf.atr (cc65 in the defoogi container)
     make atari5200               r2r/atari5200/golf.a52 (the FujiNet 5200 cartridge, flat 32K)
-    make apple2                  r2r/apple2/golf.po (hi-res and double hi-res, one ProDOS disk)
+    make apple2                  r2r/apple2/golf.po (hi-res, double hi-res and the IIgs's, one ProDOS disk)
     make adam                    r2r/adam/golf.ddp and golf.dsk (z88dk's zsdcc, in the defoogi container)
     make coleco                  r2r/coleco/golf.col (the FujiNet cartridge's image; z88dk's z80asm)
     make coco                    r2r/coco/golf.dsk (the CoCo 1/2's and the CoCo 3's programs and their
@@ -494,6 +495,13 @@ defaults to `us`.
 - `tools/a2rig/rig.sh SCRIPT OUT`: the Apple II client live (AppleWin's
   core with a FujiNet in it, from fujinet-go-apple2-desktop) against a
   private `golfd`. `MODE=hgr` or `dhgr` picks the program.
+- `tools/gsrig/rig.sh SCRIPT OUT`: the IIgs client live (GSplus's core with
+  the same FujiNet in it) against a private `golfd`; `ROMVER=3` for a ROM 03.
+  `server/cmd/gscheck` holds all of the screen's memory to the server's
+  model: `-make` writes a script of random things to ask of a TEST=1 disk
+  (`DISK=r2r/apple2-test/golf.po MAPFILE=build/apple2-test/golf-gs.map
+  FAST=1 ROOM=`), then checks what came; `-live -lag 5` checks every frame
+  of `scripts/round.txt` or `swing.txt`.
 - `make fixture && make adam TEST=1 && tools/tmssim/refcheck.sh adam
   r2r/adam-test/golf.ddp build/adam-test/golf.map` (and `make coleco TEST=1`,
   `refcheck.sh cv r2r/coleco-test/golf.col build/coleco-test/golf.map`): the
@@ -790,6 +798,8 @@ defaults to `us`.
 | `src/atari/` | the Atari: ANTIC mode E, display list interrupts for the bands, players and missiles |
 | `src/apple2/` | the Apple II: hi-res and double hi-res from one source, layers kept and put back for what moves |
 | `server/internal/apple2` | the Apple II's fills, page bytes and screens: the client's tables are written from it (`cmd/a2gen`) |
+| `src/apple2gs/` | the Apple IIgs: its picture, screens, clock and sound, the drawing in 65816 in bank 1; the rest is `src/apple2`'s |
+| `server/internal/apple2gs` | the IIgs's palettes, grain, letters and what moves: the client's tables are written from it (`cmd/gsgen`) |
 | `src/tms9918/`, `src/sn76489/` | the TMS9918A's picture, words, sprites and gauge, and the SN76489A's sounds, in Z80 assembler: the Adam's and the ColecoVision's (an MSX's, one day) |
 | `src/adam/` | the Coleco Adam: the shared C on EOS, AdamNet and the keyboard |
 | `src/coleco/` | the stock ColecoVision: the whole client in assembler, for 1K of RAM |

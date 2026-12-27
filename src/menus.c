@@ -153,7 +153,7 @@ void title(void)
     snd_title(0);
     snd_cue(UI_GO, 0);
 }
-#else
+#elif !defined(OWN_TITLE)
 void title(void)
 {
     uint8_t r;

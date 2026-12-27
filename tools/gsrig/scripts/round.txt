@@ -1,0 +1,48 @@
+# a whole three-hole round, the Apple's shots played by the rig hook (the
+# scorecards passed by a button): every frame of it for
+# server/cmd/gscheck -live
+wait 900
+watch 1 round.live 0xE12000 0x8000 0x2000 0x60 0x011440 3008 @cells 960 @cell_pal 24 @words 160 @a2_view_on 1 @ov_on 7 @ov_x 14 @ov_y 7 @ov_h 7 @ov_w 7 @golf_x 2 @golf_pose 1 @golf_cut 1 @bar_fill 1 @bar_cur 1
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+poke @play_auto 1
+until @st 2 6000
+wait 60
+snap 09-card
+peek @net_resyncs 1
+peek @net_why 4
+wait 120
+btn 0 1
+wait 8
+btn 0 0
+untilne @st 2 2000
+wait 600
+snap 10-hole2
+until @st 2 9000
+wait 60
+btn 0 1
+wait 8
+btn 0 0
+untilne @st 2 2000
+until @st+14 4 6000
+peek @net_resyncs 1
+peek @net_why 4
+wait 240
+snap 11-green
+until @st 3 9000
+peek @net_resyncs 1
+peek @net_why 4
+wait 120
+snap 12-final
+btn 0 1
+wait 8
+btn 0 0
+until @st 0 4000
+wait 120
+snap 13-wait-again
+peek @st 16
+peek @net_resyncs 1
+peek @net_why 4
+peek @frame_count 2

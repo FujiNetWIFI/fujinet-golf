@@ -1,0 +1,40 @@
+# the joystick: the aim, a club, the swing by its button; then a picture
+# that was too long to keep (the engine's LOST poked): sent again after the
+# scorecard
+wait 900
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap j1-tee
+joy 32767 0
+wait 40
+joy 0 0
+wait 20
+snap j2-aimed
+joy 0 32767
+wait 12
+joy 0 0
+wait 20
+snap j3-club
+poke 0x2022 1
+key S
+wait 60
+snap j4-card
+key S
+wait 240
+snap j5-again
+peek 0x2020 6
+peek @net_resyncs 1
+btn 0 1
+wait 8
+btn 0 0
+wait 40
+btn 0 1
+wait 8
+btn 0 0
+wait 16
+snap j6-gauge
+wait 60
+snap j7-flight
+peek @net_resyncs 1

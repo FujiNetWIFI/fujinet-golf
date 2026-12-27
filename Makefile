@@ -138,12 +138,15 @@ _cache/fnlib-a52/fujinet-a52.lib: tools/atari5200/mkfnlib.sh
 atari5200: gen _cache/fnlib-a52/fujinet-a52.lib
 	defoogi make -f tools/atari5200/build.mk $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
 
-# The Apple II: two programs on one ProDOS disk (tools/apple2/build.mk). Its
-# tables are written from the server's own (server/internal/apple2), which
-# the reference pictures are drawn with.
+# The Apple II: three programs on one ProDOS disk (tools/apple2/build.mk),
+# the third the IIgs's. Their tables are written from the server's own
+# (server/internal/apple2, apple2gs), which the reference pictures are drawn
+# with.
 gen-apple2: gen/config.h gen/atari/golfer.s FORCE
 	cd server && go run ./cmd/a2gen -o ../gen/apple2
 	$(PYTHON) tools/apple2/mksfx.py src/atari/sound.c gen/apple2/sfx.s
+	cd server && go run ./cmd/gsgen -o ../gen/apple2gs -course courses/sio-springs.json
+	$(PYTHON) tools/apple2gs/mksnd.py music/title.txt gen/apple2gs/gssnd.s
 
 _cache/fujinet-lib/$(FUJINET_LIB)-apple2/fujinet-apple2-$(FUJINET_LIB).lib:
 	@mkdir -p _cache/fujinet-lib/$(FUJINET_LIB)-apple2
@@ -211,8 +214,11 @@ fixture-msdos:
 	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as vga \
 	    -fixture ../src/msdos/test/fixture.h -o ../build/fixture-msdos.png
 
-# its test scenes: hi-res (and what its other fills make of them), double hi-res
+# its test scenes: hi-res (and what its other fills make of them), double
+# hi-res, and the IIgs's (a whole screen of memory each: tools/gsrig)
 fixture-apple2:
+	@mkdir -p src/apple2gs/test build
+	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as a2gs -fixture ../src/apple2gs/test/fixture.h -o ../build/fixture-a2gs.png
 	cd server && for m in hgr:a2hgr dhgr:a2dhgr; do \
 	  mkdir -p ../src/apple2/test/$${m%%:*}; \
 	  go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as $${m##*:} -fixture ../src/apple2/test/$${m%%:*}/fixture.h -o ../build/fixture-$${m##*:}.png; \

@@ -111,10 +111,10 @@ void plat_boot(void)
     *(volatile uint8_t *)0xC057 = 0;    /* ...of the hi-res page as well */
     *(volatile uint8_t *)0xC054 = 0;
     ram_off();
-    boot_flags |= A2F_DHGR | A2F_CAN;
+    boot_flags = (boot_flags & ~A2F_GS) | A2F_DHGR | A2F_CAN;
 #else
     *(volatile uint8_t *)0xC000 = 0;    /* 80STORE off */
-    boot_flags &= ~A2F_DHGR;
+    boot_flags &= ~(A2F_DHGR | A2F_GS);
     if (t >= APPLE_IIE && (MACHID & 0x30) == 0x30)
         boot_flags |= A2F_CAN;
 #endif
@@ -149,8 +149,8 @@ void plat_quit(void)
     exit(0);
 }
 
-/* the other program: hi-res or double hi-res, a colour screen or one of
- * one colour (hi-res's fills differ) */
+/* another program: hi-res, double hi-res or the IIgs's, a colour screen or
+ * one of one colour (hi-res's fills differ) */
 void plat_switch(uint8_t flags)
 {
     nst_close();
@@ -202,10 +202,14 @@ static void title_lines(void)
 {
 #ifdef DHGR
     scr_text(22, 3, "H: HI-RES (NOW DOUBLE HI-RES)     ");
+    if (a2_flags & A2F_IIGS)
+        scr_text(23, 3, "G: SUPER HI-RES");
 #else
     scr_clear_row(22);
     scr_clear_row(23);
-    if (a2_flags & A2F_CAN)
+    if (a2_flags & A2F_IIGS)
+        scr_text(22, 3, "D: DOUBLE HI-RES  G: SUPER HI-RES");
+    else if (a2_flags & A2F_CAN)
         scr_text(22, 3, "D: DOUBLE HI-RES (NOW HI-RES)");
     scr_text(23, 3, a2_flags & A2F_MONO ? "C: A COLOUR SCREEN (NOW ONE COLOUR)" : "C: A ONE-COLOUR SCREEN (NOW COLOUR)");
 #endif
@@ -218,6 +222,10 @@ void plat_title(void)
 
 uint8_t __fastcall__ plat_title_key(uint8_t key)
 {
+    if (key == 'G' && (a2_flags & A2F_IIGS)) {
+        plat_switch(A2F_GS);
+        return 1;
+    }
 #ifdef DHGR
     if (key == 'H') {
         plat_switch(0);

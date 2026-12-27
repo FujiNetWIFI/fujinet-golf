@@ -48,7 +48,7 @@
  * pixels of any of sixteen colours; hi-res, 280 dots, where a byte's seven
  * share a palette bit, so the server keeps the classes of its two halves
  * out of one byte (FAM_PAL; a screen of one colour has no halves). */
-#ifdef __APPLE2__
+#if defined(__APPLE2__) && !defined(APPLE2GS)
 #include "a2tab.h"              /* gen/apple2: server/cmd/a2gen */
 #define VIEW_H      160
 #ifdef DHGR
@@ -71,6 +71,23 @@ extern uint8_t a2_flags;        /* (2: a screen of one colour) */
 #define VIEW_P3     0
 #define SCRIPT_BUF  512
 #define GOLFER_H    40
+#endif
+/* The Apple IIgs (src/apple2gs): Super Hi-Res, 320 pixels by 168 rows of any
+ * class over four rows of words. The numbers are the server's
+ * internal/apple2gs's. */
+#ifdef APPLE2GS
+#define VIEW_W      320
+#define VIEW_H      168
+#define VIEW_PAR    53          /* 320 x 200 on a 4:3 screen */
+#define VIEW_FAMILY FAM_FREE
+#define VIEW_P1     0
+#define VIEW_P2     0
+#define VIEW_P3     0
+#define VIEW_FG     0
+#define SCRIPT_BUF  1024
+#define GOLFER_H    48
+#define VIEW_AGAIN              /* a text screen is drawn over the picture: net.c's net_again */
+void net_again(void);
 #endif
 /* The Color Computer (src/coco): two programs. The CoCo 3's picture is the
  * GIME's 320 pixels of sixteen colours, 21 of the screen's 25 rows of

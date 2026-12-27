@@ -1,0 +1,19 @@
+# the shot clock runs out with the gauge up (DEVSET=holes=3,bots=1,clock=1:
+# 30 seconds): the gauge goes, the server plays on
+wait 900
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap k1-tee
+wait 1300
+snap k2-late
+btn 0 1
+wait 8
+btn 0 0
+wait 20
+snap k3-gauge
+wait 600
+snap k4-after
+peek @st 20
+peek @net_resyncs 1

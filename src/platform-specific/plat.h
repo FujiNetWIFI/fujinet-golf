@@ -18,7 +18,13 @@ uint8_t plat_hz(void);          /* 50 or 60: the display's frames a second */
 #if defined(__ATARI5200__) || defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)
 #define NAME_WHEEL              /* no keyboard: the name from a letter wheel (menus.c) */
 #endif
-#ifdef __APPLE2__
+#ifdef APPLE2GS
+#define OWN_TITLE               /* its title is a picture: src/apple2gs/title.c, not menus.c */
+#ifdef TEST_SCENES
+#define TEST_TOUR               /* (its rig's: src/apple2gs/gstest.c) */
+uint8_t test_tour(void);
+#endif
+#elif defined(__APPLE2__)
 /* The title has keys of the machine's own (hi-res or double hi-res, the
  * kind of screen): plat_title writes its lines, plat_title_key takes a
  * key (1: it was one of them, and the title stays). */
@@ -89,6 +95,8 @@ uint8_t __fastcall__ plat_title_key(uint8_t key);
 #define PLAT_ID   PLAT_ATARI5200
 #elif defined(PLAT_IS_ADAM)
 #define PLAT_ID   PLAT_ADAM
+#elif defined(APPLE2GS)
+#define PLAT_ID   PLAT_APPLE2GS
 #elif defined(__APPLE2__)
 #define PLAT_ID   PLAT_APPLE2
 #elif defined(COCO3)

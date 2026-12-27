@@ -84,6 +84,8 @@ void __fastcall__ chain(uint8_t flags);
  * program to the next (tools/a2loader): 'G', 'F', then these. */
 #define A2F_DHGR  0x01                  /* double hi-res */
 #define A2F_MONO  0x02                  /* hi-res: a screen of one colour */
+#define A2F_GS    0x04                  /* the IIgs's own program: Super Hi-Res */
+#define A2F_IIGS  0x20                  /* the machine is one */
 #define A2F_CAN   0x40                  /* the machine can do double hi-res */
 #define A2F_ASKED 0x80                  /* the player picked: no looking at the machine */
 extern uint8_t a2_flags;
