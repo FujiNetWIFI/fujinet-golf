@@ -48,6 +48,9 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 		// the Arcadia's own cells and sprites
 		return arcadiaPicture(s, tall)
 	}
+	if Apple2gs(as) {
+		return gsPicture(s, tall)
+	}
 	if Sms(as) {
 		return smsPicture(s, tall)
 	}

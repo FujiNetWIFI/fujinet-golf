@@ -146,6 +146,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if look.Apple2gs(*as) && *words {
+		img, info := gsShot(*hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.A78(*as) && *words {
 		img, info := a78Shot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)
@@ -456,7 +462,7 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 		project.Putt(cp, green, h.Pin),
 		project.Map(cp, h),
 	}
-	if look.Apple(as) || look.PC(as) {
+	if look.Apple(as) || look.PC(as) || look.Apple2gs(as) {
 		// A fifth scene for the Apple II (and the PC, whose fills change
 		// down the rows too), whose rows are kept to be drawn
 		// again when one repeats: the view, of those around the approach,
@@ -466,7 +472,7 @@ func fixture(h *course.Hole, cp project.Caps, as, name string) {
 		if cp.Family == proto.FamPal {
 			dots = 1
 		}
-		if look.PC(as) { // CGA: four pixels a byte
+		if look.PC(as) || look.Apple2gs(as) { // CGA: four pixels a byte; the IIgs two
 			dots = 2
 		}
 		var best *project.Camera

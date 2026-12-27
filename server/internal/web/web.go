@@ -272,7 +272,7 @@ type Preset struct {
 }
 
 var presetLabels = map[string]string{
-	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)",
+	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)", "a2gs": "Apple IIgs",
 	"atari": "Atari 8-bit / 5200", "mono": "Monochrome bitmap", "intv": "Intellivision",
 	"zx": "ZX Spectrum", "nes": "NES", "sms": "Sega Master System", "atari7800": "Atari 7800", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
 	"chf": "Fairchild Channel F", "arcadia": "Emerson Arcadia 2001", "o2": "Odyssey 2",

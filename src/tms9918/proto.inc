@@ -77,6 +77,7 @@
         defc    PLAT_NES = 21
         defc    PLAT_SMS = 22
         defc    PLAT_ATARI7800 = 23
+        defc    PLAT_APPLE2GS = 24
         defc    C_SKY = 0
         defc    C_ROUGH = 1
         defc    C_FAIRWAY = 2
