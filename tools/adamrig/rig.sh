@@ -18,6 +18,10 @@
 # presses its BOOT key: key 0x86). EXTRA: a command run in the namespace
 # first (a proxy in front of the server). ALIAS=name: the private golfd
 # answers to that host name too (an image built with SERVER=name:9914).
+# FAULT=hold: each network read fails once and the FujiNet keeps the reply,
+# as on a real Adam when the bus drops the master's CLR (adamcore never does
+# that by itself). FAULT=lose40: every 40th reply is lost for good. Either
+# needs FNPC_DIST from a FujiNet-PC built with tools/adamrig/clrfault.patch.
 # The copied fujinet-pc config loses its cloud sections (they hold tokens).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
@@ -31,6 +35,11 @@ DEVSET=${DEVSET-holes=3,bots=1,clock=0}
 IMAGE=${IMAGE:-$HERE/r2r/adam/golf.ddp}
 MAP=${MAP:-$HERE/build/adam/golf.map}
 FNPC_DIST=${FNPC_DIST:-$HOME/Workspace/fujinet-pc-adam/build/dist}
+if [ -n "${FAULT:-}" ]; then
+    grep -aq FN_ADAM_NAK_CLR "$FNPC_DIST/fujinet" ||
+        { echo "rig.sh: FAULT needs a FujiNet-PC with clrfault.patch (FNPC_DIST)"; exit 1; }
+    export FN_ADAM_NAK_CLR=$FAULT
+fi
 mkdir -p "$RIG" "$OUT"
 ( cd "$HERE/server" && go build -o "$RIG/golfd" ./cmd/golfd )
 make -s -C "$HERE/tools/tmssim" > /dev/null

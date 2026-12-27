@@ -1,0 +1,21 @@
+# the first tee, twice, ten seconds apart: the picture must be whole and stay so
+# (_view_whole 1, _net_resyncs 0). For FAULT=hold, which a real Adam's bus does.
+until _net_heard 1 3000
+wait 200
+shot 01-wait.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 600
+shot 02-tee.ppm
+peek _view_whole 1
+peek _tv_dry 1
+peek _net_resyncs 1
+peek _net_why 4
+wait 600
+shot 03-tee.ppm
+peek _view_whole 1
+peek _st 4
+peek _net_resyncs 1
+peek _net_why 4
+guard

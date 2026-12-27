@@ -1,0 +1,49 @@
+diff --git a/lib/bus/adamnet/adamnet.cpp b/lib/bus/adamnet/adamnet.cpp
+index 1c1caf8ab..def6a297d 100755
+--- a/lib/bus/adamnet/adamnet.cpp
++++ b/lib/bus/adamnet/adamnet.cpp
+@@ -10,6 +10,7 @@
+ #include "fnSystem.h"
+ #include "led.h"
+ #include <cstring>
++#include <cstdlib>
+ #include "adamFuji.h"
+ #include "fnConfig.h"
+ 
+@@ -207,6 +208,36 @@ void systemBus::sendResponsePacket(void)
+     }
+ #endif /* ESP_PLATFORM */
+ 
++#ifndef ESP_PLATFORM
++    // Test rigs only. FN_ADAM_NAK_CLR=hold: each network reply's first send
++    // has its checksum spoiled and is kept for the next RECEIVE, as when the
++    // bus drops the master's CLR. FN_ADAM_NAK_CLR=lose[N]: every Nth (25th)
++    // network reply is spoiled and forgotten.
++    static const char *fault = getenv("FN_ADAM_NAK_CLR");
++    static bool spoiled = false;
++    static unsigned replies = 0;
++    if (fault && _activeDev && _activeDev->id() >= FUJI_DEVICEID::NETWORK
++        && _activeDev->id() <= FUJI_DEVICEID::NETWORK_LAST)
++    {
++        bool lose = !strncmp(fault, "lose", 4);
++        unsigned every = lose && atoi(fault + 4) > 0 ? atoi(fault + 4) : 25;
++        bool spoil = lose ? ++replies % every == 0 : !spoiled;
++        spoiled = !lose && spoil;
++        if (spoil)
++        {
++            ByteBuffer bad = *_transaction_reply_encoded;
++            bad.back() ^= 0xFF;
++            printf("FAULT %s reply of %u bytes\n", fault, (unsigned)bad.size());
++            _port->write(bad.data(), bad.size());
++            _port->flushOutput();
++            busPhase.sentData();
++            if (lose)
++                _transaction_reply_encoded.reset();
++            return;
++        }
++    }
++#endif /* !ESP_PLATFORM */
++
+     _port->write(_transaction_reply_encoded->data(), _transaction_reply_encoded->size());
+     _port->flushOutput();
+     busPhase.sentData();
