@@ -2,6 +2,8 @@
 # cutproxy.py 9915 9914 60 connect" ROOM='tcp://127.0.0.1:9915/?table=dev1'
 # for rig.sh: a minute after the PC's call): CONNECTION LOST, the redial,
 # the seat again, the hole as it was
+wait 300
+press
 wait 700
 press
 wait 700

@@ -40,7 +40,10 @@ EB1:    cpx     #CS_ROOM
 EB2:    cpx     #CS_COURSE
         bne     EB3
         jmp     LBYTE
-EB3:    cpx     #CS_ERROR
+EB3:    cpx     #CS_TEXT
+        bne     EB4
+        jmp     WBYTE
+EB4:    cpx     #CS_ERROR
         bne     EB9
         ldy     #(EERR-OWNOFF)&$FF
         jsr     POKEA
@@ -68,10 +71,76 @@ FG1:    lda     HEAD+O_SEAT
         ora     #RF_STATE
         sta     RFLAGS
         rts
-FG2:    cmp     #CS_COURSE
+FG2:    cmp     #CS_TEXT
+        bne     FG3
+        jmp     WDONE
+FG3:    cmp     #CS_COURSE
         bne     FG9
         jmp     LDONE
 FG9:    rts
+
+; ---------------------------------------------------------------------------
+; W -- a row of the server's words: the row, its letters. Row 0, the
+; commentary, fills its own path buffer, which the cartridge writes a row of
+; text from; row 1, who is watching, the start of the stage's, padded to
+; TEXTW, so the names it held are gone: the STATE is asked for again.
+WBYTE:  cpy     #1
+        bne     WB1
+        and     #1
+        sta     DX1
+        jsr     WSEL
+        lda     #FP_RST
+        sta     FNRSEL+FH_PATHO
+        lda     DX1
+        beq     WB9
+        lda     #' '            ; (column 0, as the rows around it)
+        sta     FNRSEL+FH_PATHC
+        rts
+WB1:    cpy     #TEXTW+2
+        bcs     WB9
+        pha
+        jsr     WSEL
+        pla
+        sta     FNRSEL+FH_PATHC
+WB9:    rts
+WSEL:   ldx     #PB_TALK
+        lda     DX1
+        beq     WS1
+        ldx     #PB_STAGE
+WS1:    stx     FNRSEL+FH_PATHO
+        rts
+WDONE:  lda     DX1
+        bne     WD1
+        lda     DHN             ; (the type, the row, then letters)
+        cmp     #3
+        lda     #0
+        rol     a
+        ora     #$80
+        ldy     #(TALKF-OWNOFF)&$FF
+        jmp     POKEW
+WD1:    jsr     WSEL
+        lda     #TEXTW+1
+        sec
+        sbc     DHN
+        beq     WD3
+        bcc     WD3
+        tax
+        lda     #' '
+WD2:    sta     FNRSEL+FH_PATHC
+        dex
+        bne     WD2
+WD3:    lda     #'/'            ; (the names' FP_POP stops here)
+        sta     FNRSEL+FH_PATHC
+    lda     LF2
+        ora     #LF2_STATE
+        sta     LF2
+        lda     #1
+        ldy     #(WATF-OWNOFF)&$FF
+; POKEW -- the client's byte at offset Y of the third page = A
+POKEW:  sty     CBD
+        ldy     #OWNHI
+        sty     CBD+1
+        jmp     POKE
 
 ; FBADB -- one that did not: in a room, everything again.
 FBADB:  lda     LFLAGS
@@ -404,19 +473,38 @@ NAMEB1: sty     KT1
         asl     a
         asl     a
         ora     KT1
-        ldx     #PB_STAGE       ; (the names are at its start)
+        clc
+        adc     #NAMEBASE       ; (the names are after who is watching)
+        ldx     #PB_STAGE
         stx     FNRSEL+FH_PATHO
-        tax
+        cmp     #NAMEBASE
         bne     NB1
-        cmp     FNPLNL          ; seat 0's first byte: a new store
-        beq     NB1
-        ldx     #FP_RST
+        lda     FNPLNL          ; seat 0's first byte: a new store. The names
+        cmp     #NAMEBASE       ;   held come off (popping them one by one is
+        beq     NB1A            ;   longer than a step has)
+        bcc     NB0P
+        ldx     #FP_POP
         stx     FNRSEL+FH_PATHO
+        bne     NB1A            ; (the length follows: not asked for here)
+NB0P:   ldx     #FP_RST         ; no watching words yet: blanks in their place
+        stx     FNRSEL+FH_PATHO
+        ldx     #TEXTW
+        lda     #' '
+NB0P1:  sta     FNRSEL+FH_PATHC
+        dex
+        bne     NB0P1
+        lda     #'/'
+        sta     FNRSEL+FH_PATHC
+        lda     #NAMEBASE
+        bne     NB1A
 NB1:    cmp     FNPLNL          ; in order?
         bne     NB2
-        ldx     MTMP2
-        stx     FNRSEL+FH_PATHC
-        cmp     #SEATS*NAME_LEN-1 ; the last: the words under the picture
+NB1A:   ldx     MTMP2
+        cpx     #'/'            ; (not in the stage: FP_POP stops at one)
+        bne     NB1B
+        ldx     #'-'
+NB1B:   stx     FNRSEL+FH_PATHC
+        cmp     #NAMEBASE+SEATS*NAME_LEN-1 ; the last: the words under the picture
         bne     NB3               ;   may have a name in them
         lda     RFLAGS
         ora     #RF_HUD1

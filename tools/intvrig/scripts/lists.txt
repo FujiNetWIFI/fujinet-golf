@@ -22,6 +22,8 @@ set 0
 wait 5
 vars rl_sel
 btn T
+until GOING INTO 900
+btn T
 untilvar shown 1 900
 wait 60
 vars wt_cur wt_top

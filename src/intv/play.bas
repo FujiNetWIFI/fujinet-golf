@@ -20,6 +20,8 @@
 '   THOM    142Y   ROUGH     another's: the name on the seat's colour
 '   1W 250Y POWER  85%       the gauge up
 '   ON THE FAIRWAY 235Y      what the last shot did, on its seat's colour
+'   BOGEY IS IN FOR 4        ...or the server's commentary, on blue: it
+'                            takes the result's place, never our aim's
 ' ===========================================================================
 
     CONST P_IDLE = 0
@@ -34,7 +36,8 @@
     CONST AIM_FIRST  = 12       ' passes the disc is held before the mark runs
     CONST SWING_FRAMES = 10     ' the golfer's downswing
     CONST EDGE_HOLD  = 24       ' the disc held at the picture's edge this long turns the view
-    CONST MSG_SHOW   = 150      ' passes a shot's result stays in the row of words
+    CONST MSG_SHOW   = 150      ' passes a shot's result stays in the row of words,
+    CONST TALK_SHOW  = 240      ' and the commentary's new line
     ' The header and the row of words are made in a buffer (HUDB) and put on
     ' the screen whole: a row cleared and printed where it is shows half
     ' made for a frame, every second while a shot clock runs.
@@ -200,6 +203,15 @@ hud_msg: PROCEDURE
     END IF
 END
 
+' hud_talk: the commentary, centred.
+hud_talk: PROCEDURE
+    FOR hdc = 0 TO 19
+        #BACKTAB(WORDS_AT + hdc) = CB_WHITE
+    NEXT hdc
+    #adr = TALKB : cnt = 20 : GOSUB gfx_clen
+    #loc = WORDS_AT + (20 - cnt) / 2 : #clr = CB_WHITE : GOSUB gfx_cstr
+END
+
 ' power_row: the power's number alone.
 power_row: PROCEDURE
     #BACKTAB(WORDS_SCR + 15) = 0 : #BACKTAB(WORDS_SCR + 16) = 0
@@ -223,10 +235,14 @@ hud_make: PROCEDURE
         RETURN
     END IF
     IF msg_left THEN
-        IF rb(ST + O_MSG) <> 0 THEN
-            IF rb(ST + O_MSG_SEAT) < SEATS THEN GOSUB hud_msg : RETURN
+        IF rb(TALKB) <> 0 THEN
+            IF plmode <> P_AIM THEN GOSUB hud_talk : RETURN
+        ELSE
+            IF rb(ST + O_MSG) <> 0 THEN
+                IF rb(ST + O_MSG_SEAT) < SEATS THEN GOSUB hud_msg : RETURN
+            END IF
+            msg_left = 0
         END IF
-        msg_left = 0
     END IF
     hds = rb(ST + O_SUBJECT)
     IF hds >= SEATS THEN
@@ -336,6 +352,10 @@ END
 
 ' play_state: a new state came.
 play_state: PROCEDURE
+    IF my_seat = NONE THEN              ' watching: no shot of ours, and none remembered
+        shot_key = 255
+        IF plmode <> P_IDLE THEN plmode = P_IDLE : GOSUB pm_bar_off
+    END IF
     IF card_up THEN GOSUB card_draw : RETURN
     GOSUB play_vars
     ' a turn is a seat's stroke on a hole: a new one starts our aim
@@ -385,9 +405,15 @@ play_restore: PROCEDURE
     placed = 0                          ' (its things go back on at the next pass)
     wind_dir = 255 : fall_dir = 255
     GOSUB view_show
-    GOSUB play_vars
-    GOSUB hud_head
-    GOSUB hud_words
+    GOSUB play_state                    ' (the seat, or the turn, may be another by now)
+END
+
+' play_text: the server's words came.
+play_text: PROCEDURE
+    IF card_up THEN GOSUB card_text : RETURN
+    IF (net_said AND 1) = 0 THEN RETURN
+    IF rb(TALKB) <> 0 THEN msg_left = TALK_SHOW
+    IF plmode <> P_UP AND plmode <> P_DOWN THEN GOSUB hud_words
 END
 
 ' play_esc: val = 1 if ESC closed something.
@@ -413,6 +439,7 @@ END
 ' scene is whole).
 play_script: PROCEDURE
     GOSUB play_vars
+    IF card_up THEN RETURN              ' (the scorecard's: play_frame starts it after)
     IF seg_ready = 0 OR rdy = 0 OR playing <> 0 THEN RETURN
     #pc = SCRIPT
     playing = 1

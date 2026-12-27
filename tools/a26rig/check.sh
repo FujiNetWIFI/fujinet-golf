@@ -12,10 +12,22 @@ HERE=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$(realpath "$1"); shift
 RIG=$(realpath -m "${RIG:-$HERE/build/rig-a26}")
 fail=0
-for name in "$@"; do
-    ( cd "$HERE/server" && "$RIG/vcscheck" -tap "$OUT/tap" -dump "$OUT/$name.mem" -all "$OUT/$name.all" ${PAL:+-pal} ) || fail=1
-    if [ -f "$OUT/$name.all" ] && [ -f "$OUT/${name}b.ppm" ]; then
-        python3 "$HERE/tools/a26sim/refcheck.py" "$OUT/$name.ppm" "$OUT/$name.all" "$OUT/$name-diff.png" "$OUT/${name}b.ppm" || fail=1
+# one TALK: TALK names the tap's commentary the row shows, if it shows one
+one() {
+    ( cd "$HERE/server" && TALK=$2 "$RIG/vcscheck" -tap "$OUT/tap" -dump "$OUT/$1.mem" -all "$OUT/$1.all" ${PAL:+-pal} ) || return 1
+    if [ -f "$OUT/$1.all" ] && [ -f "$OUT/${1}b.ppm" ]; then
+        python3 "$HERE/tools/a26sim/refcheck.py" "$OUT/$1.ppm" "$OUT/$1.all" "$OUT/$1-diff.png" "$OUT/${1}b.ppm" || return 1
     fi
+}
+for name in "$@"; do
+    if out=$(one "$name" "" 2>&1); then echo "$out"; continue; fi
+    # the row under the picture may be commentary: it must be one the server
+    # sent
+    found=
+    for talk in "$OUT"/tap/talk-*.txt; do
+        [ -f "$talk" ] || continue
+        if said=$(one "$name" "${talk##*/}" 2>&1); then echo "$said"; echo "(the commentary: $(cat "$talk"))"; found=1; break; fi
+    done
+    [ -n "$found" ] || { echo "$out"; fail=1; }
 done
 exit $fail

@@ -2,8 +2,8 @@
 ; ink (bit 7: the seat's in its low bits), the letters, 0; $FF ends a
 ; screen. What changes is written over these (dec.asm, card.asm, keys.asm,
 ; scr.asm's own).
-SCRL:   DB      R_TITLE&$FF,R_NAME&$FF,R_ROOMS&$FF,R_CONN&$FF,R_WAIT&$FF,R_SET&$FF,R_CARD&$FF,R_MSG&$FF
-SCRH:   DB      R_TITLE>>8,R_NAME>>8,R_ROOMS>>8,R_CONN>>8,R_WAIT>>8,R_SET>>8,R_CARD>>8,R_MSG>>8
+SCRL:   DB      R_TITLE&$FF,R_NAME&$FF,R_ROOMS&$FF,R_CONN&$FF,R_WAIT&$FF,R_SET&$FF,R_CARD&$FF,R_MSG&$FF,R_ASK&$FF
+SCRH:   DB      R_TITLE>>8,R_NAME>>8,R_ROOMS>>8,R_CONN>>8,R_WAIT>>8,R_SET>>8,R_CARD>>8,R_MSG>>8,R_ASK>>8
 
 R_TITLE: DB     0,6,C_TEXT,"F U J I N E T   G O L F",0
         DB      2,5,C_HEAD,"EIGHT PLAYERS, ANY MACHINE",0
@@ -18,12 +18,13 @@ R_NAME: DB      0,1,C_TEXT,"FUJINET GOLF: WHAT'S YOUR NAME?",0
         DB      $FF
 R_ROOMS: DB     0,1,C_TEXT,"FUJINET GOLF: THE ROOMS",0
         DB      2,2,C_HEAD,"ROOM          PLAYERS   NOW",0
-        DB      12,1,C_HEAD,"STICK: A ROOM    BUTTON: SIT DOWN",0
+        DB      12,1,C_HEAD,"STICK: A ROOM     BUTTON: GO IN",0
         DB      $FF
 R_CONN: DB      0,1,C_TEXT,"FUJINET GOLF",0
         DB      5,14,C_HEAD,"JOINING",0
         DB      $FF
 R_WAIT: DB      0,1,C_TEXT,"FUJINET GOLF: ROOM",0
+        DB      1,0,C_HEAD," ",0
         DB      CRSR,0,C_HEAD," ",0
         DB      AUTHR,1,C_TEXT,"BY              HOLES   PAR",0
         DB      SEATR0+0,0,$80," ",0
@@ -48,6 +49,14 @@ R_CARD: DB      0,0,C_TEXT," ",0
         DB      CARDR0+5,0,$85," ",0
         DB      CARDR0+6,0,$86," ",0
         DB      CARDR0+7,0,$87," ",0
+        DB      CARDHLP,0,C_HEAD," ",0
+        DB      $FF
+R_ASK:  DB      0,1,C_TEXT,"FUJINET GOLF",0
+        DB      5,10,C_HEAD,"GOING INTO ROOM",0
+        DB      ASKR,14,C_TEXT,"PLAY",0
+        DB      ASKR+1,14,C_TEXT,"WATCH",0
+        DB      12,1,C_HEAD,"STICK: WHICH      BUTTON: GO IN",0
+        DB      13,1,C_HEAD,"SELECT: THE ROOMS",0
         DB      $FF
 R_MSG:  DB      0,1,C_TEXT,"FUJINET GOLF",0
         DB      $FF

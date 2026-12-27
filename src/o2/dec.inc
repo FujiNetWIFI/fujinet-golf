@@ -22,8 +22,14 @@ DSOFT   equ 8                   ; ...while a shot plays
 
     PAGE_HEAD
     db e_dec&0FFh               ; D_STEP
+    db e_back&0FFh              ; D_BACK
+    db e_tend&0FFh              ; D_TEND
 e_dec:
     jmp decode
+e_tend:
+    jmp fe_c2
+e_back:                         ; (far_go left CODEBANK selected: a run needs
+    jmp aim                     ; POKE again)
 
 ; decode: up to DCHUNK of the reply's bytes. NEVT gets what came of them; an
 ; event ends the step. Clobbers A, r0-r7.
@@ -584,6 +590,13 @@ fu_whole:
     xorb TXF,TX_DONE
     jmp fe_reset
 
+; g_text: a byte of a row of words, r7: net.inc has the room for it.
+g_text:
+    mov r0,#DTMP
+    mov a,r7
+    mov @r0,a
+    GOTO PG_NET,N_TEXT
+
     if $ > 0B00h
     error "dec.inc: page $A has run out"
     endif
@@ -711,6 +724,10 @@ sg_on:
 
 ; g_room: a room's record begins, r7 its first byte: kept from ST on.
 g_room:
+    mov r0,#DTYPE
+    mov a,@r0
+    xrl a,#CS_TEXT
+    jz g_words
     call sg_drop
     mov r0,#DNUM
     mov a,@r0
@@ -726,6 +743,8 @@ g_room:
     mov r0,#RUNN
     mov @r0,#ROOM_REC
     jmp run_go
+g_words:
+    jmp g_text
 ; g_course: a course's: its number is.
 g_course:
     call sg_drop
@@ -796,7 +815,9 @@ fr_end:
     xrl a,#CS_ERROR!CS_ROOM
     jz fe_room
     xrl a,#CS_ROOM!CS_COURSE
-    jnz fe_reset
+    jz fe_to_crs
+    jmp fe_words
+fe_to_crs:
     jmp fe_crs
 fe_room:                        ; how many rooms there are
     mov r0,#DFL
@@ -912,6 +933,9 @@ fe_owed:                        ; (the STATE alone: played all the same)
     if $ > 0D00h
     error "dec.inc: page $C has run out"
     endif
+    if P_DROP&0FFh<>DEC_DROP
+    error "dec.inc: DEC_DROP"
+    endif
     if (QDONE<>QUIETL+5)
     error "dec.inc: ram.inc's order has changed"
     endif
@@ -974,7 +998,12 @@ g_type:
     jz gt_room
     mov r1,#P_CRS&0FFh
     xrl a,#CS_ROOM!CS_COURSE
-    jnz gt_drop
+    jz gt_crs
+    mov r1,#(P_ROM+2)&0FFh      ; (words: every byte g_room's, until it says)
+    xrl a,#CS_COURSE!CS_TEXT
+    jz gt_x
+    jmp gt_drop
+gt_crs:
     xget TXTM                   ; ...a course: for the settings alone
     xrl a,#TX_SET
     jz gt_x
@@ -1282,6 +1311,15 @@ c_sing:
     mov r1,#SINGLES>>8
     mov a,#SINGLES&0FFh
     jmp cd_run
+
+; fe_words: (fr_end's) a row of words is whole: net.inc's, and then on as a
+; STATE (D_TEND).
+fe_words:
+    xrl a,#CS_COURSE!CS_TEXT
+    jz fw_on
+    jmp fe_reset
+fw_on:
+    GOTO PG_NET,N_TEND
 
     if $ > 0F00h
     error "dec.inc: page $E has run out"

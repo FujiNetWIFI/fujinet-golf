@@ -6,7 +6,10 @@
         defc    ROW_SEATS = 5
         defc    ROW_SETS = 14
         defc    ROW_HELP = 23
-        defc    N_LINES = 1+N_SETTINGS  ; the course, then the settings
+        defc    ROW_WATCH = ROW_SETS-1
+        defc    ROW_YOU = ROW_SETS+N_SETTINGS
+        defc    L_YOU = 1+N_SETTINGS    ; the bar's lines: the course, the settings,
+        defc    N_LINES = L_YOU+1       ;  then playing or watching
 
 ; seat_get: seat A's record into sbuf (16 bytes: its name, flags, strokes,
 ; score against par, holes done ...). Keeps nothing.
@@ -33,6 +36,82 @@ host:   ld      a,(myseat)
         ret
 ho_no:  or      a                       ; (NZ)
         ret
+
+; at: the line the bar is on (only the host's moves).
+at:     call    host
+        ld      a,L_YOU
+        ret     nz
+        ld      a,(cur)
+        ret
+
+; you_row: are we playing or watching, and how to change that (HL): row D, ink E.
+you_row:
+        push    de
+        push    hl
+        call    lb_new
+        ld      a,(myseat)
+        cp      NONE
+        ld      de,s_youw
+        jr      z,yr_1
+        ld      de,s_youp
+yr_1:   call    lb_str
+        pop     de
+        call    lb_str
+        ld      a,(myseat)
+        cp      NONE
+        ld      de,s_toplay
+        jr      z,yr_2
+        ld      de,s_towatch
+yr_2:   call    lb_str
+        pop     de
+        jp      row_put
+
+; change: sit down, or stand up and watch. The next STATE says if there was
+; a seat. (Our turn, should it still be ours after, is aimed afresh.)
+change: ld      a,(myseat)
+        cp      NONE
+        ld      a,0
+        jr      z,ch_1
+        inc     a
+ch_1:   ld      (watching),a
+        or      a
+        ld      a,ACT_LEAVE
+        jr      nz,ch_2
+        ld      a,ACT_SIT
+ch_2:   ld      b,0
+        call    nact
+        xor     a
+        ld      (typedn),a
+        dec     a
+        ld      (shot_key),a
+        ld      a,UI_TICK
+        jp      cue
+
+; said: the server's words of row A, on row D, ink E (none: an empty row, plain).
+said:   push    de
+        push    af
+        call    lb_new
+        ld      a,' '
+        call    lb_ch
+        pop     af
+        call    text_at
+        pop     de
+        ld      a,(hl)
+        or      a
+        jr      nz,sd_1
+        ld      e,INK_TEXT
+sd_1:   push    de
+        ex      de,hl
+        call    lb_str
+        pop     de
+        jp      row_put
+
+; wait_text: who is watching.
+wait_text:
+        ld      d,ROW_WATCH
+        ld      e,INK_TEXT
+        ld      a,TEXT_WATCH
+        jr      said
 
 ; a seat's row: its ink
 seat_ink:
@@ -193,19 +272,20 @@ wd_9:   ld      a,(t0)
         inc     a
         cp      N_SETTINGS
         jr      c,wd_8
-        ; what to do
-        call    host
-        jr      nz,wd_10
-        ld      hl,s_help1
-        ld      d,ROW_HELP-1
-        ld      e,INK_HEAD
-        call    row_str
-        ld      hl,s_help2
-        jr      wd_12
-wd_10:  ld      hl,s_none
-        ld      d,ROW_HELP-1
+        ; playing or watching, and who is watching
+        call    at
+        cp      L_YOU
         ld      e,INK_TEXT
-        call    row_str
+        jr      nz,wd_y
+        ld      e,INK_HILITE
+wd_y:   ld      d,ROW_YOU
+        ld      hl,s_howwait
+        call    you_row
+        call    wait_text
+        ; what to do
+        call    host                    ; (one row: eight settings and our line are above)
+        ld      hl,s_help
+        jr      z,wd_12
         ld      hl,s_watching
         ld      a,(myseat)
         cp      NONE
@@ -323,7 +403,13 @@ pick:   ld      a,h
         jp      cue
 
 wait_frame:
-        call    host
+        ld      a,(evdir)               ; left or right on our own line: play, or watch
+        and     D_LEFT|D_RIGHT
+        jr      z,wf_0
+        call    at
+        cp      L_YOU
+        jp      z,change
+wf_0:   call    host
         ret     nz
         ld      a,(asked)               ; the host wants the list of courses
         or      a
@@ -478,7 +564,11 @@ s_comma: defb   ", ", 0
 s_holespar: defb " HOLES, PAR ", 0
 s_host: defb    "HOST ", 0
 s_you:  defb    "(YOU)", 0
-s_help1: defb   " FIRE: PLAY     STICK: CHANGE", 0
-s_help2: defb   " 0-9: A COURSE BY ITS NUMBER", 0
-s_watching: defb " WATCHING.   *: LEAVE", 0
+s_help: defb    " FIRE:PLAY STICK:SET 0-9:COURSE", 0
+s_youp: defb    " YOU: PLAYING ", 0
+s_youw: defb    " YOU: WATCHING", 0
+s_howwait: defb "  STICK <>: ", 0
+s_toplay: defb  "PLAY", 0
+s_towatch: defb "WATCH", 0
+s_watching: defb " *: LEAVE", 0
 s_waithost: defb " WAIT FOR THE HOST.  *: LEAVE", 0

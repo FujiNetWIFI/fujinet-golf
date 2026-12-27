@@ -1,6 +1,11 @@
 # the link drops in the middle of a hole (tools/a2rig/cutproxy.py, 40 s
 # in): CONNECTION LOST, the redial, the seat again, the hole as it was
 wait 900
+snap c0-ask
+btn 0 1
+wait 8
+btn 0 0
+wait 300
 btn 0 1
 wait 8
 btn 0 0

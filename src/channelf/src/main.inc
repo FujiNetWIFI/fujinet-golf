@@ -25,6 +25,7 @@ E_CLOSE  EQU E_EXTRA+12         ;   the socket closed
 E_CLRRM  EQU E_EXTRA+15         ;   key 0x14 emptied, no room
 E_MSG    EQU E_EXTRA+18         ;   message MSGID
 E_FAIL   EQU E_EXTRA+21         ;   the socket closed, message MSGID
+E_ASK    EQU E_EXTRA+24         ;   PLAY or WATCH: r0 = 1 go in, 0 back
 E_BACK   EQU E_EXTRA            ; HOLE: MODE: r0 = 1 if it closed something
 E_AGAIN  EQU E_EXTRA+3          ;   shown again after the scorecard
 E_TEST   EQU E_EXTRA+6          ;   one of its things drawn for the rigs
@@ -115,7 +116,16 @@ MENU:   ENTER
 MENU9:  LEAVE
 
 ; ---- in a room (main.c play_room) -----------------------------------------------
-ROOM:   GOPAGE PG_BOOT, E_JOIN          ; the room kept, "JOINING", the socket
+ROOM:   LDB ASKPL                       ; once a room: a link that dropped
+        NI 0FFH                         ;  comes back as it was
+        BNZ ROOM0
+        GOPAGE PG_BOOT, E_ASK
+        LR A,0
+        NI 0FFH
+        BNZ ROOM0
+        GOPAGE PG_BOOT, E_CLRRM         ; MODE: the rooms again
+        JMP TOP
+ROOM0:  GOPAGE PG_BOOT, E_JOIN          ; the room kept, "JOINING", the socket
         LR A,0
         NI 0FFH
         BNZ ROOM1
@@ -197,8 +207,8 @@ ML5:    LR A,4                          ; another screen: drawn afresh
         LR 6,A
         PI SCRCALL
         BR ML7
-ML6:    LDB NEVT                        ; the same one: a new state on it
-        NI EV_STATE
+ML6:    LDB NEVT                        ; the same one: a new state or words
+        NI EV_STATE+EV_TEXT
         BZ ML7
         LIS E_STATE
         LR 6,A

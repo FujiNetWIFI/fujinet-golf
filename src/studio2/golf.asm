@@ -56,12 +56,11 @@ RT_SEGEND:
         INCLUDE "script.inc"
         INCLUDE "play.inc"
         INCLUDE "room.inc"
+        IF      TEST = 0                ; (a TEST build: at $C600, below)
         INCLUDE "card.inc"
+        ENDIF
         INCLUDE "boot.inc"
         INCLUDE "sound.inc"
-        IF      TEST
-        INCLUDE "test.inc"
-        ENDIF
 CODE_SEGEND:                            ; (data from here: no page rules)
         INCLUDE "gfx.inc"
         IF      LO(PATPG) <> 0
@@ -79,8 +78,12 @@ DATA_SEGEND:
         IF      TEST                    ; (the rest of the rigs' scenes)
         ORG     0D400H
         INCLUDE "scenes2.inc"
-TEST_SEGEND:
         SEGEND  0E000H
+        ORG     0C600H                  ; (no room for these below; SCRIPT
+        INCLUDE "card.inc"              ;  ends at $C600)
+        INCLUDE "test.inc"
+TEST_SEGEND:
+        SEGEND  0D000H
         ENDIF
 
 ; ---- the cart's RAM: image pages the client writes (ram.inc) -----------------------

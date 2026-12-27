@@ -148,8 +148,7 @@ static void panel(void)
         add(line + strlen(line), "'S");
     }
     put(R_WHO, line);
-    end = add(line, "SHOT ");
-    numstr(end, st[O_STROKE]);
+    addnum(line, "SHOT ", st[O_STROKE]);
     put(R_WHO + 1, line);
     end = numstr(line, ST16(O_DIST));
     add(end, st[O_UNIT] ? " FEET" : " YARDS");
@@ -162,8 +161,7 @@ static void panel(void)
     add(end, word);
     put(R_CLUB, line);
     if (st[O_PUTT_FT] && stick + 1 == cat_clubs()) {
-        end = add(line, "BAR ");
-        end = numstr(end, st[O_PUTT_FT]);
+        end = addnum(line, "BAR ", st[O_PUTT_FT]);
         add(end, " FEET");
     } else {
         end = numstr(line, cat_carry(stick));
@@ -195,8 +193,7 @@ static void panel(void)
 /* to a column of the line: spaces, or cut there */
 static char *upto(char *end, uint8_t col)
 {
-    while (end < line + col)
-        *end++ = ' ';
+    end = pad(end, line + col);
     end = line + col;
     *end = 0;
     return end;
@@ -212,10 +209,8 @@ static void hud(void)
     char *end, word[24];
     uint8_t seat = st[O_SUBJECT], stick, putter;
     memcpy(told, st, O_CLOCK + 1);
-    end = add(line, "HOLE ");
-    end = numstr(end, st[O_HOLE]);
-    end = add(end, " PAR ");
-    end = numstr(end, st[O_PAR]);
+    end = addnum(line, "HOLE ", st[O_HOLE]);
+    end = addnum(end, " PAR ", st[O_PAR]);
     *end++ = ' ';
     end = numstr(end, ST16(O_YARDS));
 #if HUD_COLS >= 48
@@ -254,8 +249,7 @@ static void hud(void)
         end = add(end, "'S");
 #endif
     }
-    end = add(end, " SHOT ");
-    end = numstr(end, st[O_STROKE]);
+    end = addnum(end, " SHOT ", st[O_STROKE]);
 #if HUD_COLS < 48
     if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM)     /* the shot clock, at the row's end */
         numstr(upto(end, HUD_COLS - 3), st[O_CLOCK]);
@@ -323,23 +317,20 @@ static void hud(void)
 {
     char *p, v[24];
     uint8_t s = st[O_SUBJECT];
+#ifndef HUD_PANEL
+    uint8_t stick = mode == P_IDLE ? st[O_CLUB] : club;
+#endif
 #if defined(__NES__) || defined(__SMS__)    /* (a television hides the first column) */
-    p = add(line, " HOLE ");
-    p = numstr(p, st[O_HOLE]);
-    p = add(p, " PAR ");
-    p = numstr(p, st[O_PAR]);
+    p = addnum(line, " HOLE ", st[O_HOLE]);
+    p = addnum(p, " PAR ", st[O_PAR]);
     p = add(p, " ");
 #elif SCR_COLS < 40                     /* (from the row's first column: the wind must fit) */
-    p = add(line, "HOLE ");
-    p = numstr(p, st[O_HOLE]);
-    p = add(p, " PAR ");
-    p = numstr(p, st[O_PAR]);
+    p = addnum(line, "HOLE ", st[O_HOLE]);
+    p = addnum(p, " PAR ", st[O_PAR]);
     p = add(p, " ");
 #else
-    p = add(line, " HOLE ");
-    p = numstr(p, st[O_HOLE]);
-    p = add(p, "  PAR ");
-    p = numstr(p, st[O_PAR]);
+    p = addnum(line, " HOLE ", st[O_HOLE]);
+    p = addnum(p, "  PAR ", st[O_PAR]);
     p = add(p, "  ");
 #endif
     p = numstr(p, ST16(O_YARDS));
@@ -348,11 +339,9 @@ static void hud(void)
 #else
     p = add(p, " YDS");
 #endif
-    while (p < line + C_WIND)
-        *p++ = ' ';
+    p = pad(p, line + C_WIND);
     if (st[O_WIND_MPH]) {
-        p = add(p, "WIND ");
-        p = numstr(p, st[O_WIND_MPH]);
+        p = addnum(p, "WIND ", st[O_WIND_MPH]);
 #if !defined(__NES__) && !defined(__SMS__)
         *p++ = ' ';
 #endif
@@ -362,8 +351,7 @@ static void hud(void)
     }
 #if SCR_COLS >= 40 && !defined(__ATARI7800__)    /* (there it is in whose shot's row) */
     if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {
-        while (p < line + 37)
-            *p++ = ' ';
+        p = pad(p, line + 37);
         numstr(p, st[O_CLOCK]);
     }
 #endif
@@ -392,20 +380,17 @@ static void hud(void)
         p += strlen(p);
         p = add(p, "'S");
     }
-    p = add(p, " SHOT ");
-    p = numstr(p, st[O_STROKE]);
+    p = addnum(p, " SHOT ", st[O_STROKE]);
 #if HUD_ROWS >= 6
     if (st[O_CLOCK] != 0xFF && st[O_SUB] == SS_AIM) {   /* the shot clock, at the row's end */
-        while (p < line + SCR_COLS - 3)
-            *p++ = ' ';
+        p = pad(p, line + SCR_COLS - 3);
         numstr(p, st[O_CLOCK]);
     }
     put(R_WHO, line);
     line[0] = ' ';
     p = line + 1;
 #else
-    while (p < line + 20)
-        *p++ = ' ';
+    p = pad(p, line + 20);
 #endif
     p = numstr(p, ST16(O_DIST));
     p = add(p, st[O_UNIT] ? " FEET  " : " YARDS  ");
@@ -418,15 +403,13 @@ static void hud(void)
 #endif
 
     p = add(line, " CLUB ");
-    cat_club(mode == P_IDLE ? st[O_CLUB] : club, v);
+    cat_club(stick, v);
     p = add(p, v);
-    if (st[O_PUTT_FT] && (mode == P_IDLE ? st[O_CLUB] : club) + 1 == cat_clubs()) {
-        p = add(p, "  THE BAR IS ");
-        p = numstr(p, st[O_PUTT_FT]);
+    if (st[O_PUTT_FT] && stick + 1 == cat_clubs()) {
+        p = addnum(p, "  THE BAR IS ", st[O_PUTT_FT]);
         p = add(p, " FEET");
     } else {
-        p = add(p, "  ");
-        p = numstr(p, cat_carry(mode == P_IDLE ? st[O_CLUB] : club));
+        p = addnum(p, "  ", cat_carry(stick));
         p = add(p, " YARDS");
     }
 #if HUD_ROWS >= 6
@@ -437,8 +420,7 @@ static void hud(void)
         p = add(p, " THE GREEN FALLS ");
 #else
     if (st[O_FALL_PCT] && st[O_UNIT]) {
-        while (p < line + 29)
-            *p++ = ' ';
+        p = pad(p, line + 29);
         p = add(p, "FALL ");            /* (to the row's last column: 29 + 5 + 2 + 1 + 3) */
 #endif
         p = add(p, arrows[((st[O_FALL_DIR] + 1) >> 1) & 7]);
@@ -465,23 +447,8 @@ static void hud(void)
 #define TXT_LINE " POWER    %   " TXT_FIRE " ON THE LINE"
 #endif
 
-#if defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__)
-/* The last shot's yards, after a line that ends at P: 32 columns hold the
- * longest name and lie only without the indent, the comma and the word. */
-static void yards_row(char *ptr)
-{
-    uint8_t len = ptr - line;
-    ptr = add(ptr, len > 23 ? " " : ", ");
-    ptr = numstr(ptr, ST16(O_MSG_VAL));
-    add(ptr, len > 21 ? " YDS" : " YARDS");
-    put(R_MSG, len > 23 ? line + 1 : line);
-}
-#endif
-
 static void message_row(void)
 {
-    char *p, v[24];
-    uint8_t s = st[O_MSG_SEAT];
 #if R_HELP != R_MSG                     /* its own row: the last message stays in sight */
     if (mode == P_AIM) {
         put(R_HELP, TXT_AIM);
@@ -502,44 +469,13 @@ static void message_row(void)
         return;
     }
 #endif
-    if (!st[O_MSG] || s >= SEATS) {
-        put(R_MSG, "");
-        return;
-    }
-    line[0] = ' ';
-    memcpy(line + 1, SEAT_NAME(s), NAME_LEN);
-    line[1 + NAME_LEN] = 0;
-    p = line + strlen(line);
-#if HUD_COLS < 32
-    p = add(p, " ");
-#else
-    p = add(p, ": ");
-#endif
-    cat_msg(st[O_MSG], v);
-    p = add(p, v);
-    if (ST16(O_MSG_VAL) && st[O_MSG] < MSG_GIMME) {
-#if defined(__SPECTRUM__) || defined(__NES__) || defined(__SMS__)
-        yards_row(p);
-        return;
-#elif HUD_COLS < 32                       /* (the yards only where they fit) */
-        if (p < line + HUD_COLS - 4) {
-            *p++ = ' ';
-            p = numstr(p, ST16(O_MSG_VAL));
-            add(p, "Y");
-        }
-#else
-        p = add(p, ", ");
-        p = numstr(p, ST16(O_MSG_VAL));
-        add(p, " YARDS");
-#endif
-    }
-    put(R_MSG, line);
+    put(R_MSG, net_text[TEXT_TALK]);    /* the commentary, in the server's words */
 }
 
 /* ---- the things on the picture ---- */
 static uint16_t hdr16(uint8_t o)
 {
-    return view_hdr[o] | W16(view_hdr[o + 1]) << 8;
+    return LE16(view_hdr + o);
 }
 
 static void show_aim(void)
@@ -583,7 +519,7 @@ static void place(void)
         pm_pin(hdr16(SN_PINX), view_hdr[SN_PINY], 5);
         pm_aim(0, 0xFF);
         if (my_seat != NONE && (SEAT(my_seat, S_FLAGS) & SF_USED))
-            pm_ball(SEAT(my_seat, S_MAPX) | W16(SEAT(my_seat, S_MAPX + 1)) << 8, SEAT(my_seat, S_MAPY), 2, 0xFF);
+            pm_ball(LE16(&SEAT(my_seat, S_MAPX)), SEAT(my_seat, S_MAPY), 2, 0xFF);
         (void)i;
         (void)n;
         return;
@@ -695,6 +631,18 @@ void play_state(void)
     }
 }
 
+void play_text(void)
+{
+    if (card_up)
+        card_text();
+#if R_HELP == R_MSG                     /* (our own help and power have the row) */
+    else if (mode == P_IDLE || mode == P_SENT)
+#else
+    else
+#endif
+        message_row();
+}
+
 uint8_t play_esc(void)
 {
     if (card_up) {
@@ -772,17 +720,17 @@ static void script_frame(void)
             return;
         case OP_SET:
             bxf = pc[0];
-            bxi = pc[1] | W16(pc[2]) << 8;
-            byf = pc[3] | W16(pc[4]) << 8;
-            syf = pc[5] | W16(pc[6]) << 8;
+            bxi = LE16(pc + 1);
+            byf = LE16(pc + 3);
+            syf = LE16(pc + 5);
             pc += 7;
             draw_ball();
             break;
         case OP_FLY:
             n_fly = pc[0] - 1;
-            vx = pc[1] | W16(pc[2]) << 8;
-            vy = pc[3] | W16(pc[4]) << 8;
-            vs = pc[5] | W16(pc[6]) << 8;
+            vx = LE16(pc + 1);
+            vy = LE16(pc + 3);
+            vs = LE16(pc + 5);
             pc += 7;
             fly();
             draw_ball();

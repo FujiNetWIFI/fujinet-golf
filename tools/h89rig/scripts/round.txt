@@ -2,6 +2,9 @@
 # waiting room, the host's start, then the test hook plays our shots and
 # passes the scorecards (play_auto 2) but the last, which SPACE passes.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 snap r1-waitroom

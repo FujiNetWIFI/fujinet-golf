@@ -1,6 +1,11 @@
 # eight players, eighteen holes: the room, the card's pages, a while of play
 # (DEVSET=holes=0,bots=7,clock=1)
 wait 260
+# (PLAY or WATCH: PLAY)
+pad 10
+wait 6
+pad 0
+wait 90
 shot room.ppm
 pad 10
 wait 6

@@ -2,6 +2,11 @@
 # hook: every screen on the way. The scorecard asked for in the middle of
 # a hole draws over the picture: pre.bin and post.bin are the VRAM before
 # and after it (tools/tmssim/vramsame.py: the same).
+wait 1500
+shot 00-ask.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until _net_heard 1 3000
 wait 200
 shot 01-wait.ppm

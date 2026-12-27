@@ -95,7 +95,21 @@ HW9:    rts
 HW3:    lda     HUDD
         and     #$FB
         sta     HUDD
-        ldx     #' '
+        jsr     R1VAR
+        cpy     #6              ; (the commentary's letters, not the power's)
+        bne     PC0
+        lda     #PB_TALK
+        sta     FNRSEL+FH_PATHO
+        lda     #ROW13
+        sta     CBD
+        lda     #0
+        sta     CBD+1
+        tax
+        ldy     #TEXTW
+        sty     CBC
+        ldy     #FB_PATH
+        jmp     FBLIT
+PC0:    ldx     #' '
         lda     LEVEL
         cmp     #100
         bcc     PC1
@@ -350,6 +364,8 @@ R1S:    lda     HUDD
         ldx     #C_BLACK        ; the colour behind: a seat's for a shot not
         cpy     #4              ;   ours, and for a message
         bcc     R1C
+        cpy     #6
+        bcs     R1C
         ldx     BCNT
         lda     SEATBK,x
         tax
@@ -371,6 +387,8 @@ R1C:    stx     CBC
         asl     a
         asl     a
         asl     a
+        clc
+        adc     #NAMEBASE
         pha
         clc
         adc     #NAME_LEN
@@ -422,8 +440,8 @@ R1PT:   lda     #10
         jmp     PADTO
 R1X:    rts
 ; R1VAR -- what the row shows: Y (and HV): 0 nothing, 1 the map's words, 2
-; the power, 3 our shot, 4 a seat's shot, 5 a message; BCNT: the seat whose
-; colour is behind (4, 5).
+; the power, 3 our shot, 4 a seat's shot, 5 a message, 6 the commentary;
+; BCNT: the seat whose colour is behind (4, 5).
 R1VAR:  ldy     #0
         bit     VFLAGS
         bpl     R1GO            ; no picture: an empty row
@@ -434,7 +452,20 @@ R1VAR:  ldy     #0
         lda     MODE
         cmp     #PM_UP
         bcs     R1P             ; the gauge: the power
-        lda     MSGT            ; a message showing
+        lda     TALKF           ; with words from the server: our aim keeps
+        lsr     a               ;   the row, and they take the last shot's
+        bcc     R1NT            ;   result's place, or a row with nothing
+        lda     MODE
+        cmp     #PM_AIM
+        beq     R1A
+        lda     MSGT
+        bne     R1T
+        lda     HEAD+O_SUBJECT
+        cmp     #SEATS
+        bcc     R1A
+R1T:    ldy     #6
+        bne     R1GO
+R1NT:   lda     MSGT            ; a message showing
         beq     R1A
         lda     HEAD+O_MSG
         beq     R1A
@@ -478,7 +509,16 @@ R1END:  jsr     ENDROW
         and     #$75
         sta     HUDD
         rts
-R1E:    dey
+R1E:    cpy     #6
+        bne     R1E1
+        lda     #C_HEAD         ; the commentary: the row blank in its ink,
+        jsr     ENDROW          ;   then its letters over it (HW3, when the
+        lda     HUDD            ;   row has been taken)
+        and     #$75
+        ora     #4
+        sta     HUDD
+        rts
+R1E1:   dey
         bne     R1F
         lda     #8              ; the map
         jsr     PADTO

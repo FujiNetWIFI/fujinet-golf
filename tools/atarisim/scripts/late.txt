@@ -1,0 +1,53 @@
+# into a round that is going: watch it, sit down in the middle, watch again
+# (EXTRA="build/golfbot 127.0.0.1:9914 dev1 BOB")
+wait 120
+coldstart
+wait 1300
+joy0 2
+wait 8
+joy0 0
+wait 20
+trig0 1
+wait 8
+trig0 0
+wait 700
+shot l1-watching
+peek @st 3
+key s
+wait 10
+nokey
+wait 40
+shot l2-card
+joy0 1
+wait 14
+joy0 0
+wait 120
+shot l3-card-playing
+peek @st 3
+key s
+wait 10
+nokey
+poke @play_auto 1
+wait 1000
+shot l4-playing
+until @st+11 2 4000
+poke @play_auto 0
+until @st+10 1 2000
+wait 300
+key s
+wait 10
+nokey
+wait 40
+key w
+wait 10
+nokey
+wait 120
+shot l5-card-watching
+peek @st 3
+key s
+wait 10
+nokey
+wait 600
+shot l6-watching
+peek @net_resyncs 1
+peek @net_why 4

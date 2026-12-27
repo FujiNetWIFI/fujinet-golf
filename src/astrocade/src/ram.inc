@@ -118,7 +118,24 @@ nm      EQU     TXP
 TXP     DEFL    TXP+sz
         ENDM
         TXVAR   CNUM,CRS_PAGE*2 ; the course list's page: its courses' numbers
-TXVEND  EQU     TXP
+; ...and what else only a screen of words wants, so that the bytes past the
+; picture have room for who is watching (WATCHW): the menus' and the card's
+        TXVAR   MSEL,1          ; a menu's choice,
+        TXVAR   MTOP,1          ;  the list's first row shown,
+        TXVAR   MCNT,1          ;  how many it has,
+        TXVAR   MPEND,1         ;  a page of the list asked for
+        TXVAR   MTYPED,2        ; a number being typed,
+        TXVAR   MTYPEDN,1       ;  its digits
+        TXVAR   MVIEW,1         ; which of a screen's views is up
+        TXVAR   CPAGE,1         ; the scorecard: its page,
+        TXVAR   CFROM,1         ;  the page's holes, from and to,
+        TXVAR   CTO,1
+        TXVAR   CSENT,1         ;  we have said we have seen it
+        TXVAR   CFIRST,2        ; the page of the course list held: its first place,
+        TXVAR   CTOTAL,2        ;  how many courses there are,
+        TXVAR   CN,1            ;  the page's records (0FFH: asked, not here yet)
+        TXVAR   TALKT,TEXT_W+1  ; the commentary, NUL-ended (the play screen's copy
+TXVEND  EQU     TXP             ;  is in GBSAVE: core.inc moves it over)
 
 ; ---- the state (src/proto.h's layout): ST + O_* ----------------------------------
         VAR     ST,STATE_LEN
@@ -220,14 +237,13 @@ NET1    EQU     RAMP            ; (from here: zeroed at HELLO too)
         VAR     SCOFF,2         ; the scene's bytes so far
         VAR     NVSV,1          ; the scene last begun on the link (taken or not)
         VAR     VWANT,1         ; the picture was asked for again
-        VAR     CFIRST,2        ; the page of the course list held: its first place,
-        VAR     CTOTAL,2        ;  how many courses there are,
-        VAR     CN,1            ;  the page's records (0FFH: asked, not here yet)
         VAR     NBAD,1          ; the rigs': bad frames
 NET2    EQU     RAMP
         VAR     MYNAME,NAME_LEN+1 ; ASCII, NUL-padded (then SRVTBL: p_boot.inc AKLOAD)
         VAR     SRVTBL,ROOM_LEN+1 ; the room's id
         VAR     MYSEAT,1        ; NONE: watching
+        VAR     WFLG,1          ; WF_*
+        VAR     WATCHW,TEXT_W*6/8 ; who is watching: six bits a letter (ASCII - 20H)
 ROOMS   EQU     ST              ; the rooms' records lie where the state will be
 
 ; ---- the screens (main.inc, p_boot.inc) ------------------------------------------------
@@ -238,19 +254,6 @@ ROOMS   EQU     ST              ; the rooms' records lie where the state will be
         VAR     MSGID,1         ; the boot page's message (M_*)
         VAR     RCOUNT,1        ; a countdown (frames)
         VAR     AARG,6          ; an action's arguments (ACTQ)
-
-; ---- the screens of words (p_menu.inc, p_room.inc, p_card.inc) --------------------------
-        VAR     MSEL,1          ; a menu's choice,
-        VAR     MTOP,1          ;  the list's first row shown,
-        VAR     MCNT,1          ;  how many it has,
-        VAR     MPEND,1         ;  a page of the list asked for
-        VAR     MTYPED,2        ; a number being typed,
-        VAR     MTYPEDN,1       ;  its digits
-        VAR     MVIEW,1         ; which of a screen's views is up
-        VAR     CPAGE,1         ; the scorecard: its page,
-        VAR     CFROM,1         ;  the page's holes, from and to,
-        VAR     CTO,1
-        VAR     CSENT,1         ;  we have said we have seen it
 
 ; ---- the hole (p_play.inc) --------------------------------------------------------------
         VAR     PMODE,1         ; P_*

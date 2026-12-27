@@ -5,6 +5,9 @@ boot
 poke coco_asked 0xC3
 poke coco_asked+1 0x3C
 poke coco_swap 0
+# (PLAY / WATCH: PLAY)
+wait 250
+press
 until cat_ok 1 3000
 wait 120
 press
@@ -21,5 +24,14 @@ poke play_auto 1
 until st 2 30000
 wait 120
 snap e3-card-after
+peek st+73 64
+peek st+137 64
+peek st+201 18
+peek st+219 144
+hold r
+wait 6
+hold none
+wait 40
+snap e4-page2
 peek net_resyncs
 peek st 4

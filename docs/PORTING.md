@@ -73,6 +73,32 @@ the green, the sand and the water: for a small picture in one bit.
 5. Sound, PAL, the edges (the link dropping, the clock running out, joining
    late, a full room).
 
+## Playing, watching, and the commentary
+
+Every client does these, in the machine's own words (`src/menus.c`
+`ask_play`, `src/room.c`, `src/play.c` are the shared C's):
+
+- **Going into a room** it asks `PLAY` or `WATCH`; PLAY is first and FIRE
+  takes it. WATCH is HELLO's flag 1. ESC goes back. A link that drops comes
+  back as it was (playing or watching) without asking again.
+- **In the waiting room** a line says `YOU: PLAYING` or `YOU: WATCHING` and
+  how to change it: the bar on it and left or right, and `W` on a keyboard.
+  The host's bar goes down to it after the settings; everybody else's is
+  always on it. Changing sends `ACT_LEAVE` or `ACT_SIT` and shows what the
+  next STATE says: the seat (`O_YOU`) is the truth, not what was asked for.
+- **In a round** the same is on the scorecard (up and down, or `W`).
+- **Short taps** change it, on a screen that is drawn again while pictures
+  come in: read the stick or the keys inside that work too, or latch them
+  in an interrupt. The shared C has `tap()` for it (`TAPS`, `game.h`).
+- **A spectator** (seat 0xFF) is nobody's host and has no shot: with nobody
+  seated the host is 0xFF too, so test the seat first.
+- **The words** (`W`): HELLO's byte 35 is the letters in your row (16 to
+  48). Row 0, the commentary, goes where the last shot's result was, when
+  your own aiming help and power do not need the row; with no words the
+  result is shown as before. It is also on the scorecard where there is
+  room. Row 1, who is watching, is in the waiting room. Both are forgotten
+  at a HELLO, and a resync sends them again.
+
 ## What each machine is likely to be
 
 These are starting points, not promises: each port begins with step 1.

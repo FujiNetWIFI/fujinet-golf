@@ -6,6 +6,9 @@
 #
 #   tools/a26rig/rig.sh OUTDIR TOKEN...
 #
+# Going into a room asks PLAY or WATCH first: a script needs a KF10 for it
+# before the waiting room's own.
+#
 # The tokens are vprobe's (rN: N frames at the television's rate; KFN: the
 # button held N frames; sNAME, pNAME: a picture, a dump of the planes and
 # the RAM). Uses build/a26-rig/golf.bin as built (BUILD=1: built first, for

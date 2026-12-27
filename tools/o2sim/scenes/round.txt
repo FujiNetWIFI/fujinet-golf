@@ -1,5 +1,9 @@
 # the whole round (the shots play themselves: the rig's AUTO=1), from the
 # room's appkey to the waiting room again; every scorecard looked through
+until TXTM 5 1500
+wait 30
+press fire
+wait 30
 record live 40
 until TXTM 2 1500
 wait 60

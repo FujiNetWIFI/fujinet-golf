@@ -1,6 +1,7 @@
-; room.inc -- the waiting room (src/room.c) on two pages of ten rows: the
-; people; the course and the host's settings. 9 or 7 the other page; the
-; host's 2 8 choose a line, 4 6 change it, 5 plays.
+; room.inc -- the waiting room (src/room.c) on two pages: the people, 11
+; lines a row, then whether we play; the course and the host's settings, ten
+; rows. 9 or 7 the other page. On the people's, 4 6: play or watch. The
+; host's 2 8 choose a setting, 4 6 change it, 5 plays.
 ;
 ; Page 2's rows: 0 the course, 1 its numbers and the help (small), 2-9 the
 ; settings. WCUR 0 is the course, 1-8 the settings.
@@ -103,7 +104,7 @@ wt_row: FCALL   hl_new
         FJMP    hl_row
 wtr1:   XRI     9
         BNZ     wtr2
-        FJMP    wt_help
+        FJMP    wt_foot
 wtr2:   FJMP    wt_seat
 wtr5:   GETV    WROW
         BZ      wtr6
@@ -115,7 +116,7 @@ wtr7:   FJMP    wt_info
 s_room: DB      "ROOM ", 0
 
 ; wt_seat: seat WROW - 1: its number, name, HOST; ours lit.
-        RFIT    133
+        RFIT    159
 wt_seat:
         GETV    WROW
         ADI     '0'
@@ -131,8 +132,20 @@ wt_seat:
         LDN     R8
         ANI     SF_USED
         BNZ     wts1
+        FCALL   free_seat               ; the last empty row: who is watching
+        STR     R2
         GETV    WROW
-        FJMP    hl_row
+        SMI     1
+        XOR
+        BNZ     wts0
+        LDI     1
+        FCALL   tx_ptr
+        LDN     R8
+        BZ      wts0
+        LDI     1
+        FCALL   tx_row
+wts0:   GETV    WROW
+        FJMP    hl_row11
 wts1:   GLO     RB
         PLO     R8
         GETV    HX
@@ -152,7 +165,7 @@ wts1:   GLO     RB
         GETV    T0
         FCALL   hl_right
 wts2:   GETV    WROW
-        FCALL   hl_row
+        FCALL   hl_row11
         GETV    WROW
         SMI     1
         STR     R2
@@ -160,36 +173,115 @@ wts2:   GETV    WROW
         XOR
         BNZ     wts9
         GETV    WROW
-        FJMP    hl_inv
+        FJMP    hl_inv11
 wts9:   FRET
 s_host: DB      "HOST", 0
 
-; wt_help: the first page's two small lines at the foot.
-        RFIT    97
-wt_help:
-        LDR     R8, s_watch
+; wt_foot: under the people: whether we play, and how to change it (the bar
+;   is on it: 4 6); the start; the keys; who is watching.
+        RFIT    204
+wt_foot:
+        FCALL   hl_new
+        LDR     R8, s_youw
         GETV    MYSEAT
         XRI     NONE
-        BZ      wtl2
+        BZ      wtl1
+        LDR     R8, s_youp
+wtl1:   FCALL   hl_str
+        LDI     101
+        FCALL   hl_small
+        PARS
+        P       0
+        P       100
+        P       64
+        P       7
+        P       TM_XOR
+        GOP     TOP_RECT
+        FCALL   free_seat               ; (all eight taken: the watchers go where
+        XRI     NONE                    ;  "WAIT FOR HOST" is)
+        BNZ     wtl3
         FCALL   wt_host
-        BNZ     wtl1
-        LDR     R8, s_play5
-        BR      wtl2
-wtl1:   LDR     R8, s_waith
-wtl2:   LDI     109
+        BZ      wtl3
+        LDI     1
+        FCALL   tx_ptr
+        LDN     R8
+        BZ      wtl3
+        LDI     1
+        FCALL   tx_row
+        LDI     108
+        FCALL   hl_small
+        BR      wtl4
+wtl3:   LDR     R8, s_play5
+        FCALL   wt_host
+        BZ      wtl2
+        LDR     R8, s_waith
+wtl2:   LDI     108
         FCALL   wt_small
-        LDR     R8, s_page9
+wtl4:   LDR     R8, s_page9
         LDI     115
-wt_small:                               ; the string R8 small on line D
+        FJMP    wt_small
+
+; wt_small: the string R8 small on line D.
+wt_small:
         PHI     R9
         LDI     0
         PLO     R9
         SETV    TXM, TM_SET+TM_SHORT
         FJMP    txt_at16
-s_watch: DB     "WATCHING", 0
+s_youp: DB      "YOU: PLAYING 46", 0
+s_youw: DB      "YOU: WATCHING 46", 0
 s_play5: DB     "5 PLAY", 0
 s_waith: DB     "WAIT FOR HOST", 0
 s_page9: DB     "9 COURSE 0 LEAVE", 0
+
+; free_seat: D = T3 = the last empty seat, or NONE.
+        RFIT    44
+free_seat:
+        SETV    T3, SEATS-1
+frs1:   GETV    T3
+        FCALL   seat_rec
+        GLO     R8
+        ADI     S_FLAGS
+        PLO     R8
+        LDN     R8
+        ANI     SF_USED
+        BZ      frs3
+        GETV    T3
+        BZ      frs2
+        SMI     1
+        STR     RA
+        BR      frs1
+frs2:   SETV    T3, NONE
+frs3:   GETV    T3
+        FRET
+
+; wt_text: words came: the people's page is drawn again if who is watching
+;   is another line.
+        RFIT    10
+wt_text:
+        GETV    WPAGE
+        BNZ     wtx9
+        FJMP    wt_draw
+wtx9:   FRET
+
+; seat_chg: sit down, or stand up and watch. The next STATE says if there was
+;   a seat.
+        RFIT    43
+seat_chg:
+        GETV    MYSEAT
+        XRI     NONE
+        BZ      sch1
+        SETV    WATCHING, 1
+        LDI     ACT_LEAVE
+        BR      sch2
+sch1:   SETV    WATCHING, 0
+        LDI     ACT_SIT
+sch2:   PLO     R9
+        SETV    ANARG, 0
+        GLO     R9
+        FCALL   act_q
+        SND     UI_TICK
+        FRET
 
 ; wt_name: the course's name: the one being chosen, or the room's.
         RFIT    68
@@ -341,7 +433,7 @@ wt_again:
 ; ---------------------------------------------------------------------------
 ; wt_pass -- a pass of the waiting room.
 ; ---------------------------------------------------------------------------
-        RFIT    178
+        RFIT    203
 wt_pass:
         KEYP    9                       ; the other page
         BNZ     wtp0
@@ -353,7 +445,14 @@ wtp0:   GETV    WPAGE
         SND     UI_TICK
         SETV    KEV, NONE
         FJMP    wt_draw
-wtp1:   FCALL   wt_host
+wtp1:   GETV    WPAGE                   ; the people's page: 4 6, play or watch
+        BNZ     wtp1h
+        KEYP    4
+        BNZ     wtp1c
+        KEYP    6
+        BZ      wtp1h
+wtp1c:  FJMP    seat_chg
+wtp1h:  FCALL   wt_host
         BZ      wtp2
         FRET
 wtp2:   FCALL   crs_came

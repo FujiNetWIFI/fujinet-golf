@@ -22,6 +22,8 @@ key 13
 wait 500
 snap f2-rooms
 press
+wait 200
+press
 wait 500
 hold d
 wait 6

@@ -1,0 +1,63 @@
+# the question on the way in, WATCH taken; a spectator from before the start
+# (DEVSET=holes=3,bots=0,clock=0; the host is a bot: EXTRA="build/golfbot -wait 40 -slow 8000 127.0.0.1:9914 dev1 BOB"),
+# a hole's commentary, sit down in the middle of it from the scorecard, play
+# a shot, watch again
+wait 900
+snap w0-ask
+key 10
+wait 20
+snap w1-ask-watch
+btn 0 1
+wait 8
+btn 0 0
+wait 300
+snap w2-wait-spectator
+peek @st 3
+untilne @st 0 4000
+wait 420
+snap w3-hole
+wait 500
+snap w4-talk
+wait 500
+snap w5-talk
+peek @net_text 41
+key S
+wait 90
+snap w6-card-watching
+peek @st 3
+key W
+wait 150
+snap w7-card-playing
+peek @st 3
+key S
+wait 90
+snap w8-back
+until @st+9 1 9000
+wait 120
+snap w9-our-shot
+key 32
+wait 45
+snap w10-gauge
+key 32
+wait 14
+snap w11-falling
+key 32
+wait 200
+snap w12-flight
+wait 500
+snap w13-after
+key S
+wait 90
+key W
+wait 150
+snap w14-card-watching
+peek @st 3
+key S
+wait 600
+snap w15-watching
+until @st 2 12000
+wait 90
+snap w16-scorecard
+peek @net_resyncs 1
+peek @net_why 4
+peek @frame_count 2

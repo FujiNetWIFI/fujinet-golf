@@ -227,7 +227,7 @@ hl_num: LDI     1
         FJMP    hl_str
 
 ; hl_right: what was built from column D on, moved to the row's right end.
-        RFIT    166
+        RFIT    256
 hl_right:
         STR     R2                      ; RC.0 = its letters
         GETV    HX
@@ -274,12 +274,70 @@ hl_row: STR     R2                      ; line 12 D
         ADD
         SHL
         SHL
+hl_line:                                ; (at line D)
         PHI     R9
         LDI     0
         PLO     R9
         SETV    TXM, TM_SET
         LDR     R8, HLINE
         FJMP    txt_at16
+
+; hl_row11: the row out as row D of the people's page, 11 lines apart.
+hl_row11:
+        STR     R2
+        SHL
+        SHL
+        ADD
+        SHL
+        ADD
+        FJMP    hl_line
+
+; hl_inv11: that row inverted.
+hl_inv11:
+        STR     R2
+        SHL
+        SHL
+        ADD
+        SHL
+        ADD
+        PHI     R9
+        PARS
+        P       0
+        GHI     R9
+        PD
+        P       64
+        P       11
+        P       TM_XOR
+        GOP     TOP_RECT
+        FRET
+
+; hl_small: the row out in small letters at line D.
+hl_small:
+        PHI     R9
+        LDI     0
+        PLO     R9
+        FJMP    hl_at
+
+; ---- the server's words: TXT, two rows of sixteen ---------------------------------
+; tx_ptr: R8 = row D's (0 the commentary, 1 who is watching).
+tx_ptr: SHL
+        SHL
+        SHL
+        SHL
+        ADI     LO(TXT)
+        PLO     R8
+        LDI     HI(TXT)
+        ADCI    0
+        PHI     R8
+        FRET
+
+; tx_row: HLINE = row D's words.
+tx_row: PUTV    T7
+        FCALL   hl_new
+        GETV    T7
+        FCALL   tx_ptr
+        LDI     TXTW
+        FJMP    hl_fld
 
 ; hl_inv: row D of a screen of words inverted.
 hl_inv: STR     R2

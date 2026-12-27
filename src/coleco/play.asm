@@ -299,7 +299,10 @@ hu_9:   ld      a,R_FALL
         jp      hrow
 
 ; msgrow: what to do (its own row), and the last thing that happened.
-msgrow: ld      a,(pmode)
+msgrow: ld      a,(card_up)             ; (the card has the screen: a shot may arrive)
+        or      a
+        ret     nz
+        ld      a,(pmode)
         ld      de,p_aimhelp
         cp      P_AIM
         jr      z,mr_1
@@ -323,7 +326,15 @@ mr_1:   push    de
         jr      nz,mr_3
 mr_2:   call    power_row
 mr_3:   call    lb_new
-        ld      a,(st+O_MSG)
+        ld      a,(ntext)               ; the commentary, in the server's words
+        or      a
+        jr      z,mr_4
+        ld      a,' '
+        call    lb_ch
+        ld      de,ntext
+        call    lb_str
+        jr      mr_9
+mr_4:   ld      a,(st+O_MSG)
         or      a
         jr      z,mr_9
         ld      a,(st+O_MSG_SEAT)
@@ -354,6 +365,13 @@ mr_3:   call    lb_new
         call    lb_str
 mr_9:   ld      a,R_MSG
         jp      hrow
+
+; play_text: new words of the server's.
+play_text:
+        ld      a,(card_up)
+        or      a
+        jp      nz,card_text
+        jp      msgrow
 
 ; power_row: the power's number alone, where msgrow's line left room for it.
 power_row:

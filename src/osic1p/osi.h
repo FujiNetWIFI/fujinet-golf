@@ -89,6 +89,7 @@ uint16_t osi_ms(void);          /* the card's milliseconds, widened */
 extern uint8_t kb_rows[8];      /* held, a bit a column (1: down) */
 extern uint8_t kb_hits[8];      /* went down since input_poll (latched) */
 void kb_scan(void);
+void kb_tick(void);                 /* kb_scan, if a jiffy has gone by (plat.c) */
 
 /* scr.c */
 extern uint8_t scr_up;          /* a text screen is showing */

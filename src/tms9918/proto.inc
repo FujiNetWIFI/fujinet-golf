@@ -12,6 +12,9 @@
         defc    ROOM_REC = 24
         defc    HELLO_LEN = 33
         defc    HELLO_LEN_PAL = 35
+        defc    HELLO_LEN_TXT = 36
+        defc    TEXT_MIN = 16
+        defc    TEXT_MAX = 48
         defc    COURSE_NAME = 16
         defc    AUTHOR_LEN = 8
         defc    COURSE_REC = 28
@@ -31,6 +34,7 @@
         defc    H_CAPS = 31
         defc    H_PLAT = 32
         defc    H_FG2 = 33
+        defc    H_TEXT = 35
         defc    HELLO_WATCH = 1
         defc    FAM_FREE = 0
         defc    FAM_LINE = 1
@@ -147,6 +151,10 @@
         defc    CS_SCENE = 86
         defc    CS_SCRIPT = 83
         defc    CS_COURSE = 76
+        defc    CS_TEXT = 87
+        defc    TEXT_TALK = 0
+        defc    TEXT_WATCH = 1
+        defc    N_TEXTS = 2
         defc    ERR_NO_ROOM = 1
         defc    ERR_VERSION = 2
         defc    ERR_FULL = 3
@@ -161,6 +169,7 @@
         defc    ACT_START = 8
         defc    ACT_DONE = 9
         defc    ACT_LEAVE = 10
+        defc    ACT_SIT = 11
         defc    PH_WAIT = 0
         defc    PH_PLAY = 1
         defc    PH_CARD = 2

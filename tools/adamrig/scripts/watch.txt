@@ -1,0 +1,77 @@
+# a spectator from before the start, somebody else the host; the hole's
+# commentary; sit down mid-round from the scorecard, a shot; watch again
+#   EXTRA="$PWD/build/golfbot -wait 45 -slow 3000 127.0.0.1:9914 dev1 BOBBYBOB"
+wait 1500
+shot a1-ask.ppm
+key 0xA2
+wait 30
+shot a2-ask-watch.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until _net_heard 1 3000
+wait 200
+shot w1-wait.ppm
+peek _my_seat 1
+peek _watching 1
+untilne _st 0 4000
+wait 400
+shot w2-hole.ppm
+wait 400
+shot w3-talk.ppm
+wait 400
+shot w4-talk.ppm
+peek _net_text 33
+until _playing 0 3000
+key 83
+wait 90
+shot w5-card-midhole.ppm
+key 87
+wait 120
+shot w7-card-sat.ppm
+peek _my_seat 1
+peek _watching 1
+key 83
+wait 240
+shot w8-seated.ppm
+until _mode 1 12000
+wait 90
+shot p1-aim.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 40
+shot p2-power.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 30
+shot p3-line.ppm
+wait 10
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 100
+shot p4-flight.ppm
+until _playing 0 3000
+wait 60
+shot p5-after.ppm
+key 83
+wait 90
+shot p6-card.ppm
+key 87
+wait 150
+shot p7-card-watch.ppm
+peek _my_seat 1
+peek _watching 1
+key 83
+wait 240
+shot p8-watching.ppm
+wait 600
+shot p9-watching.ppm
+until _st 2 20000
+wait 60
+shot p10-card.ppm
+peek _net_resyncs 1
+peek _net_why 4
+guard

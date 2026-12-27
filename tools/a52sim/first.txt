@@ -1,4 +1,6 @@
 # the 5200 live: join dev1 (the lobby's keys are seeded), start, let the rig hook play
+wait 300
+press             # PLAY, at the question
 until net_heard 1 3000
 wait 180
 snap 01-wait

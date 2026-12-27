@@ -3,6 +3,9 @@
 
         defc    CARD_PER = 6
         defc    CARD_END = 28           ; where the score against par is
+        defc    CARD_TALK = 14          ; the commentary, us, who is watching
+        defc    CARD_YOU = 16
+        defc    CARD_WATCH = 17
 
 ; card_draw: the card as the STATE has it.
 card_draw:
@@ -192,6 +195,11 @@ cd_13:  ld      a,(t0)
         inc     a
         cp      SEATS
         jp      c,cd_9
+        ld      hl,s_howcard
+        ld      d,CARD_YOU
+        ld      e,INK_TEXT
+        call    you_row
+        call    card_text
         ; what to do
         ld      a,(st+O_ROUND_OF)
         cp      CARD_PER+1
@@ -223,6 +231,17 @@ cd_15:  ld      hl,s_cwait
 cd_17:  ld      d,ROW_HELP
         ld      e,INK_HEAD
         jp      row_str
+
+; card_text: the server's words on the card.
+card_text:
+        ld      d,CARD_TALK
+        ld      e,INK_HEAD
+        ld      a,TEXT_TALK
+        call    said
+        ld      d,CARD_WATCH
+        ld      e,INK_TEXT
+        ld      a,TEXT_WATCH
+        jp      said
 
 ; two: A in three columns, right-aligned, onto the row.
 two:    push    af
@@ -368,7 +387,10 @@ cf_2:   ld      a,c
         dec     a
 cf_pg:  ld      (page),a
         call    card_draw
-cf_3:   ld      a,(evbtn)
+cf_3:   ld      a,(evdir)               ; up or down: play, or watch
+        and     D_UP|D_DOWN
+        call    nz,change
+        ld      a,(evbtn)
         or      a
         jr      nz,cf_4
         ld      a,(evkey)
@@ -394,6 +416,7 @@ cf_4:   ld      a,(st+O_PHASE)          ; seen: go on (not while the hole is pla
 
 s_final: defb   ": FINAL SCORES", 0
 s_after: defb   ": AFTER ", 0
+s_howcard: defb "  UP/DOWN: ", 0
 s_hole: defb    " HOLE    ", 0
 s_par:  defb    " PAR     ", 0
 s_even: defb    "  E", 0

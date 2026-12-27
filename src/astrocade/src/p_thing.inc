@@ -618,6 +618,8 @@ GAUGEUP: LD     A,(VWHOLE)
         JR      NZ,GUP3
         POP     AF
         LD      (GMARK),A
+        LD      HL,WFLG         ; (GBSAVE is the gauge's now: the commentary in it
+        RES     2,(HL)          ;  is gone, WF_TALK)
         CALL    TOFF
         CALL    WAITV
         LD      HL,SCR+PICLN*BYTEPL ; what is under it: two bytes of every row

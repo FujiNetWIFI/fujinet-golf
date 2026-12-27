@@ -315,7 +315,7 @@ pwr4:   PARS
 ; msg_row -- the fourth row: the swing's help; a new message for MSG_J
 ;   jiffies, then our keys if the shot is ours; else the last message.
 ; ---------------------------------------------------------------------------
-        RFIT    183
+        RFIT    214
 msg_row:
         FCALL   hl_new
         GETV    MODE
@@ -333,6 +333,10 @@ msr2:   GETV    LEAVET                  ; 0 pressed once
         BR      msr8
 msr2b:  FCALL   onmap                   ; the map we asked for: the way back
         BNZ     msr3
+        LDI     0
+        FCALL   tx_ptr
+        LDN     R8
+        BNZ     msr2a
         GETS    O_SUBJECT
         XRI     NONE
         BZ      msr2a
@@ -342,9 +346,13 @@ msr2a:  LDR     R8, s_back
         BR      msr8
 msr3:   FCALL   offer                   ; ours, and the view here?
         BNZ     msr6
+        LDI     0                       ; (the keys before the commentary;
+        FCALL   tx_ptr                  ;  without it, a new message first)
+        LDN     R8
+        BNZ     msr3k
         GETV    MSGT
         BNZ     msr6
-        LDR     R8, s_swing             ; ours: the keys, the shot clock
+msr3k:  LDR     R8, s_swing             ; ours: the keys, the shot clock
         FCALL   hl_str
         GETS    O_CLOCK
         XRI     NONE
@@ -365,7 +373,14 @@ msr4:   LDR     R8, s_7map
 msr5:   GETV    T0
         FCALL   hl_right
         BR      msr9
-msr6:   FCALL   msg_text
+msr6:   LDI     0                       ; the commentary, or with none the last
+        FCALL   tx_ptr                  ;  message
+        LDN     R8
+        BZ      msr6a
+        LDI     0
+        FCALL   tx_row
+        BR      msr9
+msr6a:  FCALL   msg_text
         BR      msr9
 msr8:   FCALL   hl_str
 msr9:   LDI     3
@@ -434,6 +449,21 @@ msv0:   LDI     0
         FRET
 msv1:   LDI     1
         FRET
+
+; ---------------------------------------------------------------------------
+; pl_text: words came.
+        RFIT    27
+pl_text:
+        GETV    CARDUP
+        BZ      plx1
+        FJMP    card_text
+plx1:   GETV    PLACED                  ; (nothing under a picture not there yet)
+        BZ      plx9
+        GETV    DRAWB
+        XRI     NONE
+        BNZ     plx9
+        FJMP    msg_row
+plx9:   FRET
 
 ; ---------------------------------------------------------------------------
 ; aim_show -- the mark under the row it slides along: ours, or the subject's

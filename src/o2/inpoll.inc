@@ -17,7 +17,6 @@ fs_l:
 ; in_poll: one frame's input, taken after its last band: KEY (K_NONE: none)
 ; and JOYEV, the stick's directions repeating while held (REP_FIRST frames,
 ; then every REP_NEXT). in_read: the same, now. Clobbers A, r0-r7, F0.
-REP_FIRST equ 18
 REP_NEXT  equ 4
 in_poll:
     call frame_sync

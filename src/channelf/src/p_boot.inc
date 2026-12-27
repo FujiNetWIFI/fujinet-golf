@@ -318,6 +318,8 @@ SVR9:   LEAVE
 
 ; CLRROOM -- key 0x14 emptied; no table (appkey_clear_room).
 CLRROOM: ENTER
+        CLR                     ; (the next room is asked for)
+        STB ASKPL
         LI AKROOM
         LR 3,A
         PI AKWRITE
@@ -534,6 +536,138 @@ FAI1:   LDB FAILRM
         BZ FAI9
         PI CLRROOM
 FAI9:   LEAVE
+
+; ---- play or watch (menus.c ask_play) --------------------------------------------
+; ASKPLY -- going into room SRVTBL: PLAY (first) or WATCH.  A push or START
+;   takes it, MODE goes back.  r0 = 1 go in, 0 back.
+ASKPLY: ENTER
+        CLR
+        STB WATCHF
+        LR 0,A
+        PI DCLS
+        LIS 1
+        STB ASKUP
+        DCI S_GOING
+        LIS 1
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+        DCI SRVTBL              ; the room, in capitals
+        XDC
+        DCI LINEB
+        LIS ROOM_LEN
+        LR 2,A
+        PI PUTF
+        CLR
+        ST
+        DCI LINEB
+        LIS 2
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+        DCI S_STPU
+        LIS 7
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+        DCI S_MBACK
+        LIS 8
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+ASK1:   PI ASKROW
+ASK2:   PI FRAME
+        LDB EVKEY
+        CI KEY_LEAVE
+        BZ ASKBK
+        CI KEY_CARD
+        BZ ASKGO
+        LDB EVBTN
+        NI 0FFH
+        BNZ ASKGO
+        LDB INPRS
+        NI IN_UP+IN_LEFT
+        BZ ASK3
+        CLR
+        BR ASK4
+ASK3:   LDB INPRS
+        NI IN_DOWN+IN_RIGHT
+        BZ ASK2
+        LIS 1
+ASK4:   LR 1,A
+        LDB WATCHF
+        XS 1
+        BZ ASK2
+        LR A,1
+        STB WATCHF
+        SND UI_TICK
+        BR ASK1
+ASKGO:  CLR
+        STB ASKUP
+        LIS 1
+        STB ASKPL
+        SND UI_GO
+        LIS 1
+        LR 0,A
+        LEAVE
+ASKBK:  CLR
+        STB ASKUP
+        LR 0,A
+        LEAVE
+
+; ASKROW -- the two choices: the one picked marked, on a light bar.
+ASKROW: ENTER
+        LDB WATCHF
+        NI 0FFH
+        LIS PALGREY
+        BZ ASR1
+        LIS PALW
+ASR1:   LR 2,A
+        LIS 4
+        LR 1,A
+        PI BAND
+        LDB WATCHF
+        NI 0FFH
+        DCI S_APLAY+1           ; (DCI keeps the flags)
+        BNZ ASR2
+        DCI S_APLAY0
+ASR2:   LIS 4
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+        LDB WATCHF
+        NI 0FFH
+        LIS PALW
+        BZ ASR3
+        LIS PALGREY
+ASR3:   LR 2,A
+        LIS 5
+        LR 1,A
+        PI BAND
+        LDB WATCHF
+        NI 0FFH
+        DCI S_AWTCH+1
+        BZ ASR4
+        DCI S_AWTCH0
+ASR4:   LIS 5
+        LR 1,A
+        LI CV1
+        LR 2,A
+        PI TXCENT
+        LEAVE
+
+S_GOING: DB "GOING INTO",0
+S_STPU:  DB "STICK, THEN PUSH",0
+S_MBACK: DB "MODE: BACK",0
+S_APLAY0: DB ">PLAY ",0
+S_APLAY: DB " PLAY ",0         ; (from its second letter: centred as the other)
+S_AWTCH0: DB ">WATCH",0
+S_AWTCH: DB " WATCH",0
 
 ; ---- the messages ------------------------------------------------------------------
 ; MSG -- message MSGID on a clear screen, white on black: its two lines (the

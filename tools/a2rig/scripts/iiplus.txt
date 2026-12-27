@@ -14,6 +14,9 @@ key 55
 wait 6
 key 13
 wait 1200
+snap i0-ask
+key 32
+wait 300
 snap i1-wait
 peek @clk_mode 1
 peek @a2_flags 1

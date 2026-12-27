@@ -17,6 +17,10 @@ key A 0.15
 sleep 0.5
 shot @/rooms.ppm
 key SPACE 0.2
+wait "GOING INTO" 30
+sleep 1
+shot @/ask.ppm
+key SPACE 0.2
 wait "GOLF ROOM" 60
 sleep 2
 key A 0.15

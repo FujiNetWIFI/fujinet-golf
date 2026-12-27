@@ -12,6 +12,10 @@ until TXTM 1 1500
 wait 90
 snap 00-rooms
 press fire
+until TXTM 5 900
+wait 30
+snap 00-ask
+press fire
 until TXTM 2 900
 wait 90
 snap 01-waiting-room

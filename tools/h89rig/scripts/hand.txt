@@ -4,6 +4,9 @@
 # terminal (TX) and the sixtieths the screen was not all sent (h89_busy: it
 # counts on from the last).
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 type \x20

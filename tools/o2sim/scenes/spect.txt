@@ -1,0 +1,46 @@
+# go in watching, watch the bots play, sit down at a scorecard in the middle
+# of the round, play, then stand up and watch again
+record live 40
+until TXTM 5 1500
+wait 30
+snap ask
+press down
+wait 30
+snap ask-watch
+press fire
+until TXTM 2 1500
+wait 120
+snap wait-watch
+until TXTM 0 2400
+wait 600
+snap play-watch
+# the card from the hole (S), its last view: up or down sits and stands
+key S 60
+until TXTM 4 600
+wait 40
+press left
+wait 60
+snap card-watch
+wait 90
+snap card-watch2
+press up
+wait 90
+snap card-sat
+key S 8
+until TXTM 0 900
+wait 900
+snap play-sat
+key S 60
+until TXTM 4 600
+wait 40
+press left
+wait 60
+snap card-play
+press down
+wait 90
+snap card-stood
+key S 8
+until TXTM 0 900
+wait 1200
+snap play-again
+shot last

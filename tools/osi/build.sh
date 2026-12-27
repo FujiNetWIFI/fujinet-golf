@@ -35,7 +35,7 @@ python3 -I tools/osi/mksfx.py gen/osic1p/sfx.s music/title.txt
 
 CFLAGS=(-t osic1p -g -Os -Cl -O --cpu 6502 -DUSING_FUJINET_LIB=1
         -I "$B/inc" -I src -I src/platform-specific -I src/osic1p)
-[ "${TEST:-}" = 1 ] && CFLAGS+=(-DTEST_SCENES)
+[ "${TEST:-}" = 1 ] && CFLAGS+=(-DTEST_SCENES -DTEST_NO_NET)    # (no room for the link beside the fixture: net.c is stubbed)
 [ -n "${XFLAGS:-}" ] && CFLAGS+=($XFLAGS)
 ROOM_FLAGS=($(python3 -I tools/osi/mkovl.py flags room))
 PLAY_FLAGS=($(python3 -I tools/osi/mkovl.py flags play))
@@ -66,7 +66,7 @@ one() {     # one LAYOUT
     for src in main cat test osic1p/plat osic1p/input osic1p/nstrans osic1p/sound osic1p/scr osic1p/view; do
         cc "src/$src.c"
     done
-    cc src/net.c --bss-name LOWBSS      # (its buffers below the program)
+    cc src/net.c --bss-name LOWBSS ${TEST:+-Dnst_close=nst_stub}      # (its buffers below the program)
     cc src/menus.c "${ROOM_FLAGS[@]}"   # (its helpers resident, the rest ROOM's)
     cc src/room.c "${ROOM_FLAGS[@]}" "${PLAY_FLAGS[@]}"
     cc src/appkey.c "${IN_ROOM[@]}" "${ROOM_FLAGS[@]}"

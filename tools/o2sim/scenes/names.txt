@@ -17,6 +17,9 @@ wait 20
 press down
 wait 20
 press fire
+until TXTM 5 900
+wait 30
+press fire
 until TXTM 2 900
 wait 60
 press right
@@ -25,6 +28,49 @@ press right
 wait 60
 press up
 wait 60
+# down to the last line, YOU: stand up (the waiting room again), sit down
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+press down
+wait 20
+snap set-you
+press left
+until TXTM 2 900
+wait 180
+snap wait-stood
+key W 8
+wait 240
+snap wait-sat
+wait 70
+snap wait-sat2
+wait 70
+snap wait-sat3
+wait 70
+snap wait-sat4
+wait 70
+snap wait-sat5
+wait 70
+snap wait-sat6
+wait 70
+snap wait-sat7
+wait 70
+snap wait-sat8
+press right
+wait 120
 key CLR
 until TXTM 1 900
 wait 60

@@ -113,4 +113,16 @@ uint8_t test_tour(void)
     ztest_go = 0;
     return 0;
 }
+
+/* The appkeys are not in a test build: it is out of room with them, and the
+ * rig never reads one (tools/zx/build.mk). */
+char my_name[NAME_LEN + 1];
+char srv_host[61];
+uint16_t srv_port;
+char srv_table[ROOM_LEN + 1];
+
+void appkey_load(void) {}
+void appkey_save_name(void) {}
+void appkey_save_room(void) {}
+void appkey_clear_room(void) {}
 #endif

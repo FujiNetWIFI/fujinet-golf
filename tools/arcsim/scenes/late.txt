@@ -1,8 +1,12 @@
 # a round that began without us (EXTRA: cmd/golfbot plays in the room)
+until ASKING 1 1500
+wait 10
+press fire
 until SHOWN 2 1800
 record 2400
 wait 300
 snap late
+still PLAYNG 20
 press 0
 wait 60
 snap latecard

@@ -5,6 +5,7 @@
         BCTA,UN MENTER          ; E_ENTER: the title; the name if none (R0 = 1: a new one)
         BCTA,UN TLSTART         ; E_STATE: the room list asked for
         BCTA,UN TLTICK          ; E_TICK: its frame: R0 0 on, 1 picked, 2 no list
+        BCTA,UN ASK             ; E_ASK: PLAY or WATCH: R0 = JOINAS, 0 back
 
 ; ---- title -------------------------------------------------------------------------
 MENTER: ZBSR    *ZTEXT
@@ -334,6 +335,107 @@ TLU6:   LODA,R0 ROOMS,R3,+
         SND     UI_TICK
         LODI,R0 1
         RETC,UN
+
+; ---- going into a room: to play, or to watch? (menus.c ask_play) ----------------
+; The disc picks, FIRE or Enter takes, Clear goes back. T1 the choice.
+ASK:    ZBSR    *ZTEXT
+        DCOL    USI
+        CTXT    SGOING,1
+        DCOL    TXTI
+        LODI,R3 0               ; the room, in the middle
+ASK1:   LODA,R0 SRVTBL,R3
+        BCTR,EQ ASK2
+        ADDI,R3 1
+        COMI,R3 ROOM_LEN
+        BCFR,EQ ASK1
+ASK2:   LODI,R0 16
+        SUBZ    R3
+        RRR,R0
+        ANDI,R0 $7F
+        SUBI,R0 1
+        STRZ    R2
+        LODI,R1 3
+        ZBSR    *ZDPOS
+        LODI,R3 0
+ASK3:   LODA,R0 SRVTBL,R3
+        BCTR,EQ ASK4
+        ZBSR    *ZA2G
+        ZBSR    *ZDPUTC
+        ADDI,R3 1
+        COMI,R3 ROOM_LEN
+        BCFR,EQ ASK3
+ASK4:   CTXT    SHOW,10
+        CTXT    SBACK,12
+        EORZ    R0
+        STRA,R0 T1
+        LODI,R0 1
+        CPUT    ASKING
+ASKD:   DCOL    TXTI            ; the two, ours in red with a mark
+        LODI,R0 GSPACE
+        STRA,R0 T2
+        LODA,R0 T1
+        BCFR,EQ ASKD1
+        DCOL    USI
+        LODI,R0 '>'
+        STRA,R0 T2
+ASKD1:  DAT     6,4
+        LODA,R0 T2
+        ZBSR    *ZDPUTC
+        TXTAT   SPLAY
+        DCOL    TXTI
+        LODI,R0 GSPACE
+        STRA,R0 T2
+        LODA,R0 T1
+        BCTR,EQ ASKD2
+        DCOL    USI
+        LODI,R0 '>'
+        STRA,R0 T2
+ASKD2:  DAT     8,4
+        LODA,R0 T2
+        ZBSR    *ZDPUTC
+        TXTAT   SWATCH
+ASKL:   ZBSR    *ZFRAME
+        LODA,R0 EVKEY
+        COMI,R0 K_CLR
+        BCTR,EQ ASKBK
+        COMI,R0 K_ENT
+        BCTR,EQ ASKGO
+        LODA,R0 EVBTN
+        BCFR,EQ ASKGO
+        LODA,R1 T1
+        LODA,R0 INDIR
+        TMI,R0  D_UP
+        BCFR,EQ ASKL1
+        LODI,R1 0
+ASKL1:  TMI,R0  D_LEFT
+        BCFR,EQ ASKL2
+        LODI,R1 0
+ASKL2:  TMI,R0  D_DOWN
+        BCFR,EQ ASKL3
+        LODI,R1 1
+ASKL3:  TMI,R0  D_RIGHT
+        BCFR,EQ ASKL4
+        LODI,R1 1
+ASKL4:  COMA,R1 T1
+        BCTR,EQ ASKL
+        STRA,R1 T1
+        SND     UI_TICK
+        BCTA,UN ASKD
+ASKBK:  CPUT0   ASKING
+        EORZ    R0
+        RETC,UN
+ASKGO:  SND     UI_GO
+        CPUT0   ASKING
+        LODA,R0 T1
+        ADDI,R0 1
+        CPUT    JOINAS
+        LODA,R0 JOINAS
+        RETC,UN
+SGOING: DB      "GOING INTO",$FF
+SPLAY:  DB      " PLAY",$FF
+SWATCH: DB      " WATCH",$FF
+SHOW:   DB      "UP/DOWN, FIRE",$FF
+SBACK:  DB      "CLEAR: BACK",$FF
 
 TMASK:  DB      1,3,7,$F,$1F,$3F,$7F,$FF
 TROWOFF: DB     0,ROOM_REC,2*ROOM_REC,3*ROOM_REC,4*ROOM_REC,5*ROOM_REC,6*ROOM_REC,7*ROOM_REC

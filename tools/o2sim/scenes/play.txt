@@ -1,5 +1,9 @@
 # a round that is let run (AUTO=1): nothing but the start; under a fault, does
 # it go on?
+until TXTM 5 1500
+wait 30
+press fire
+wait 30
 record live 40
 until TXTM 2 1500
 wait 60

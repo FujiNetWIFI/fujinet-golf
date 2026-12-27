@@ -1,5 +1,7 @@
 # a shot played by hand: the club, the line, the map, the view turned, the
 # card and back, the swing; then the rest of the round by itself
+wait 300
+tap 1             # PLAY, at the question
 wait 400
 film 4
 tap 1

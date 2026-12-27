@@ -23,6 +23,7 @@
 enum { S_NONE, S_WAIT, S_PLAY, S_CARD };
 
 uint8_t my_seat = NONE;
+uint8_t watching;
 
 static uint8_t screen_for(void)
 {
@@ -103,6 +104,15 @@ static uint8_t play_room(void)
             else
                 card_state();
         }
+        if (net_said) {
+            net_said = 0;
+            if (shown == S_WAIT)
+                wait_text();
+            else if (shown == S_PLAY)
+                play_text();
+            else
+                card_text();
+        }
         if (r == NET_SCRIPT && shown == S_PLAY)
             play_script();
         switch (shown) {
@@ -122,6 +132,7 @@ void test_check(void);
 
 int main(void)
 {
+    uint8_t asked = 0;
     plat_init();
     view_init();
     test_check();
@@ -135,6 +146,7 @@ int main(void)
     }
     for (;;) {
         while (!srv_table[0]) {
+            asked = 0;
             if (room_list()) {
                 net_close();
                 appkey_save_room();
@@ -143,8 +155,14 @@ int main(void)
                 title();
             }
         }
-        if (!play_room()) {             /* left, or not let in */
-            appkey_clear_room();
+        if (!asked) {                   /* (once: a link that dropped comes back as it was) */
+            if (!ask_play()) {
+                appkey_clear_room();
+                continue;
+            }
+            asked = 1;
         }
+        if (!play_room())               /* left, or not let in */
+            appkey_clear_room();
     }
 }

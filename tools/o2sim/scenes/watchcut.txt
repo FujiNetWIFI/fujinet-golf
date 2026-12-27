@@ -1,0 +1,11 @@
+# go in watching; the link is cut: we come back watching, unasked
+record live 60
+until TXTM 5 1500
+wait 30
+press down
+wait 30
+press fire
+until TXTM 2 1500
+wait 2400
+snap wait-again
+shot last

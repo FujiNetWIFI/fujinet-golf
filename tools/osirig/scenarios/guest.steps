@@ -1,0 +1,19 @@
+; a guest in the waiting room (EXTRA="$OUT/golfbot -wait 90 127.0.0.1:9971
+; dev1 BOB"): PLAY, then stand and sit with P and O
+wait "GOING INTO" 90
+sleep 1
+key SPACE 0.2
+wait "GOLF ROOM" 30
+sleep 3
+shot @/g1-guest.ppm
+peek @_st@ 3
+key P 0.15
+sleep 2
+shot @/g2-watching.ppm
+peek @_st@ 3
+key O 0.15
+sleep 2
+shot @/g3-back.ppm
+peek @_st@ 3
+peek @_net_resyncs@ 1
+pass

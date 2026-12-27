@@ -8,13 +8,18 @@
 ;
 ;       FUJINET GOLF: MAIN             >HOLES       ALL
 ;      > 12 CARTRIDGE CREEK             PLAY        IN TURN
-;        BY THOM                        BOTS        1
-;        18 HOLES, PAR 72                ...
-;       1>THOM      5
+;       18H PAR 72 BY THOM              BOTS        1
+;       1>THOM      5                    ...
 ;       2 BOT PAR   6
 ;       3           7
 ;       4           8
+;      >YOU: PLAYING <> WATCH
 ;       PUSH:PLAY  STICK:CHANGE        PUSH:PLAY  STICK:CHANGE
+;
+; The host's cursor goes on from the settings to YOU; everybody else's is
+; always on it, and right and left change it. While someone watches, the
+; first row says who. On the scorecard forward and back change it, and a
+; row left over has the commentary.
 ;
 ; The scorecard has six holes across, two letters each, the holes by turns
 ; blue and red; a score is red under its hole's par, blue on it, green
@@ -29,7 +34,9 @@
 
 CARDPER EQU 6                   ; holes a page of the scorecard
 CARDCOL EQU 8                   ;  from this column
-NLINES  EQU 1+N_SETTINGS        ; CUR: the course, then the settings
+CURYOU  EQU 1+N_SETTINGS        ; CUR: the course, the settings, then YOU
+NLINES  EQU CURYOU+1
+ROW_YOU EQU 7
 INKBLU  EQU CV1
 INKRED  EQU CV2
 INKGRN  EQU CV3
@@ -79,10 +86,25 @@ RENW:   CLR
 
 RSTATE: ENTER
         PI ONCARD
-        BNZ RST1
+        BNZ RSTC
         PI WDRAW
         LEAVE
-RST1:   PI CDRAW
+RSTC:   LDB NEVT                ; words alone on the scorecard: their row only
+        NI EV_STATE             ;  (all of it takes a fifth of a second)
+        BNZ RSTA
+        LDB CSEATS
+        CI 4
+        BNC RSTX                ; (no row for them)
+        LDB TALK
+        NI 0FFH
+        BZ RSTB
+        PI CTALK
+        LEAVE
+RSTB:   LIS 6
+        LR 1,A
+        PI RBLANK
+RSTX:   LEAVE
+RSTA:   PI CDRAW
         LEAVE
 
 RTICK:  ENTER
@@ -208,12 +230,24 @@ WDRAW:  ENTER
         LDB CUR
         NI 0FFH
         BZ WDR1
+        CI CURYOU
+        BZ WDR1
         JMP WDSETS
-WDR1:   LIS 1                   ; the room
+WDR1:   LIS 1                   ; who is watching, or the room
         LR 1,A
         LI INKBLU
         LR 2,A
         PI RNEW
+        LDB WATCHT
+        NI 0FFH
+        BZ WDR1A
+        ATCOL 0
+        XDC
+        DCI WATCHT
+        XDC
+        PI PUTS
+        BR WDR1B
+WDR1A:  ATCOL 1
         PSTR TXROOM
         XDC
         DCI SRVTBL
@@ -221,7 +255,7 @@ WDR1:   LIS 1                   ; the room
         LIS ROOM_LEN
         LR 2,A
         PI PUTF
-        CLR
+WDR1B:  CLR
         LR 1,A
         LIS PALW
         LR 2,A
@@ -245,24 +279,7 @@ WDR1:   LIS 1                   ; the room
         LIS 1
         LR 1,A
         PI CURROW
-        LIS 1                   ; whose it is
-        LR 1,A
-        LI INKBLU
-        LR 2,A
-        PI RNEW
-        PSTR TXBY
-        XDC
-        DCI ST+O_CAUTHOR
-        XDC
-        LIS AUTHOR_LEN
-        LR 2,A
-        PI PUTF
-        LIS 2
-        LR 1,A
-        LIS PALGREY
-        LR 2,A
-        PI RSHOW
-        LIS 1                   ; how long
+        LIS 1                   ; how long, and whose it is
         LR 1,A
         LI INKBLU
         LR 2,A
@@ -276,7 +293,14 @@ WDR1:   LIS 1                   ; the room
         LR 1,A
         XDC
         PI DIG2S
-        LIS 3
+        PSTR TXBY
+        XDC
+        DCI ST+O_CAUTHOR
+        XDC
+        LIS AUTHOR_LEN
+        LR 2,A
+        PI PUTF
+        LIS 2
         LR 1,A
         LIS PALGREY
         LR 2,A
@@ -293,7 +317,8 @@ WDR3:   CLR
         AI 4
         STB RSEAT
         PI WSEAT
-        LDB RSEAT               ; (row 4 + seat)
+        LDB RSEAT               ; (row 3 + seat: RSEAT is 4 past it here)
+        AI -1
         LR 1,A
         LIS PALGREY
         LR 2,A
@@ -303,6 +328,7 @@ WDR3:   CLR
         STB RSEAT
         CI 4
         BNZ WDR3
+        PI WYOU
 WDRHLP: PI HOSTME               ; what we can do
         BNZ WDH1
         LIS 1
@@ -339,6 +365,66 @@ WDH3:   LIS 8
         LR 2,A
         PI RSHOW
         LEAVE
+
+; WYOU -- the waiting room's YOU row: ">YOU: PLAYING <> WATCH".
+WYOU:   ENTER
+        CLR
+        LR 1,A
+        LI INKBLU
+        LR 2,A
+        PI RNEW
+        LDB MYSEAT
+        CI NO_SEAT
+        BZ WYU1
+        ATCOL 1
+        PSTR TXYOUP
+        PSTR TXARRS
+        PSTR TXTOW
+        BR WYU2
+WYU1:   ATCOL 1
+        PSTR TXYOUW
+        PSTR TXARRS
+        PSTR TXTOP
+WYU2:   PI HOSTME               ; the bar: always, but the host's elsewhere
+        BNZ WYU3
+        LDB CUR
+        CI CURYOU
+        LIS PALGREY
+        BNZ WYU4
+WYU3:   LI '>'
+        STB LINEB
+        LIS PALW
+WYU4:   LR 2,A
+        LIS ROW_YOU
+        LR 1,A
+        PI RSHOW
+        LEAVE
+
+; WCHG -- sit down, or stand up and watch: the next STATE says if there was
+;   a seat.
+WCHG:   ENTER
+        LDB MYSEAT
+        CI NO_SEAT
+        BZ WCH1
+        LIS 1
+        STB WATCHF
+        LIS ACT_LEAVE
+        BR WCH2
+WCH1:   CLR
+        STB WATCHF
+        LIS ACT_SIT
+WCH2:   LR 1,A
+        CLR
+        LR 2,A
+        PI ACTQ
+        SND UI_TICK
+        LEAVE
+
+TXYOUP: DB "YOU: PLAYING ",0
+TXYOUW: DB "YOU: WATCHING ",0
+TXARRS: DB ARROW+12, ARROW+13, ARROW+4, ARROW+5, 0
+TXTOW:  DB " WATCH",0
+TXTOP:  DB " PLAY",0
 
 ; WSEAT -- seat RSEAT in its half of the row: its number, ours pointed at,
 ;   its name in its golfer's colour.
@@ -451,8 +537,8 @@ WSET:   ENTER
         LEAVE
 
 TXROOM: DB "FUJINET GOLF: ",0
-TXBY:   DB "BY ",0
-TXHPAR: DB " HOLES, PAR ",0
+TXBY:   DB " BY ",0
+TXHPAR: DB "H PAR ",0
 TXHOST: DB "PUSH:PLAY STICK:CHANGE",0
 TXWTCH: DB "WATCHING     MODE:LEAVE",0
 TXWAIT: DB "WAITING FOR ",0
@@ -464,7 +550,17 @@ TXHOS2: DB "THE HOST",0
 WPASS:  ENTER
         PI HOSTME
         BZ WPS1
-        LDB INPRS               ; only looking: the two screens
+        LDB INPRS               ; a guest: YOU is under the bar on the room's
+        NI IN_LEFT+IN_RIGHT     ;  screen
+        BZ WPSN
+        LDB CUR
+        NI 0FFH
+        BZ WPSC
+        CI CURYOU
+        BNZ WPSN
+WPSC:   PI WCHG
+        LEAVE
+WPSN:   LDB INPRS               ; and the two screens
         NI IN_UP+IN_DOWN
         BZ WPS0
         NI IN_DOWN
@@ -541,6 +637,12 @@ WPS8:   LR 1,A
         LR A,1
         STB CUR
         SND UI_TICK
+        LDB CUR                 ; to or from YOU: the other screen
+        CI CURYOU
+        BZ WPS8A
+        LDB RSEAT
+        CI CURYOU
+        BZ WPS8A
         LDB RSEAT               ; from a setting to a setting: their two rows
         AI -1
         BNC WPS8A
@@ -566,7 +668,11 @@ WPS10:  LDB CUR
         PI NEIGHB               ; the next course of the list, or the one before
         PI PICK
         LEAVE
-WPS11:  AI -1                   ; the setting's next choice, or the one before
+WPS11:  CI CURYOU
+        BNZ WPS12
+        PI WCHG
+        LEAVE
+WPS12:  AI -1                   ; the setting's next choice, or the one before
         STB AARGS
         LR 1,A
         PI SETCNT               ; r0: how many it has
@@ -797,10 +903,63 @@ CDR9:   INCB RROW
         CI 8
         BZ CDR10
         LR 1,A
+        CI 7
+        BZ CDR9Y
+        CI 6
+        BNZ CDR9B
+        LDB TALK
+        NI 0FFH
+        BZ CDR9B
+        PI CTALK
+        BR CDR8
+CDR9B:  LDB RROW
+        LR 1,A
         PI RBLANK
+        BR CDR8
+CDR9Y:  PI CYOU                 ; (r1: row 7)
         BR CDR8
 CDR10:  PI CHELP
         LEAVE
+
+; CTALK -- the commentary in row 6.
+CTALK:  ENTER
+        DCI TALK
+        PI CENTRE
+        LI INKBLU
+        LR 2,A
+        PI RNEW
+        PI PUTQ
+        LIS 6
+        LR 1,A
+        LIS PALW
+        LR 2,A
+        PI RSHOW
+        LEAVE
+
+; CYOU -- row r1: "YOU: PLAYING  UP:WATCH".
+CYOU:   ENTER
+        LR A,1
+        STB RROW2
+        PI CNEW
+        LDB MYSEAT
+        CI NO_SEAT
+        BZ CYU1
+        ATCOL 0
+        PSTR TXYOUP
+        PSTR TXUPW
+        BR CYU2
+CYU1:   ATCOL 0
+        PSTR TXYOUW
+        PSTR TXUPP
+CYU2:   LDB RROW2
+        LR 1,A
+        LIS PALGREY
+        LR 2,A
+        PI RSHOW
+        LEAVE
+
+TXUPW:  DB " UP:WATCH",0
+TXUPP:  DB " UP:PLAY",0
 
 ; CNEW -- a row of it begun: blue spaces.
 CNEW:   CLR
@@ -854,11 +1013,25 @@ CHOLE:  LDB CPAGE               ; 6 * page
 ; CHEAD -- "HOLE     1 2 3 4 5 6 1/3".
 CHEAD:  ENTER
         PI CNEW
-        LDB CTURN               ; the corner: the help's turn?
+        LDB CSEATS              ; the corner, with seven or eight: the help's
+        CI SEATS-2              ;  turn, or the switch's?
+        BC CHD1
+        LDB CTURN
         NI 0FFH
         BZ CHD1
+        CI 1
+        BNZ CHDW
         ATCOL 0
         PSTR TXPUSH
+        BR CHD3
+CHDW:   LDB MYSEAT
+        CI NO_SEAT
+        BZ CHDW1
+        ATCOL 0
+        PSTR TXUPW+1
+        BR CHD3
+CHDW1:  ATCOL 0
+        PSTR TXUPP+1
         BR CHD3
 CHD1:   LDB ST+O_PHASE
         CI PH_OVER
@@ -1083,7 +1256,17 @@ CST14:  LDB RROW
 
 ; CHELP -- row 8: what a push and the stick do.
 CHELP:  ENTER
-        PI CNEW
+        LDB CSEATS              ; six: this row is the switch's by turns
+        CI SEATS-2
+        BNZ CHP0
+        LDB CTURN
+        CI 2
+        BNZ CHP0
+        LIS 8
+        LR 1,A
+        PI CYOU
+        LEAVE
+CHP0:   PI CNEW
         LDB ST+O_PHASE
         CI PH_PLAY
         BNZ CHP2
@@ -1159,6 +1342,11 @@ CPS1:
         STB EVBTN
 CPS1A:
         ENDIF
+        LDB INPRS               ; forward or back: play, or watch
+        NI IN_UP+IN_DOWN
+        BZ CPS1B
+        PI WCHG
+CPS1B:
         LDB INPRS               ; the stick: the other pages
         NI IN_LEFT+IN_RIGHT
         BZ CPS5
@@ -1207,8 +1395,8 @@ CPS5:   LDB EVBTN               ; a push: seen
         PI ACTQ
         SND UI_SELECT
         PI CDRAW
-CPS7:   LDB CSEATS              ; no row for the help: the corner by turns
-        CI SEATS-2
+CPS7:   LDB CSEATS              ; six or more: a row short, taken by turns
+        CI SEATS-3
         BC CPS9
         LDB CBLINK
         AI -1
@@ -1217,22 +1405,37 @@ CPS7:   LDB CSEATS              ; no row for the help: the corner by turns
         BNZ CPS9
         LI 90
         STB CBLINK
-        LDB CTURN
-        INC
-        NI 1
-        LR 1,A
+        LDB CSEATS
+        CI SEATS-2
+        BNC CPS7B
+        LDB CTURN               ; six: the help, the switch
+        NI 0FFH
+        LIS 2
+        BZ CPS7A
+        CLR
+CPS7A:  STB CTURN
+        PI CHELP
+        BR CPS9
+CPS7B:  LDB CTURN               ; seven, eight: the corner: the holes, "PUSH:GO"
+        INC                     ;  (if we may), the switch
+        CI 3
+        BNZ CPS7C
+        CLR
+CPS7C:  STB CTURN
+        CI 1
+        BNZ CPS7E
         LDB CSENT
         NI 0FFH
-        BNZ CPS8
+        BNZ CPS7D
         LDB CARDUP
         NI 0FFH
-        BNZ CPS8
-        LR A,1
+        BNZ CPS7D
+        LDB MYSEAT
+        CI NO_SEAT
+        BNZ CPS7E
+CPS7D:  LIS 2
         STB CTURN
-        PI CHEAD
-        BR CPS9
-CPS8:   CLR
-        STB CTURN
+CPS7E:  PI CHEAD
 CPS9:   CLR
         LR 0,A
         LEAVE

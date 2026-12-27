@@ -7,6 +7,11 @@ wait 1100
 shot c1-config.ppm
 key 0x86
 guard reset
+wait 1500
+shot 00-ask.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until _net_heard 1 4000
 wait 240
 shot c2-wait.ppm

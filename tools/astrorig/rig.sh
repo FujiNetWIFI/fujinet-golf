@@ -20,7 +20,8 @@
 # that drops bytes). DEBUG=1: golfd logs its frames. ALIAS=name: the
 # private golfd answers to that name too inside the namespace (the image
 # that ships asks fujinet.online: run it here first). ASTROSIM_* pass
-# through. MAME runs throttled: the cart's transactions take real time, as
+# through. Going into a room asks PLAY or WATCH: a scenario takes PLAY with
+# one `press fire` (`press down` first: WATCH). MAME runs throttled: the cart's transactions take real time, as
 # on a console. Never the production server or the lobby.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)

@@ -202,6 +202,90 @@ s_name: defb    "WHAT'S YOUR NAME?", 0
 s_wheel1: defb  "UP/DOWN: LETTER  FIRE: TAKE IT", 0
 s_wheel2: defb  "LEFT: BACK   #: DONE", 0
 
+; ---- going into a room ----
+        defc    ASK_ROW = 9
+; ask_play: to play, or to watch? The stick picks, FIRE takes. A = 1:
+; watching says which; 0: '*', back.
+ask_play:
+        call    scr_words
+        ld      d,ASK_ROW-4
+        ld      e,INK_TITLE
+        call    tx_colour
+        ld      hl,s_going
+        ld      d,ASK_ROW-4
+        call    centre
+        ld      hl,srvtbl
+        ld      d,ASK_ROW-2
+        call    centre
+        ld      hl,s_askhow
+        ld      d,ASK_ROW+5
+        call    centre
+        ld      hl,s_askback
+        ld      d,ASK_ROW+7
+        call    centre
+        call    ap_rows
+        call    scr_show
+ap_1:   call    tick
+        ld      a,(evkey)
+        cp      K_STAR
+        jr      z,ap_back
+        ld      a,(evbtn)
+        or      a
+        jr      nz,ap_take
+        ld      a,(evdir)
+        ld      c,a
+        and     D_UP|D_LEFT
+        ld      b,0
+        jr      nz,ap_2
+        ld      a,c
+        and     D_DOWN|D_RIGHT
+        jr      z,ap_1
+        inc     b
+ap_2:   ld      a,(watching)
+        cp      b
+        jr      z,ap_1
+        ld      a,b
+        ld      (watching),a
+        ld      a,UI_TICK
+        call    cue
+        call    ap_rows
+        jr      ap_1
+ap_take:
+        ld      a,UI_GO
+        call    cue
+        ld      a,1
+        ret
+ap_back:
+        xor     a
+        ret
+; ap_rows: PLAY and WATCH, the chosen one lit.
+ap_rows:
+        ld      a,(watching)
+        or      a
+        ld      de,ASK_ROW*256+INK_HILITE
+        jr      z,ar_1
+        ld      e,INK_TEXT
+ar_1:   ld      hl,s_play
+        call    row_at
+        ld      a,(watching)
+        or      a
+        ld      de,(ASK_ROW+2)*256+INK_TEXT
+        jr      z,ar_2
+        ld      e,INK_HILITE
+ar_2:   ld      hl,s_watch2
+row_at: push    de
+        push    hl
+        call    tx_colour
+        pop     hl
+        pop     de
+        jp      centre
+
+s_going: defb   "GOING INTO", 0
+s_play: defb    "  PLAY   ", 0
+s_watch2: defb  "  WATCH  ", 0
+s_askhow: defb  "STICK, THEN FIRE", 0
+s_askback: defb "*: BACK", 0
+
 ; ---- the rooms ----
 ; room_list: the server's rooms: pick one. A = 1: srvtbl is it; 0: none, or
 ; '*'. (The records are in the VRAM where the STATE will be: net.asm f_room.)

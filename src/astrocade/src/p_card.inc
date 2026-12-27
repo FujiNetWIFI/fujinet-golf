@@ -5,6 +5,10 @@
         JP      CENTER          ; E_ENTER
         JP      CSTATE          ; E_STATE
         JP      CFRAME          ; E_TICK
+        RET                     ; E_EXTRA
+        NOP
+        NOP
+        JP      CTALK           ; E_TEXT
 
 CARD_PER EQU    9
 COL_NUM EQU     9               ; where the holes' columns begin (three each)
@@ -234,17 +238,37 @@ CDR9:   LD      (TMP0),A
         INC     A
         CP      SEATS
         JR      C,CDR9
-        LD      D,ROW_CHELP*TXH ; what to do
-        LD      C,2*TXH
-        CALL    CLRLN
-        LD      A,(ST+O_ROUND_OF)
+        LD      A,(ST+O_ROUND_OF) ; (more pages than one: the handle turns them)
         CP      CARD_PER+1
         JR      C,CDR14
-        LD      HL,SCMORE       ; (more pages than one)
-        LD      D,(ROW_CHELP+1)*TXH
+        LD      A,86H
+        LD      DE,1*TXH*256+37
         LD      C,3*4+0
-        CALL    CENTRE
-CDR14:  LD      A,(ST+O_PHASE)
+        CALL    CHRAT
+        LD      A,82H
+        LD      DE,1*TXH*256+38
+        LD      C,3*4+0
+        CALL    CHRAT
+CDR14:  CALL    CTALK
+        LD      D,(ROW_CHELP+1)*TXH ; we play or watch, and what to do
+        LD      C,TXH
+        CALL    CLRLN
+        LD      A,(MYSEAT)
+        CP      NONE
+        LD      HL,SCYPL
+        LD      DE,SUWA
+        JR      NZ,CDR15
+        LD      HL,SCYWA
+        LD      DE,SUPL
+CDR15:  PUSH    DE
+        LD      DE,(ROW_CHELP+1)*TXH*256+0
+        LD      C,2*4+0
+        CALL    TXTAT
+        POP     HL
+        LD      DE,(ROW_CHELP+1)*TXH*256+14
+        LD      C,1*4+0
+        CALL    TXTAT
+        LD      A,(ST+O_PHASE)
         CP      PH_PLAY
         LD      HL,SCBACK
         JR      Z,CDR17
@@ -256,7 +280,16 @@ CDR14:  LD      A,(ST+O_PHASE)
         OR      A
         JR      NZ,CDR17
         LD      HL,SCGO
-CDR17:  LD      D,ROW_CHELP*TXH
+CDR17:  LD      DE,(ROW_CHELP+1)*TXH*256+29
+        LD      C,3*4+0
+        JP      TXTAT
+
+; CTALK: row 11: the commentary.
+CTALK:  LD      D,ROW_CHELP*TXH
+        LD      C,TXH
+        CALL    CLRLN
+        LD      HL,TALKT
+        LD      D,ROW_CHELP*TXH
         LD      C,3*4+0
         JP      CENTRE
 
@@ -485,6 +518,12 @@ CFR0:   LD      A,(PRVDIR)      ; (a push: this frame's, not the last's)
         LD      A,(INDIR)
         AND     C
         LD      C,A
+        AND     D_UP|D_DOWN     ; stand up to watch, or sit down
+        JR      Z,CFR0A
+        PUSH    BC
+        CALL    CHGSEAT
+        POP     BC
+CFR0A:  LD      A,C
         AND     D_RIGHT
         JR      Z,CFR2
         LD      A,(CPAGE)       ; the next page; past the last, the first
@@ -545,7 +584,10 @@ SPAR:   DB      "PAR",0
 SEVEN:  DB      "E  ",0
 SDOT:   DB      " .",0
 SNONE3: DB      0
-SCBACK: DB      "=: BACK TO THE HOLE",0
-SCMORE: DB      "LEFT, RIGHT: THE OTHER HOLES",0
-SCWAITO: DB     "WAITING FOR THE OTHERS",0
+SCYPL:  DB      "YOU: PLAYING",0
+SCYWA:  DB      "YOU: WATCHING",0
+SCBACK: DB      "=: BACK",0
+SCWAITO: DB     "WAITING",0
 SCGO:   DB      "FIRE: GO ON",0
+SUWA:   DB      "UP/DOWN: WATCH",0
+SUPL:   DB      "UP/DOWN: PLAY",0

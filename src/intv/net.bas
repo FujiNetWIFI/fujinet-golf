@@ -81,10 +81,12 @@ END
 ' (docs/PROTOCOL.md): twenty cards by ten, VIEW_CARDS patterns, and the
 ' classes a pattern's set bits may be (VIEW_FG: those of primary colours).
 hello_frame: PROCEDURE
-    FOR idx = 1 TO HELLO_LEN
+    FOR idx = 1 TO HELLO_LEN_TXT
         POKE RAWB + idx, 0
     NEXT idx
     POKE RAWB + 1, PROTO_VERSION
+    IF watching THEN POKE RAWB + 1 + H_FLAGS, HELLO_WATCH
+    POKE RAWB + 1 + H_TEXT, TEXT_W
     idx = 0
     WHILE idx < ROOM_LEN
         chr = rb(SRVTBL + idx)
@@ -113,7 +115,7 @@ hello_frame: PROCEDURE
     POKE RAWB + 2 + H_BUF, SCRIPT_BUF / 256
     POKE RAWB + 1 + H_CAPS, CAP_EXACT + CAP_PLAIN
     POKE RAWB + 1 + H_PLAT, PLAT_INTV
-    ns_t = SC_HELLO : ns_n = HELLO_LEN : GOSUB net_send
+    ns_t = SC_HELLO : ns_n = HELLO_LEN_TXT : GOSUB net_send
 END
 
 net_hello: PROCEDURE
@@ -127,6 +129,7 @@ net_hello: PROCEDURE
     #seg_len = 0 : seg_ready = 0 : seg_sid = 0
     view_sv = 0 : view_whole = 0
     st_whole = 0
+    POKE TALKB, 0 : POKE WATCHB, 0 : net_said = 0
     FOR #adr = ST TO ST + STATE_LEN - 1
         POKE #adr, 0
     NEXT #adr
@@ -233,10 +236,26 @@ net_frame: PROCEDURE
         GOSUB net_room
     ELSEIF chr = CS_COURSE THEN
         GOSUB net_course
+    ELSEIF chr = CS_TEXT THEN
+        GOSUB net_words
     ELSEIF chr = CS_ERROR THEN
         net_err = rb(NBUF + 1)
         net_r = NET_ERROR
     END IF
+END
+
+' W: a row, its letters (none: clear it)
+net_words: PROCEDURE
+    IF cnt < 2 THEN RETURN
+    chr = rb(NBUF + 1)
+    IF chr >= N_TEXTS THEN RETURN
+    #adr = TALKB
+    IF chr = TEXT_WATCH THEN #adr = WATCHB
+    net_said = net_said OR (chr + 1)
+    chr = cnt - 2
+    IF chr > TEXT_W THEN chr = TEXT_W
+    CALL COPYB(NBUF + 2, #adr, chr)
+    POKE #adr + chr, 0
 END
 
 ' SCENE: sv, flags, off16, bytes, to the picture's decoder as they come

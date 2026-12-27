@@ -1,5 +1,10 @@
 # a whole round, played for us (play.c's play_auto), filmed
 wait 200
+# (PLAY or WATCH: PLAY)
+pad 10
+wait 6
+pad 0
+wait 90
 film play.film 15 _sp_ball 20
 wait 30
 poke _play_auto 2

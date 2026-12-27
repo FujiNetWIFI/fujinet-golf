@@ -6,7 +6,7 @@
 # them, six at a time. Pictures and logs: build/arc-out/NAME.
 #
 # play clock full solo (a whole round, as fast as it goes) hand (the map, the
-# card, the view turned, leaving asked) late reset leave nolobby noseat nosrv
+# card, the view turned, leaving asked) late spectate guest reset leave nolobby noseat nosrv
 # config; the link: drop cut garble stall; on FujiNet Go Arcadia Desktop's
 # core (tools/arcgo/build.sh): goplay gohand gocut goconfig, and gopal at 50 Hz
 set -u
@@ -39,6 +39,10 @@ one() {
     solo) run solo round DEVSET=holes=3,bots=0,clock=0 THROTTLE= ;;
     hand) run hand hand ;;
     late) run late late EXTRA="$HERE/build/golfbot -slow 1500 127.0.0.1:9914 dev1 BOB" ;;
+    # in to watch, sit down in the middle of a round, watch again
+    spectate) run spectate spectate EXTRA="$HERE/build/golfbot -wait 8 -slow 1500 127.0.0.1:9914 dev1 BOB" ;;
+    # the waiting room as a guest and as a watcher, another one watching
+    guest) run guest guest EXTRA="$(bots 1 "-wait 60")" ;;
     reset) run reset reset ARCSIM_SECONDS=45 ;;
     leave) run leave leave ;;
     nolobby) run nolobby nolobby NAME= ROOM= ;;
@@ -57,7 +61,7 @@ one() {
     *) echo "gates.sh: no scenario $1"; return ;;
     esac
 }
-[ $# -gt 0 ] || set -- play clock full solo hand late reset leave nolobby noseat nosrv config drop cut garble stall \
+[ $# -gt 0 ] || set -- play clock full solo hand late spectate guest reset leave nolobby noseat nosrv config drop cut garble stall \
     goplay gopal gohand gocut goconfig
 for name in "$@"; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-6}" ]; do wait -n; done

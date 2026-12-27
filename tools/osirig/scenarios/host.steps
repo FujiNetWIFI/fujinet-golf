@@ -1,0 +1,97 @@
+; PLAY at the question, the host's waiting room: a setting, the bar down to
+; the YOU line, stand and sit with P and O and W, the start, a whole hole by
+; the test hook (DEVSET holes=3,bots=1,clock=0)
+wait "GOING INTO" 90
+sleep 1
+shot @/h0-ask.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
+sleep 2
+shot @/h1-host.ppm
+key A 0.15
+sleep 0.3
+key P 0.15
+sleep 1
+shot @/h2-setting.ppm
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.3
+key A 0.15
+sleep 0.5
+shot @/h3-bar-you.ppm
+key P 0.15
+sleep 1.5
+shot @/h4-stood.ppm
+peek @_st@ 3
+key SPACE 0.2
+sleep 1
+peek @_st@ 3
+key O 0.15
+sleep 1.5
+shot @/h5-sat.ppm
+peek @_st@ 3
+key W 0.15
+sleep 1.5
+shot @/h6-w-stood.ppm
+key W 0.15
+sleep 1.5
+shot @/h7-w-sat.ppm
+peek @_st@ 3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.3
+key Q 0.15
+sleep 0.5
+shot @/h8-bar-top.ppm
+key SPACE 0.2
+wait "PAR" 60
+sleep 6
+shot @/h9-tee.ppm
+poke @_play_auto@ 01
+sleep 5
+shot @/h10-shot.ppm
+sleep 5
+shot @/h11-shot.ppm
+waitmem @_st@ FF 02 300
+sleep 1
+shot @/h12-scorecard.ppm
+peek @_net_why@ 4
+peek @_net_resyncs@ 1
+peek @_ovl_loads@ 2
+peek @_ovl_cross@ 1
+dump
+pass

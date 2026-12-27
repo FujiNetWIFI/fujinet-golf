@@ -1,0 +1,70 @@
+# a spectator from before the start, somebody else the host; the hole's
+# commentary; sit down mid-round from the scorecard, a shot; watch again
+#   EXTRA='sleep 1; build/rig-h89/golfbot -wait 30 -slow 3000 127.0.0.1:9914 dev1 BOBBYBOB'
+start
+wait 240
+snap a1-ask
+keyname down
+wait 60
+snap a2-ask-watch
+press
+until cat_ok 1 3000
+wait 200
+snap w1-wait
+peek my_seat
+peek watching
+until st 1 6000
+until view_whole 1 3000
+wait 200
+snap w2-hole
+wait 400
+snap w3-talk
+wait 400
+snap w4-talk
+peek net_text 66
+until playing 0 3000
+type s
+wait 120
+snap w5-card-midhole
+type w
+wait 150
+snap w7-card-sat
+peek my_seat
+peek watching
+type s
+wait 300
+snap w8-seated
+until mode 1 12000
+wait 120
+snap p1-aim
+press
+wait 40
+snapnow p2-power
+press
+wait 30
+snapnow p3-line
+wait 10
+press
+wait 100
+snapnow p4-flight
+until playing 0 3000
+wait 60
+snap p5-after
+type s
+wait 90
+snap p6-card
+type w
+wait 150
+snap p7-card-watch
+peek my_seat
+peek watching
+type s
+wait 300
+snap p8-watching
+wait 600
+snap p9-watching
+until st 2 30000
+wait 60
+snap p10-card
+peek net_resyncs
+peek net_why 4

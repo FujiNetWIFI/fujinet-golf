@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include "proto.h"
 #include "view.h"
+#include "scr.h"
 
 #define NONE 0xFF
 #define CAT_MAX 768
@@ -24,14 +25,20 @@ extern uint8_t st[STATE_LEN];
 #else
 #define W16(x)      (x)
 #endif
-#define LE16(p)     ((p)[0] | W16((p)[1]) << 8)
+#ifdef __CC65__                 /* (low byte first, as it is sent) */
+#define ST16(o)     (*(const uint16_t *)(st + (o)))
+#define LE16(p)     (*(const uint16_t *)(p))
+#else
 #define ST16(o)     (st[o] | W16(st[(o) + 1]) << 8)
+#define LE16(p)     ((p)[0] | W16((p)[1]) << 8)
+#endif
 
 extern char my_name[NAME_LEN + 1];
 extern char srv_host[61];
 extern uint16_t srv_port;
 extern char srv_table[ROOM_LEN + 1];
 extern uint8_t my_seat;             /* NONE: watching */
+extern uint8_t watching;            /* we mean to watch, not play (a link that drops comes back so) */
 
 /* net.c */
 enum { NET_NONE, NET_STATE, NET_ERROR, NET_LOST, NET_SCRIPT };
@@ -42,6 +49,9 @@ extern uint8_t courses[COURSE_PAGE][COURSE_REC];
 extern uint16_t course_first, course_total;     /* the page held; how many the server has */
 extern uint8_t course_n;                        /* records in the page (0xFF: asked, not here yet) */
 extern uint8_t net_err, net_heard, net_acked;
+#define TEXT_W (HUD_COLS - 1)                   /* letters in a row of the server's words (after a space) */
+extern char net_text[N_TEXTS][TEXT_W + 2];      /* the commentary, who is watching: a space, then the words */
+extern uint8_t net_said;                        /* 1: one of them is new (whoever draws it clears this) */
 extern uint8_t catalog[CAT_MAX];
 extern uint16_t cat_len;
 extern uint8_t script[SCRIPT_BUF];
@@ -68,19 +78,20 @@ void cat_tier(uint8_t t, char *out);
 void cat_label(uint8_t setting, char *out);
 uint8_t cat_count(uint8_t setting);
 void cat_value(uint8_t setting, uint8_t v, char *out);
-void cat_msg(uint8_t m, char *out);
 
 /* play.c: the hole */
 void play_enter(void);
 void play_state(void);              /* a new STATE came */
 void play_frame(void);
 void play_script(void);             /* a segment is ready */
+void play_text(void);               /* new words came */
 uint8_t play_esc(void);             /* ESC: 1 if it closed something */
 
 /* menus.c */
 void title(void);
 void name_entry(void);
 uint8_t room_list(void);            /* 1: srv_table picked */
+uint8_t ask_play(void);             /* play or watch? (watching); 0: neither, ESC */
 
 /* room.c: the waiting room, the scorecard */
 void wait_enter(void);
@@ -90,15 +101,26 @@ void card_enter(void);
 void card_state(void);
 void card_frame(void);
 void card_draw(void);
+void wait_text(void);               /* new words came */
+void card_text(void);
 
 /* screens */
 void tick(void);                    /* a frame: wait, input */
+#if defined(__ATARI__) || defined(__ATARI5200__) || defined(PLAT_IS_ADAM) || defined(__NES__) || defined(__SMS__) \
+    || (defined(_COCO_BASIC_) && !defined(COCO3))
+#define TAPS                        /* (a picture's frames can hold a pass up for 14) */
+void tap(void);
+#else
+#define tap()
+#endif
 uint8_t pressed(uint8_t bit);       /* the stick pushed this frame */
 void tick_dir(void);
 void centre(uint8_t row, const char *s);
 void message(const char *a, const char *b, uint8_t frames);
 char *numstr(char *out, uint16_t v);    /* returns the end */
 char *add(char *p, const char *s);
+char *addnum(char *p, const char *s, uint16_t v);   /* s, then v */
+char *pad(char *p, char *end);          /* spaces up to end */
 
 /* appkey.c */
 void appkey_load(void);

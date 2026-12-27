@@ -1,0 +1,18 @@
+# a spectator's link drops (EXTRA with cutproxy.py, ROOM its port): it comes
+# back watching, without the question
+wait 900
+key 10
+wait 20
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap d1-watching
+peek @st 3
+wait 1500
+snap d2-lost-or-back
+wait 1200
+snap d3-back
+peek @st 3
+peek @watching 1
+peek @net_resyncs 1

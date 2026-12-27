@@ -101,7 +101,8 @@ void input_poll(void)
             inp_hook_key = 0;
         }
     }
-    inp_dir = dir;
+    /* (not into inp_dir: the drawing polls in the middle of a pass, and a
+     * stick let go there would read as pushed again at the next take) */
     dir_latch |= dir;
     inp_btn = btn;
     if (btn && !btn_prev)

@@ -85,6 +85,7 @@ far_go:
     mov a,r7
     jmp 800h
     if PAGE=0
+    charset                     ; (ASCII, whatever the page wrote in)
     org 0F2Ch
     db "FUJI"
     org O2_APP_HDR

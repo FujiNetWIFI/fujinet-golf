@@ -1,6 +1,8 @@
 # A full room (DEVSET=holes=3,bots=7,clock=0): eight seats in the waiting
 # room, a hole of eight players, its scorecard.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 1 1500
 wait 30
 snap 01-waiting-full
@@ -11,6 +13,15 @@ untilvar view_whole 1 900
 wait 60
 snap 02-tee
 film 03-play 600 5
+# all eight seats taken: the card has no row for the line of ours, which
+# takes turns with the help at its foot
+untilvar playing 0 3000
+btn R
+wait 20
+snap 03b-card-full
+wait 130
+snap 03c-card-full-other
+btn R
 untilvar shown 3 60000
 wait 60
 snap 04-card

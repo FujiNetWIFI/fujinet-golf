@@ -1,5 +1,10 @@
 # a full room (DEVSET=holes=3,bots=7,clock=0): eight seats in the waiting
 # room, on the hole and on the card
+# (FIRE first: PLAY, on the question asked going into a room)
+wait 300
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 3000
 wait 200
 joy 0x3F 0x7F

@@ -155,6 +155,7 @@ void view_begin(uint8_t scene)
 void view_feed(const uint8_t *data, uint8_t count)
 {
     static uint8_t idx;
+    kb_tick();                          /* (a picture's frames are long work) */
     if (idle)
         return;
     while (count && got < SCENE_HDR) {

@@ -17,6 +17,8 @@ kbd DOWN
 wait 10
 snap 02-rooms
 kbd SPACE
+until GOING INTO 900
+kbd SPACE
 untilvar shown 1 900
 wait 30
 snap 03-waiting

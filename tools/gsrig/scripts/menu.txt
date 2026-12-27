@@ -25,6 +25,11 @@ btn 0 1
 wait 8
 btn 0 0
 wait 500
+snap m6b-question
+btn 0 1
+wait 8
+btn 0 0
+wait 500
 snap m7-wait
 key 10
 wait 20

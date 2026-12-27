@@ -20,6 +20,10 @@ joy 0x7F 0x7F
 wait 900
 guard reset
 shot g4-booted.ppm
+# (FIRE first: PLAY, on the question asked going into a room)
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 3000
 wait 240
 shot g5-wait.ppm

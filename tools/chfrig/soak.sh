@@ -19,6 +19,7 @@ OUT=$(cd "$1" && pwd)
 rm -f "$OUT/rec.bin"
 { printf 'PLAY = %s; STEP = %s\n' "${PLAY:-2}" "${STEP:-20}"; cat "$HERE/tools/chfrig/soak.lua"; } > "$OUT/soak.lua"
 {
+    printf 'waitfor ASKUP 1 2400\nwait 30\npad push\n'     # PLAY or WATCH: PLAY
     printf 'waitfor SHOWN 1 2400\nwait 120\n'
     for ((turn = 0; turn < ${COURSE:-0}; turn++)); do printf 'pad right\nwait 90\n'; done
     printf 'pad push\nwaitfor SHOWN 2 1200\nlua %s\n' "$OUT/soak.lua"

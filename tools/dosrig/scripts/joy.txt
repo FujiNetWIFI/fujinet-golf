@@ -1,5 +1,9 @@
 # joystick A (MAMEX="-isa5 sblaster1_0" for rig.sh: a game port): its
 # button starts the round, the stick moves the aim mark, the button swings
+wait 300
+khold Joystick 1 Button 1
+wait 6
+khold
 wait 700
 snap j0-wait
 khold Joystick 1 Button 1

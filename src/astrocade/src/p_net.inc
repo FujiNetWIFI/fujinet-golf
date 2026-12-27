@@ -50,9 +50,9 @@ SK_LOUD    EQU  1               ; GSKIP: the frame is not the next of ours: aske
 SK_QUIET   EQU  2               ;  not wanted: let go by
 
 ; WORK, while sending (ram.inc): the frame being built
-RAWBUF  EQU     WORK            ; 38: type, payload (HELLO's 35), the two sums
-RAWN    EQU     WORK+38         ; its length
-DRPOS0  EQU     WORK+39         ; (decoding) the chunk's start
+RAWBUF  EQU     WORK            ; 39: type, payload (HELLO's 36), the two sums
+RAWN    EQU     WORK+39         ; its length
+DRPOS0  EQU     WORK+40         ; (decoding) the chunk's start
 
 ; ---- entries ---------------------------------------------------------------------
 ; NINIT: a fresh link: the counters, the decoder, nothing out or owed.
@@ -92,6 +92,16 @@ NH1:    LD      (HL),A
         LD      A,NONE
         LD      (MYSEAT),A
         LD      (ST+O_SEAT),A
+        XOR     A               ; the server forgets its words at a HELLO
+        LD      (TALKT),A
+        LD      HL,WFLG
+        RES     2,(HL)          ; WF_TALK
+; WCLR: nobody watching.
+WCLR:   LD      HL,WATCHW
+        LD      B,TEXT_W*6/8
+WCL:    LD      (HL),0
+        INC     HL
+        DJNZ    WCL
         RET
 
 ; NDONE: the segment played (or given up): D(sid, seg, taken) owed, again
@@ -287,6 +297,12 @@ PWHELLO: RES    0,(HL)
         LD      HL,HELLO1       ; this machine's picture (hello.inc, from
         LD      BC,HELLO_LEN_PAL-H_W ;  the server's own preset)
         LDIR
+        LD      A,TEXT_W        ; our row of words,
+        LD      (DE),A
+        INC     DE
+        LD      A,(WFLG)        ; and whether we watch
+        AND     WF_WATCH
+        LD      (RAWBUF+2),A
         LD      A,SC_HELLO
         JP      PWSEND
 HELLO0: DB      PROTO_VERSION,0
@@ -758,7 +774,7 @@ PAYLOAD: LD     A,(FIDX)
         LD      C,A             ; C: the payload's place (to 253)
         LD      A,(FTYPE)
         CP      CS_SCENE
-        JR      Z,PSCN
+        JP      Z,PSCN
         CP      CS_SCRIPT
         JP      Z,PSCR
         CP      CS_ROOM
@@ -767,6 +783,8 @@ PAYLOAD: LD     A,(FIDX)
         JP      Z,PCRS
         CP      CS_COMMIT
         JR      Z,PONE
+        CP      CS_TEXT
+        JR      Z,PTEXT
         CP      CS_ERROR
         RET     NZ              ; (the CATALOG's and anything else: dropped)
 PONE:   LD      A,C             ; a commit's seq, an error's code
@@ -774,6 +792,94 @@ PONE:   LD      A,C             ; a commit's seq, an error's code
         RET     NZ
         LD      A,E
         LD      (FA),A
+        RET
+
+; W: a row (0 the commentary, 1 who is watching), then its letters. Taken
+; as they come: the commentary into the copy of the screen that is up (not
+; while the gauge is: GBSAVE is its own then), the watchers into WATCHW.
+PTEXT:  LD      A,C
+        OR      A
+        JR      NZ,PTX1
+        LD      A,E             ; the row
+        LD      (QLEN),A
+        OR      A
+        JR      NZ,PTXW
+        CALL    TALKAT
+        RET     Z
+        LD      (HL),0
+        LD      A,(FLAGS)
+        AND     FL_PLAY
+        RET     Z
+        LD      HL,WFLG
+        SET     2,(HL)          ; WF_TALK
+        RET
+PTXW:   DEC     A
+        JP      Z,WCLR
+        RET
+PTX1:   CP      TEXT_W+1
+        RET     NC
+        DEC     C               ; C: the letter's place
+        LD      A,(QLEN)
+        OR      A
+        JR      NZ,PTX2
+        CALL    TALKAT
+        RET     Z
+        LD      B,0
+        ADD     HL,BC
+        LD      (HL),E
+        INC     HL
+        LD      (HL),B
+        RET
+PTX2:   DEC     A
+        RET     NZ
+        LD      A,C             ; six bits at 6 x its place
+        ADD     A,A
+        ADD     A,C
+        ADD     A,A
+        LD      C,A             ; C: the bit
+        LD      A,E
+        SUB     20H
+        ADD     A,A
+        ADD     A,A
+        LD      D,A             ; D: the letter's bits, from the top
+        LD      B,6
+PTX3:   SLA     D
+        JR      NC,PTX4
+        LD      A,C
+        RRCA
+        RRCA
+        RRCA
+        AND     1FH
+        ADD     A,WATCHW AND 0FFH
+        LD      L,A
+        LD      A,WATCHW/256
+        ADC     A,0
+        LD      H,A
+        LD      A,C
+        AND     7
+        INC     A
+        LD      E,A
+        LD      A,1
+PTX3A:  RRCA                    ; 80H for bit 0 of the byte, and down
+        DEC     E
+        JR      NZ,PTX3A
+        OR      (HL)
+        LD      (HL),A
+PTX4:   INC     C
+        DJNZ    PTX3
+        RET
+; TALKAT: HL = where the commentary goes now, or Z: nowhere (under the
+; gauge). Keeps BC, E.
+TALKAT: LD      A,(FLAGS)
+        LD      HL,TALKT
+        BIT     5,A             ; FL_PLAY
+        JR      Z,TKA1
+        LD      HL,GBSAVE
+        BIT     6,A             ; FL_GAUGE
+        JR      Z,TKA1
+        XOR     A
+        RET
+TKA1:   OR      1
         RET
 
 ; V: sv, flags, off16, then the scene's bytes from off: off 0 begins a new
@@ -1049,6 +1155,8 @@ FREND:  LD      A,(FIDX)
         LD      A,(FTYPE)
         CP      CS_COMMIT
         JR      Z,FECOM
+        CP      CS_TEXT
+        JP      Z,FETXT
         CP      CS_ERROR
         JR      Z,FEERR
         CP      CS_SCENE
@@ -1094,6 +1202,9 @@ FEC1:   LD      A,(ST+O_SEAT)
         LD      HL,NEVT
         SET     0,(HL)          ; EV_STATE
         JP      FERESET
+FETXT:  LD      HL,NEVT
+        SET     3,(HL)          ; EV_TEXT
+        JP      FERESET
 FEERR:  LD      A,(FA)
         LD      (NERR),A
         LD      HL,NEVT
@@ -1113,9 +1224,11 @@ FESCN:  LD      A,(GSKIP)       ; a scene's piece: taken (so many bytes more of
         ADD     HL,DE
         LD      (SCOFF),HL
         JP      FERESET
-FESCR:  LD      A,(GSKIP)       ; script: a gap, asked again
+FESCR:  LD      A,(GSKIP)       ; script: a gap, asked again; one let go by (a
+        CP      SK_LOUD         ;  screen of words is up) is not
+        JR      Z,FEBAD
         OR      A
-        JR      NZ,FEBAD
+        JP      NZ,FERESET
         LD      A,(FC)          ; its last frame: the segment is whole
         AND     S_LAST_FRAME
         JP      Z,FERESET
@@ -1126,7 +1239,10 @@ FESCR:  LD      A,(GSKIP)       ; script: a gap, asked again
         LD      HL,NEVT
         SET     4,(HL)          ; EV_SCRIPT
         JP      FERESET
-FECRS:  LD      A,(FIDX)        ; a course: how many there are; its record in
+FECRS:  LD      A,(FLAGS)       ; (the waiting room gone: the page is another's)
+        AND     FL_LIST
+        JP      Z,FERESET
+        LD      A,(FIDX)        ; a course: how many there are; its record in
         CP      5
         JP      C,FERESET
         LD      HL,(FA)         ; (FA, FB)

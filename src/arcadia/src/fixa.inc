@@ -130,7 +130,8 @@ SCC1:   LODI,R0 $FF
         STRA,R0 VPOS            ; rows from the top of the screen
         EORZ    R0
         STRA,R0 DCOLOR
-        STRA,R0 GFXMOD
+        STRA,R0 AXSEL           ; (the mux goes to the vertical below: a held
+        STRA,R0 GFXMOD          ;  up must not be read as left)
         STRA,R0 SPRC01
         STRA,R0 SPRC23
         LODI,R3 8

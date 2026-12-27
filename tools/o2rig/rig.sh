@@ -57,6 +57,8 @@ fi
 SCEN=$(realpath -m "$1")
 if [ -n "${FEED:-}" ] && [ "${KEEP:-0}" = 0 ]; then
     ( cd "$HERE/server" && "$RIG/o2live" $FEED -scenario "$SCEN" )
+    # (the room asks: PLAY or WATCH; FIRE takes PLAY)
+    sed -i "1i until TXTM 5 900\nwait 30\npress fire" "$SCEN"
 fi
 
 # FujiNet: the binary and its data, a fresh SD with the appkeys, the config

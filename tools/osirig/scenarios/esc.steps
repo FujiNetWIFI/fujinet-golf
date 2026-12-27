@@ -1,0 +1,26 @@
+; ESC at the question goes back to the rooms; leaving mid-hole asks again on
+; the next room (DEVSET holes=3,bots=0,clock=0)
+wait "GOING INTO" 90
+sleep 1
+key ESC 0.2
+wait "THE ROOMS" 60
+sleep 1
+key SPACE 0.2
+wait "GOING INTO" 30
+sleep 1
+key SPACE 0.2
+wait "GOLF ROOM" 30
+sleep 2
+key SPACE 0.2
+wait "PAR" 60
+sleep 6
+key ESC 0.2
+wait "THE ROOMS" 60
+sleep 1
+key SPACE 0.2
+wait "GOING INTO" 30
+sleep 1
+shot @/again.ppm
+peek @_ovl_loads@ 2
+peek @_ovl_cross@ 1
+pass

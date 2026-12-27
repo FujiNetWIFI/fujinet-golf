@@ -1,0 +1,67 @@
+; WATCH at the question (the room from the appkey, no list first), a
+; spectator from before the start (the host a bot: EXTRA="$OUT/golfbot -wait
+; 100 127.0.0.1:9971 dev1 BOB"; DEVSET holes=3,bots=0,clock=0), a hole's
+; commentary, sit down in the middle of it from the scorecard, play a shot,
+; watch again.
+wait "GOING INTO" 90
+sleep 1
+shot @/w0-ask.ppm
+key A 0.15
+sleep 0.6
+shot @/w1-ask-watch.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
+sleep 3
+shot @/w2-wait.ppm
+peek @_st@ 3
+waitmem @_st@ FF 01 90
+sleep 6
+shot @/w3-hole.ppm
+sleep 7
+shot @/w4-talk.ppm
+sleep 7
+shot @/w5-talk.ppm
+peek @_net_text@ 24
+key S 0.15
+sleep 1.5
+shot @/w6-card-watching.ppm
+peek @_st@ 3
+key W 0.15
+sleep 2
+shot @/w7-card-playing.ppm
+peek @_st@ 3
+key S 0.15
+sleep 1.5
+shot @/w8-back.ppm
+waitmem @_st+9@ FF 01 120
+sleep 3
+shot @/w9-our-shot.ppm
+key SPACE 0.06
+sleep 0.25
+shot @/w10-gauge.ppm
+key SPACE 0.06
+sleep 0.3
+key SPACE 0.06
+sleep 1
+shot @/w11-flight.ppm
+sleep 4
+shot @/w12-after.ppm
+key S 0.15
+sleep 1.5
+key W 0.15
+sleep 2
+shot @/w13-card-watching.ppm
+peek @_st@ 3
+key S 0.15
+sleep 8
+shot @/w14-watching.ppm
+waitmem @_st@ FF 02 300
+sleep 0.7
+shot @/w15-scorecard.ppm
+peek @_net_why@ 4
+peek @_net_resyncs@ 1
+peek @_nst_bad@ 2
+peek @_ovl_loads@ 2
+peek @_ovl_cross@ 1
+dump
+pass

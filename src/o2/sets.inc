@@ -12,7 +12,8 @@
 
     include "row.inc"
 LINES   equ TXROWS-1            ; under the course's name
-NITEMS  equ 1+N_SETTINGS
+NITEMS  equ 2+N_SETTINGS
+YOURS   equ NITEMS-1            ; the last line: playing or watching
 
     PAGE_HEAD
     db e_sets&0FFh              ; E_SETS: from the waiting room
@@ -34,6 +35,9 @@ s_in:
     xget KEY
     inc a
     jz s_stk
+    xrl a,#K_W+1
+    jz s_flip
+    xrl a,#K_W+1
     xrl a,#K_ENT+1
     jz s_btn
     xrl a,#(K_ENT+1)!(K_CLR+1)
@@ -76,6 +80,9 @@ s_stk:
     jb0 s_up
     jb1 s_down
     jz s_rows
+    xget CUR
+    xrl a,#YOURS
+    jz s_you
     call change
 s_rows:
     call tx_next
@@ -85,6 +92,13 @@ s_rows:
     call tx_row
 s_loop:
     jmp s_pass
+s_you:                          ; (a press of the stick, not its repeat)
+    xget REP
+    xrl a,#REP_FIRST
+    jnz s_rows
+s_flip:
+    call you_flip
+    jmp s_rows
 s_up:
     xget CUR
     jz s_rows
@@ -239,6 +253,7 @@ course:
     mov r4,a
     ret
 
+    include "you.inc"
     if $ > 0C00h
     error "sets.inc: page $B has run out"
     endif
@@ -397,6 +412,9 @@ sr_2:
     jz sr_crs
     dec a
     mov r4,a                    ; the setting
+    xrl a,#YOURS-1
+    jz sr_you
+    mov a,r4
     mov r3,a
     call gs_str                 ; its name
     mov a,r4
@@ -421,6 +439,12 @@ sr_fig:
     mov a,r4
     mov r3,a
     jmp num8
+sr_you:                         ; (the host: playing, or he'd not be here)
+    mov r2,#s_youl&0FFh
+    call str
+    mov r1,#WCOLS-7
+    mov r2,#s_playing&0FFh
+    jmp str
 sr_crs:                         ; the course's number, or what is typed of one
     mov r2,#s_crs&0FFh
     call str
@@ -504,6 +528,8 @@ gl_x:
     mov a,r6
     ret
 s_crs:  db "COURS",'E'|80h
+s_youl: db "YO",'U'|80h
+s_playing: db "PLAYIN",'G'|80h
     include "say.inc"
 
     if $ > 0E00h

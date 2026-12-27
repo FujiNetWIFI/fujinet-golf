@@ -340,8 +340,9 @@ strcat: LDA     R8
 sct9:   FRET
 
 ; ak_clear_room: key 0x14 written empty; no room.
-        RFIT    17
+        RFIT    23
 ak_clear_room:
+        SETV    ASKED, 0
         LDI     0
         PUTV    SRVTBL
         LDI     0
@@ -896,6 +897,107 @@ rd9:    STR     R9
         XOR
         BNZ     rd1
         FRET
+
+; ---------------------------------------------------------------------------
+; ask_play -- going into a room: play, or only watch (src/menus.c). 2 8 (or
+;   4 6) choose, PLAY first; 5 takes it (D = 1); 0 goes back (D = 0). New
+;   presses only: the 5 that picked the room is not taken twice.
+; ---------------------------------------------------------------------------
+        RFIT    98
+ask_play:
+        SETV    WATCHING, 0
+        OPN     TOP_SPRHIDE
+        OPN     TOP_CLS
+        SETV    TXM, TM_SET
+        LDR     R8, s_going
+        LDI     TXROW(1)
+        PHI     R9
+        FCALL   txt_ctr
+        LDR     R8, SRVTBL
+        LDI     TXROW(2)
+        PHI     R9
+        FCALL   txt_ctr
+        LDR     R8, s_then5
+        LDI     TXROW(7)
+        PHI     R9
+        FCALL   txt_ctr
+        LDR     R8, s_back0
+        LDI     TXROW(8)
+        PHI     R9
+        FCALL   txt_ctr
+        FCALL   ap_show
+        SETV    KNEW, 0
+        SETV    KNEW+1, 0
+        FJMP    ap_wait
+
+        RFIT    55
+ap_show:
+        FCALL   hl_new
+        SETV    HX, 6
+        LDR     R8, s_aplay
+        FCALL   hl_str
+        LDI     4
+        FCALL   hl_row
+        FCALL   hl_new
+        SETV    HX, 5
+        LDR     R8, s_awatch
+        FCALL   hl_str
+        LDI     5
+        FCALL   hl_row
+        GETV    WATCHING
+        ADI     4
+        FJMP    hl_inv
+
+        RFIT    181
+ap_wait:
+        FCALL   frame
+        FCALL   in_poll
+        GETV    KNEW
+        PUTV    T0
+        SETV    KNEW, 0
+        GETV    KNEW+1
+        PUTV    T1
+        SETV    KNEW+1, 0
+        GETV    T0
+        ANI     1                       ; 0: back
+        BZ      apw1
+        SETV    KEV, NONE
+        LDI     0
+        FRET
+apw1:   GETV    T0
+        ANI     20H                     ; 5: that one
+        BZ      apw2
+        SND     UI_GO
+        SETV    KEV, NONE
+        LDI     1
+        FRET
+apw2:   GETV    T0
+        ANI     14H                     ; 2, 4: play
+        BZ      apw3
+        SETV    T2, 0
+        BR      apw4
+apw3:   GETV    T1
+        ANI     1                       ; 8, 6: watch
+        BNZ     apw3a
+        GETV    T0
+        ANI     40H
+        BZ      ap_wait
+apw3a:  SETV    T2, 1
+apw4:   GETV    T2
+        STR     R2
+        GETV    WATCHING
+        XOR
+        BZ      ap_wait
+        LDN     R2
+        STR     RA
+        SND     UI_TICK
+        FCALL   ap_show
+        BR      ap_wait
+s_going: DB     "GOING INTO", 0
+s_then5: DB     "2 8, THEN 5", 0
+s_back0: DB     "0: BACK", 0
+s_aplay: DB     "PLAY", 0
+s_awatch: DB    "WATCH", 0
 
 ; ---------------------------------------------------------------------------
 ; msg_show -- message MSGID (b6-0) on a cleared screen: its lines (MSGTAB),

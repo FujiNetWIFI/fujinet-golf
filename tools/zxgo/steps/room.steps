@@ -3,8 +3,11 @@
 ; BREAK, the title, BREAK: CONFIG
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
-wait "SPACE: PLAY" 30
+wait "SPACE:PLAY" 30
 sleep 1
 until course_n 2 20
 key P
@@ -54,6 +57,9 @@ key Q
 sleep 0.5
 shot rooms
 text
+key SPACE
+wait "GOING INTO" 60
+sleep 0.5
 key SPACE
 wait "ROOM ROOM2" 20
 sleep 1

@@ -5,6 +5,9 @@ boot
 wait 300
 snap q1-question
 key C
+wait 100
+# (PLAY / WATCH: PLAY)
+press
 until cat_ok 1 3000
 wait 120
 snap q2-composite

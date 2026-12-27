@@ -3,11 +3,14 @@
 ; round's holes six a page; the disc turns them.
 ;
 ;   STANDINGS     1/4   HOLE 1 2 3 4 5 6
-;                       PAR  4 4 3 5 4 4
-;            THRU PAR
+;   (commentary)        PAR  4 4 3 5 4 4
+;            THRU PAR   (commentary)
 ;   THOM        3  +1   THOM 4 5 3 . . .
 ;   BOT PAR     3   E   BOT  4 4 3 . . .
-;   FIRE:GO ON        >   FIRE:GO ON     <>
+;   YOU: PLAYING ^v     YOU: PLAYING ^v
+;   FIRE:GO ON       <>  FIRE:GO ON    <>
+;
+; Up or down stands up to watch, or sits down.
 ;
 ; Ours is in red on the first page, and so is a score under its hole's par
 ; on the others; who leads has a mark on the first page.
@@ -47,6 +50,8 @@ CDR1:   BSTA,UN CPUTS
         BSTA,UN CROWAT
         LODI,R3 TCHEAD-CTXTS
         BSTA,UN CPUTS
+        LODI,R1 1
+        BSTA,UN CSAY
         EORZ    R0              ; the most holes any has played, the best score of
         STRA,R0 CFULL           ;  those who have
         LODI,R0 $FF
@@ -172,8 +177,7 @@ CHO4:   BSTA,UN CHNEXT
         BCFR,EQ CHO3
         BSTA,UN CPADRW
         LODI,R1 2
-        BSTA,UN CROWAT
-        BSTA,UN CPADRW
+        BSTA,UN CSAY
         LODI,R0 SEATRW          ; who plays
         STRA,R0 CROW
         EORZ    R0
@@ -231,8 +235,16 @@ CHO12:  LODA,R0 CSEATX
         COMI,R0 SEATS
         BCFA,EQ CHO5
 
-; CHELP: the last row: what FIRE and the disc do.
+; CHELP: the last two rows: ourselves, what FIRE and the disc do.
 CHELP:  DCOL    TXTI
+        LODI,R1 11
+        BSTA,UN CROWAT
+        BSTA,UN YOUPUT
+        EORZ    R0
+        BSTA,UN DPUTC
+        LODI,R0 GUD
+        BSTA,UN DPUTC
+        BSTA,UN CPADRW
         LODI,R1 12
         BSTA,UN CROWAT
         LODI,R3 TCBACK-CTXTS
@@ -253,6 +265,12 @@ CHP1:   BSTA,UN CPUTS
         LODI,R0 '>'
         BCTA,UN DPUTC
 
+; CSAY: the commentary on row R1, the whole row. Calls three down.
+CSAY:   BSTA,UN CROWAT
+        DCOL    TXTI
+        LODI,R3 0
+        LODI,R1 TEXT_W
+        BCTA,UN SAYPUT          ; tail call
 ; CHBEG: the page's holes begun; CHNEXT: the next, CC EQ past the last.
 ; Leaves. Clobber R0.
 CHBEG:  EORZ    R0
@@ -348,11 +366,21 @@ CTICK:  LODA,R0 CARDUP
         BCFR,EQ CTK1
 CTK0:   LODI,R0 1
         RETC,UN
-CTK1:   LODA,R1 PRVDIR          ; the disc: the other pages
+CTK1:   LODA,R0 SAID            ; new words
+        BCTR,EQ CTK1A
+        CPUT0   SAID
+        BSTA,UN CDRAW
+CTK1A:  LODA,R1 PRVDIR          ; the disc: up, down: ourselves
         EORI,R1 $FF
         LODA,R0 INDIR
         ANDZ    R1
-        TMI,R0  D_RIGHT
+        STRZ    R1
+        ANDI,R1 D_UP|D_DOWN
+        BCTR,EQ CTK1B
+        STRA,R0 CTMP
+        BSTA,UN CHANGE
+        LODA,R0 CTMP
+CTK1B:  TMI,R0  D_RIGHT         ;  left, right: the other pages
         BCFR,EQ CTK2
         BSTA,UN CPAGES
         STRZ    R1

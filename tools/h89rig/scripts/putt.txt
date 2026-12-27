@@ -3,6 +3,9 @@
 # words (feet, the green's fall), the gauge on the putter, the ball holed
 # or left short, and the card.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 press

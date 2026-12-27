@@ -1,6 +1,9 @@
 # A full room (DEVSET=holes=3,bots=7,clock=0): eight seats on the hole and
 # on the card.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 press

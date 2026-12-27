@@ -89,7 +89,7 @@
 #define TXT_CARD   "PAUSE"
 #define TXT_RETURN "1"
 #define TXT_AIM    " \x1E\x1F AIM  \x1C\x1D CLUB  1:HIT  2:MAP"
-#define TXT_WAIT_HOST " FOR THE HOST. 2 + PAUSE: LEAVE"
+#define TXT_WAIT_HOST " WAIT FOR HOST. 2+PAUSE: LEAVE"
 #define TXT_FIRE   "1"
 #define TXT_STICK  "PAD"
 #define TXT_GAP    " "
@@ -128,6 +128,25 @@ extern uint8_t input_digits;
 #define TXT_FIRE   "FIRE"
 #define TXT_STICK  "STICK"
 #define TXT_GAP    "  "
+#endif
+
+/* after " YOU: PLAYING": how to change it (then PLAY or WATCH) */
+#if defined(__NES__) || defined(__SMS__) || defined(__ATARI7800__)      /* (the font's arrows) */
+#define TXT_YOU      "   \x1E\x1F: "
+#define TXT_YOU_CARD "   \x1C\x1D: "
+#elif defined(TMS9918) || defined(__SPECTRUM__) || (defined(_COCO_BASIC_) && !defined(COCO3))
+#define TXT_YOU      "   W: "        /* (32 columns) */
+#define TXT_YOU_CARD TXT_YOU
+#elif defined(__OSIC1P__)
+#define TXT_YOU      " W: "          /* (24) */
+#define TXT_YOU_CARD TXT_YOU
+#else
+#define TXT_YOU      "    LEFT, RIGHT: "
+#if defined(__APPLE2__) || defined(__MSDOS__) || defined(__H89__) || defined(COCO3)
+#define TXT_YOU_CARD "    W: "
+#else
+#define TXT_YOU_CARD "    UP, DOWN: "
+#endif
 #endif
 
 #ifndef TXT_WAIT_HOST           /* a guest's waiting room, in 32 columns */

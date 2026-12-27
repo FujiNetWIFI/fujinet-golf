@@ -34,7 +34,7 @@ farcall:
     mov r6,a
     mov r0,#CURPG
     movx a,@r0
-    mov r0,#OLDPG
+    dec r0                      ; (OLDPG)
     movx @r0,a
     mov a,r7
     call sel_page
@@ -43,8 +43,7 @@ farcall:
     sel mb0
     mov r0,#OLDPG
     movx a,@r0
-    call sel_page
-    ret
+    jmp sel_page
 
 ; poke_at: aim POKE at the fixed half's address r2:A (r2 = $4-$7). Leaves the
 ; register file selecting POKE, so each poke_b after it is one MOVX (and
@@ -62,13 +61,11 @@ poke_at:
     mov a,#FN_REG_POKE_HI
     movx @r0,a
     inc r0
-    mov a,r2
-    add a,#0FCh                 ; - 4: offset from $400
+    mov a,r2                    ; (the cart keeps two bits: $4-$7 are 0-3)
     movx @r0,a
-; poke_sel: select POKE again, the pointer where it was (a reply read or a
-; page switch selects another register). Clobbers A, r0.
+; (poke_at's end: POKE selected, r0 at FN_W_REGDATA when it comes here)
 poke_sel:
-    mov r0,#FN_W_REGSEL
+    dec r0                      ; (FN_W_REGSEL)
     mov a,#FN_REG_POKE
     movx @r0,a
     ret
@@ -102,6 +99,9 @@ NAMES:                          ; the seats' names, NUL padded
     db SEATS*NAME_LEN dup (0)
 SCRIPT:                         ; the shot's segment (a text screen: the course
     db SCRLEN dup (0)           ; and its shape, or most of the scorecard)
+WATCH:                          ; who is watching (CS_TEXT's row 1): what
+    db WATCH_LEN dup (0)        ; follows "WATCHING: ", NUL padded
+WATCHAT equ WATCH-ST            ; (from ST: the pages' `state`)
 
     if $ > 800h
     error "page $7 has left the page"

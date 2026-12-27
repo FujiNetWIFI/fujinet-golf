@@ -4,6 +4,10 @@ wait 900
 btn 0 1
 wait 8
 btn 0 0
+wait 300
+btn 0 1
+wait 8
+btn 0 0
 wait 600
 snap k1-tee
 wait 1300

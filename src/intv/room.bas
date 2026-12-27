@@ -4,17 +4,22 @@
 ' card.bas.)
 '
 ' The waiting room: the course, the eight seats in two columns (a name on
-' its seat's colour; the host's number yellow, ours marked), and four of
-' the eight settings at a time: the disc's up and down move down the
-' list, left and right change a line (the host's alone). On the course's
-' line they step through the library; digits type a course's number, and
-' FIRE or ENTER takes it. FIRE starts the round.
+' its seat's colour; the host's number yellow, ours marked), two of the
+' eight settings at a time, whether we play or watch, and who is watching.
+' The host's disc moves its bar down the list, up and down, and changes a
+' line left and right. On the course's line they step through the library;
+' digits type a course's number, and FIRE or ENTER takes it. FIRE starts
+' the round. Anybody else's bar is on the line that says whether they play:
+' left and right (or W) change that, up and down show the other settings.
 ' ===========================================================================
 
-    CONST N_LINES   = 1 + N_SETTINGS    ' the course, then the settings
+    CONST N_LINES   = 2 + N_SETTINGS    ' the course, the settings, then ours:
+    CONST L_YOU     = 1 + N_SETTINGS    ' do we play or watch
     CONST WT_SEATS  = 3                 ' the seats' first row,
     CONST WT_SETS   = 7                 ' the settings',
-    CONST WT_SHOWN  = 4                 ' ...and how many are in sight
+    CONST WT_SHOWN  = 2                 ' ...and how many are in sight
+    CONST WT_YOU    = 9                 ' do we play,
+    CONST WT_WATCH  = 10                ' who is watching
 
     DIM wt_cur, wt_top, typed_n, wt_asked, wt_pend, wt_host, wt_was, wt_new
     DIM wt_due                          ' 1 + the line of the four whose words are still to draw
@@ -79,7 +84,7 @@ wait_seats: PROCEDURE
     NEXT rmi
 END
 
-' wait_set: the setting in sight on line rmi (0 on) of the four: its
+' wait_set: the setting in sight on line rmi (0 on) of them: its
 ' label, and its value at the row's end.
 wait_set: PROCEDURE
     rmv = wt_top + rmi
@@ -95,17 +100,55 @@ wait_set: PROCEDURE
     GOSUB gfx_cstr
 END
 
+' wait_you: do we play, and how to change it.
+wait_you: PROCEDURE
+    rms = 0
+    IF wt_cur = L_YOU THEN rms = 1
+    rmr = WT_YOU : GOSUB wait_line
+    IF my_seat = NONE THEN
+        PRINT AT WT_YOU * 20 COLOR #clr, "YOU: WATCHING <PLAY>"
+    ELSE
+        PRINT AT WT_YOU * 20 COLOR #clr, "YOU: PLAYING <WATCH>"
+    END IF
+END
+
+' wait_text: who is watching (or that the room is full).
+wait_text: PROCEDURE
+    #adr = WATCHB : cnt = 20 : #loc = WT_WATCH * 20 : #clr = CW_TAN : GOSUB gfx_cstrn
+END
+
+' seat_change: sit down, or stand up and watch. The next state says if
+' there was a seat.
+seat_change: PROCEDURE
+    IF my_seat = NONE THEN
+        watching = 0 : na_act = ACT_SIT
+    ELSE
+        watching = 1 : na_act = ACT_LEAVE
+    END IF
+    na_n = 0 : GOSUB net_act
+    sid = UI_TICK : GOSUB snd_cue
+END
+
+' side_push: val = 1 if the disc went left or right, and neither up nor
+' down with it (a thumb rolling round must not stand us up).
+side_push: PROCEDURE
+    val = 0
+    IF ev_dir = IN_LEFT OR ev_dir = IN_RIGHT THEN
+        IF (inp_dir AND (IN_UP + IN_DOWN)) = 0 THEN val = 1
+    END IF
+END
+
 wait_draw: PROCEDURE
     wt_host = 0
     IF my_seat <> NONE THEN
         IF my_seat = rb(ST + O_HOST) THEN wt_host = 1
     END IF
+    IF wt_host = 0 THEN wt_cur = L_YOU : typed_n = 0
     GOSUB wait_course
     GOSUB wait_seats
-    FOR rmi = 0 TO WT_SHOWN - 1
-        GOSUB wait_set
-    NEXT rmi
-    wt_due = 0
+    GOSUB wait_sets
+    GOSUB wait_you
+    GOSUB wait_text
     row = 11 : val = STIC_BLUE : GOSUB gfx_bar
     IF wt_host THEN
         PRINT AT 220 COLOR CB_WHITE, "FIRE:PLAY  DISC:SET"
@@ -114,6 +157,26 @@ wait_draw: PROCEDURE
     ELSE
         PRINT AT 220 COLOR CB_WHITE, "WAITING FOR THE HOST"
     END IF
+END
+
+wait_sets: PROCEDURE
+    FOR rmi = 0 TO WT_SHOWN - 1
+        GOSUB wait_set
+    NEXT rmi
+    wt_due = 0
+END
+
+' the settings in sight move a row: the rows this pass, the new line's
+' words the next (each is most of a frame's work)
+wait_down: PROCEDURE
+    CALL ROWS_DOWN(WT_SETS, WT_SHOWN - 1)
+    CALL ROW_FILL(WT_SETS, fgbg(0, STIC_BLUE * wt_host))
+    wt_due = 1
+END
+wait_up: PROCEDURE
+    CALL ROWS_UP(WT_SETS + 1, WT_SHOWN - 1)
+    CALL ROW_FILL(WT_SETS + WT_SHOWN - 1, fgbg(0, STIC_BLUE * wt_host))
+    wt_due = WT_SHOWN
 END
 
 wait_enter: PROCEDURE
@@ -189,68 +252,81 @@ wait_frame: PROCEDURE
     IF wt_due THEN rmi = wt_due - 1 : wt_due = 0 : GOSUB wait_set
     wt_was = wt_cur                     ' the cursor as it was; wt_new: 1 the course's line again
     wt_new = 0
+    val = 0
+    IF wt_cur = L_YOU THEN GOSUB side_push
+    IF val <> 0 OR ev_key = 87 THEN     ' W
+        GOSUB seat_change
+        prev_dir = inp_dir
+        RETURN
+    END IF
+    IF wt_host = 0 THEN                 ' up and down: the other settings
+        val = IN_UP : GOSUB rep
+        IF val <> 0 AND wt_top > 0 THEN wt_top = wt_top - 1 : GOSUB wait_down
+        val = IN_DOWN : GOSUB rep
+        IF val <> 0 AND wt_top + WT_SHOWN < N_SETTINGS THEN wt_top = wt_top + 1 : GOSUB wait_up
+        prev_dir = inp_dir
+        RETURN
+    END IF
     val = IN_UP : GOSUB rep
     IF val <> 0 AND wt_cur > 0 THEN wt_cur = wt_cur - 1
     val = IN_DOWN : GOSUB rep
     IF val <> 0 AND wt_cur + 1 < N_LINES THEN wt_cur = wt_cur + 1
-    IF wt_host THEN
-        IF wt_asked = 0 THEN            ' the host wants the list of courses
-            wt_asked = 1
-            #val = 0 : GOSUB net_courses
+    IF wt_asked = 0 THEN                ' the host wants the list of courses
+        wt_asked = 1
+        #val = 0 : GOSUB net_courses
+    END IF
+    IF wt_pend <> 0 AND course_n <> 255 THEN        ' the page we stepped onto came
+        IF course_n THEN
+            rmi = 0
+            IF wt_pend = 2 THEN rmi = course_n - 1
+            #rmn = rb(COURSES + rmi * COURSE_REC) + rb(COURSES + rmi * COURSE_REC + 1) * 256
+            GOSUB wait_pick
         END IF
-        IF wt_pend <> 0 AND course_n <> 255 THEN        ' the page we stepped onto came
-            IF course_n THEN
-                rmi = 0
-                IF wt_pend = 2 THEN rmi = course_n - 1
-                #rmn = rb(COURSES + rmi * COURSE_REC) + rb(COURSES + rmi * COURSE_REC + 1) * 256
-                GOSUB wait_pick
-            END IF
-            wt_pend = 0
-        END IF
-        IF ev_key >= 48 AND ev_key <= 57 AND typed_n < 4 THEN
-            IF typed_n THEN #typed = #typed * 10 + ev_key - 48 ELSE #typed = ev_key - 48
-            typed_n = typed_n + 1
-            wt_cur = 0                  ' (the number is typed on the course's line)
+        wt_pend = 0
+    END IF
+    IF ev_key >= 48 AND ev_key <= 57 AND typed_n < 4 THEN
+        IF typed_n THEN #typed = #typed * 10 + ev_key - 48 ELSE #typed = ev_key - 48
+        typed_n = typed_n + 1
+        wt_cur = 0                  ' (the number is typed on the course's line)
+        wt_new = 1
+    ELSEIF ev_key = KEY_BACK AND typed_n > 0 THEN
+        #typed = #typed / 10
+        typed_n = typed_n - 1
+        wt_new = 1
+    ELSEIF (ev_btn AND BTN_FIRE) <> 0 OR ev_key = KEY_RETURN THEN
+        IF typed_n THEN
+            #rmn = #typed : GOSUB wait_pick
+            typed_n = 0
             wt_new = 1
-        ELSEIF ev_key = KEY_BACK AND typed_n > 0 THEN
-            #typed = #typed / 10
-            typed_n = typed_n - 1
-            wt_new = 1
-        ELSEIF (ev_btn AND BTN_FIRE) <> 0 OR ev_key = KEY_RETURN THEN
-            IF typed_n THEN
-                #rmn = #typed : GOSUB wait_pick
-                typed_n = 0
-                wt_new = 1
-            ELSE
-                na_act = ACT_START : na_n = 0 : GOSUB net_act
-                sid = UI_GO : GOSUB snd_cue
-            END IF
         ELSE
-            rmk = 255
-            val = IN_LEFT : GOSUB pressed
-            IF val THEN rmk = 0
-            val = IN_RIGHT : GOSUB pressed
-            IF val THEN rmk = 1
-            IF rmk <> 255 THEN
-                IF wt_cur = 0 THEN
-                    GOSUB wait_near
-                    GOSUB wait_pick
+            na_act = ACT_START : na_n = 0 : GOSUB net_act
+            sid = UI_GO : GOSUB snd_cue
+        END IF
+    ELSE
+        rmk = 255
+        val = IN_LEFT : GOSUB pressed
+        IF val THEN rmk = 0
+        val = IN_RIGHT : GOSUB pressed
+        IF val THEN rmk = 1
+        IF rmk <> 255 AND wt_cur <> L_YOU THEN
+            IF wt_cur = 0 THEN
+                GOSUB wait_near
+                GOSUB wait_pick
+            ELSE
+                val = wt_cur - 1 : GOSUB cat_count
+                rmi = rb(ST + O_SET + wt_cur - 1)
+                IF rmk THEN
+                    rmi = rmi + 1
+                    IF rmi >= cnt THEN rmi = 0
+                ELSEIF rmi THEN
+                    rmi = rmi - 1
                 ELSE
-                    val = wt_cur - 1 : GOSUB cat_count
-                    rmi = rb(ST + O_SET + wt_cur - 1)
-                    IF rmk THEN
-                        rmi = rmi + 1
-                        IF rmi >= cnt THEN rmi = 0
-                    ELSEIF rmi THEN
-                        rmi = rmi - 1
-                    ELSE
-                        rmi = cnt - 1
-                    END IF
-                    POKE RAWB + 3, wt_cur - 1
-                    POKE RAWB + 4, rmi
-                    na_act = ACT_SET : na_n = 2 : GOSUB net_act
-                    sid = UI_TICK : GOSUB snd_cue
+                    rmi = cnt - 1
                 END IF
+                POKE RAWB + 3, wt_cur - 1
+                POKE RAWB + 4, rmi
+                na_act = ACT_SET : na_n = 2 : GOSUB net_act
+                sid = UI_TICK : GOSUB snd_cue
             END IF
         END IF
     END IF
@@ -259,34 +335,33 @@ wait_frame: PROCEDURE
         IF typed_n <> 0 AND wt_cur <> 0 THEN typed_n = 0
         sid = UI_TICK : GOSUB snd_cue
         ' the cursor's bar off the line it left and onto the one it came
-        ' to; the four settings in sight follow it, a row at a time
+        ' to; the settings in sight follow it, a row at a time
         IF wt_was = 0 THEN
             CALL ROW_BG(1, 0)
+        ELSEIF wt_was = L_YOU THEN
+            CALL ROW_BG(WT_YOU, 0)
         ELSE
             CALL ROW_BG(WT_SETS + wt_was - 1 - wt_top, 0)
         END IF
         IF wt_cur = 0 THEN
-            CALL ROW_BG(1, wt_host)
-            IF wt_top THEN              ' (a number typed from down the list: the first four again)
+            CALL ROW_BG(1, 1)
+            IF wt_top THEN              ' (a number typed from down the list: the first again)
                 wt_top = 0
-                FOR rmi = 0 TO WT_SHOWN - 1
-                    GOSUB wait_set
-                NEXT rmi
+                GOSUB wait_sets
             END IF
-        ELSEIF wt_cur - 1 < wt_top THEN
-            ' the list moves a row: the rows this pass, the new line's
-            ' words the next (each is most of a frame's work)
-            wt_top = wt_cur - 1
-            CALL ROWS_DOWN(WT_SETS, WT_SHOWN - 1)
-            CALL ROW_FILL(WT_SETS, fgbg(0, STIC_BLUE))
-            wt_due = 1
-        ELSEIF wt_cur - 1 >= wt_top + WT_SHOWN THEN
-            wt_top = wt_cur - WT_SHOWN
-            CALL ROWS_UP(WT_SETS + 1, WT_SHOWN - 1)
-            CALL ROW_FILL(WT_SETS + WT_SHOWN - 1, fgbg(0, STIC_BLUE))
-            wt_due = WT_SHOWN
-        ELSE
+        ELSEIF wt_cur = L_YOU THEN
+            CALL ROW_BG(WT_YOU, 1)
+        ELSEIF wt_cur - 1 >= wt_top AND wt_cur - 1 < wt_top + WT_SHOWN THEN
             CALL ROW_BG(WT_SETS + wt_cur - 1 - wt_top, 1)
+        ELSEIF wt_cur = wt_top THEN
+            wt_top = wt_cur - 1
+            GOSUB wait_down
+        ELSEIF wt_cur - 1 = wt_top + WT_SHOWN THEN
+            wt_top = wt_cur - WT_SHOWN
+            GOSUB wait_up
+        ELSE                            ' (it was scrolled away while we watched)
+            IF wt_cur > WT_SHOWN THEN wt_top = wt_cur - WT_SHOWN ELSE wt_top = 0
+            GOSUB wait_sets
         END IF
     END IF
     IF wt_new THEN GOSUB wait_course

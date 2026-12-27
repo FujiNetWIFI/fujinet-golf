@@ -3,6 +3,8 @@
 # the rigs' hook for a minute and a half; then what the link went through.
 # Every scene shown on the way is held to what the server sent.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 1 2400
 setvar play_auto 2
 btn T

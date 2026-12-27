@@ -302,6 +302,15 @@ HOLEVN  EQU     RAMNEXT-MODE
         VAR     SWINGT,1
         VAR     BSIZE,1
         VAR     NPLAYED,1       ; the rigs': segments played
+; the server's words and who we are in the room (fixb.inc; kept: JOINAS)
+        VAR     TALK,TEXT_W+1   ; the commentary (ASCII, NUL-ended)
+        VAR     WATCHW,TEXT_W+1 ;  who is watching: TALK + 17
+        VAR     SAID,1          ; b0, b1: a new row of them, not yet shown
+        VAR     TNEW,TEXT_W     ; a W frame's letters, until its sums are seen
+        VAR     TROW,1          ;  and its row
+        VAR     JOINAS,1        ; 0 not asked, 1 to play, 2 to watch
+        VAR     ASKING,1        ; the question is up (the rigs')
+        VAR     ROTPH,1         ; the waiting room's last row: help, watchers
 CLVARS  EQU     RAMNEXT-CL_LO
 CL_END  EQU     RAMNEXT
 
@@ -339,6 +348,12 @@ CH_END  EQU     RAMNEXT
         ENDIF
         IF      ((MYNAME-$0600)&$FF)+NAME_LEN > $FF
         ERROR   "MYNAME crosses a 256: CPUTR can't index it"
+        ENDIF
+        IF      (WATCHW <> TALK+TEXT_W+1) || (SAID <> WATCHW+TEXT_W+1)
+        ERROR   "TXTCLR: TALK, WATCHW, SAID must be one run"
+        ENDIF
+        IF      (((TALK-$0600)&$FF)+2*TEXT_W+2 > $FF) || (((TNEW-$0600)&$FF)+TEXT_W > $FF)
+        ERROR   "the words cross a 256"
         ENDIF
         IF      (ROOM_REC*MAX_ROOMS) > STATE_LEN
         ERROR   "the room list doesn't fit in ST"

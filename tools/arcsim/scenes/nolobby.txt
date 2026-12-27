@@ -20,6 +20,19 @@ text
 press down
 wait 10
 press fire
+until ASKING 1 600
+wait 20
+snap askplay
+text
+press clr
+wait 200
+snap askback
+text
+until ASKING 0 600
+press fire
+until ASKING 1 600
+wait 20
+press fire
 until SHOWN 1 600
 wait 60
 snap room

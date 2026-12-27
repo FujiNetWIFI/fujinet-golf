@@ -10,6 +10,12 @@
 ;   THOMAS 142Y FWY   another's shot
 ;   1W POWER  85%     the gauge up
 ;   ON THE FAIRWAY    what the last shot did, whose and how far over it
+;
+; The server's commentary (TALK) has the last shot's place: a line of 15 or
+; fewer under the hole's row, one of 16 on both, broken at a space. Our own
+; aim and gauge keep the rows; with no words, what the shot did, as before.
+
+WCOLS   EQU     15              ; a row's letters
 
         BCTA,UN HUD             ; E_HUD
         BCTA,UN PWRNUM          ; E_PWR
@@ -36,6 +42,8 @@ HSC2:   STRA,R0 SCR-1,R3
         STRA,R0 SCR2+(WORDROW-13)*16
         LODI,R0 FGFXMOD
         STRA,R0 GFXMOD
+        EORZ    R0              ; (the pot's axis: vertical, as the mux now)
+        STRA,R0 AXSEL
         LODI,R0 FBGCOL
         STRA,R0 BGCOL
         LODI,R0 FVPOS
@@ -70,7 +78,15 @@ HUD:    LODI,R0 WRDI
 HUDA:   LODA,R0 LEAVEJ
         BCFR,EQ HUD0
         LODA,R0 MSGJ
-        BCFA,EQ MSGHDR
+        BCTR,EQ HUD0
+        LODA,R0 TALK            ; no words: what the shot did
+        BCTA,EQ MSGHDR
+        LODA,R0 MODE            ; words, unless the rows are our shot's; ones
+        COMI,R0 P_AIM           ;  too long for one row take both (the short
+        BCTR,EQ HUD0            ;  ones go under the hole's: WORDS)
+        LODI,R3 TEXT_W-1
+        LODA,R0 TALK,R3
+        BCFA,EQ TALK2
 HUD0:   LODI,R1 HEADROW
         BSTA,UN DPOS
         LODI,R2 0
@@ -156,7 +172,20 @@ WRD3:   BSTA,UN CLUBN
         BSTA,UN DPUTC
         LODI,R3 W_POWER
         BCTA,UN WRDEND
-WRD4:   LODA,R1 ST+O_SUBJECT    ; nobody's shot
+WRD4:   LODA,R0 MSGJ            ; the commentary, for a while
+        BCTR,EQ WRD4A
+        LODA,R0 TALK
+        BCTR,EQ WRD4A
+        LODA,R0 MODE
+        COMI,R0 P_AIM
+        BCTR,EQ WRD4A
+        BSTA,UN COLON
+        LODI,R3 0
+        LODI,R1 WCOLS
+        BSTA,UN SAYPUT
+        LODI,R3 W_SAY
+        BCTA,UN WRDEND
+WRD4A:  LODA,R1 ST+O_SUBJECT    ; nobody's shot
         LODI,R3 W_NONE
         COMI,R1 SEATS
         BCFA,LT WRDEND
@@ -201,6 +230,42 @@ WRDEND: STRA,R3 T0              ; blanks to the row's end
         LODA,R0 T0
         CPUT    WORDSW
         RETC,UN
+
+; TALK2: a line of 16 letters on the two rows, broken at its last space.
+TALK2:  BSTR,UN COLON
+        LODI,R3 TEXT_W-1
+TK1:    LODA,R0 TALK,R3
+        COMI,R0 $20
+        BCTR,EQ TK2
+        SUBI,R3 1
+        BCFR,EQ TK1
+        LODI,R3 WCOLS
+TK2:    STRA,R3 T0
+        LODI,R1 HEADROW
+        BSTA,UN DPOS
+        LODI,R2 0
+        LODA,R1 T0
+        LODI,R3 0
+        BSTA,UN SAYPUT
+        LODI,R1 16
+        BSTA,UN PADTO
+        LODI,R1 WORDROW
+        BSTA,UN DPOS
+        LODI,R2 0
+        LODA,R3 T0
+        ADDI,R3 1
+        LODI,R1 WCOLS
+        BSTA,UN SAYPUT
+        LODI,R3 W_SAY
+        BCTA,UN WRDEND
+; COLON: the words' colon drawn where the green's fall goes (no putt's row
+; shows with them). Leaf. Clobbers R0, R3.
+COLON:  LODI,R3 8
+COL1:   LODA,R0 COLART-1,R3
+        STRA,R0 UDC+40-1,R3
+        BDRR,R3 COL1
+        RETC,UN
+COLART: DB      $00,$00,$18,$18,$00,$18,$18,$00
 
 ; MSGHDR: what the last shot did: whose, how far, then what.
 MSGHDR: LODI,R1 HEADROW

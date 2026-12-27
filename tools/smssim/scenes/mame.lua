@@ -21,9 +21,13 @@ _G.keep = emu.add_machine_frame_notifier(function()
     if frame < 900 then return end              -- (the BIOS)
     if frame == 900 then manager.machine.video:snapshot() end
     if frame == 960 then
+        button:set_value(1)             -- (PLAY or WATCH: PLAY)
+    elseif frame == 966 then
+        button:set_value(0)
+    elseif frame == 1100 then
         mem:write_u8(syms["_play_auto"], 2)
         button:set_value(1)
-    elseif frame == 966 then
+    elseif frame == 1106 then
         button:set_value(0)
     end
     if frame % 600 == 0 then manager.machine.video:snapshot() end

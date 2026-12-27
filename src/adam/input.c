@@ -13,12 +13,13 @@
  */
 #include "input.h"
 #include "adam.h"
+#include "plat.h"
 
 uint8_t inp_dir, inp_btn, ev_btn, ev_key;
 uint8_t inp_hook, inp_hook_dir, inp_hook_btn, inp_hook_key;
 
 static uint8_t btn_prev, btn_latch, key_latch, pad_prev = 0x0F;
-static uint8_t held_dir, held_t, space_t;
+static uint8_t held_dir, held_t, space_t, counted;   /* (counted: in this frame) */
 
 #define K_UP     0xA0
 #define K_RIGHT  0xA1
@@ -41,7 +42,10 @@ static void latch(uint8_t c)
 /* A character from the keyboard, if one came. */
 static void typed(void)
 {
-    uint8_t c = eos_kbd_end();
+    uint8_t c;
+    if (key_latch != KEY_NONE)
+        return;                 /* the last is not taken yet: this one waits */
+    c = eos_kbd_end();
     if (c == 0)
         return;                 /* still waiting */
     eos_kbd_start();
@@ -75,15 +79,18 @@ static uint8_t pad_key(uint8_t k)
 
 void input_poll(void)
 {
-    uint8_t dir = 0, btn = 0, j, k;
+    uint8_t dir = 0, btn = 0, j, k, count;
 
     typed();
+    /* (polled more than once a frame while a picture comes: tap()) */
+    count = counted != (uint8_t)frame_count;
+    counted = (uint8_t)frame_count;
     if (held_t) {
-        --held_t;
+        held_t -= count;
         dir = held_dir;
     }
     if (space_t) {
-        --space_t;
+        space_t -= count;
         btn = 1;
     }
     joy_read();

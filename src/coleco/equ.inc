@@ -48,6 +48,7 @@
         defc    VIEW_PAR = 73
         defc    SCRIPT_BUF = 512        ; the script buffer, in the VRAM
         defc    COLS = 32
+        defc    TEXT_W = COLS-1         ; letters in a row of the server's words (HELLO)
 
 ; ---- the VRAM we keep things in (tms.inc: VR_FREE1 1B80h-1FFFh, VR_FREE2 3A80h-3FFFh)
         defc    ST_V = VR_FREE1         ; the STATE, STATE_LEN (363) bytes: to 1CEAh

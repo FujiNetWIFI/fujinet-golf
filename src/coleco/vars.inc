@@ -67,11 +67,12 @@ cfirst: defs    2                       ; the page of the course list held: its 
 ctotal: defs    2                       ;  how many courses there are,
 cn:     defs    1                       ;  the page's records (FFh: asked, not here yet),
 cnum:   defs    16                      ;  their numbers
+ntext:  defs    N_TEXTS*(TEXT_W+1)      ; the server's words (W), each NUL-ended
 net_end:
 fn:     defs    1                       ; the frame being applied: its length; a place in it
 fi:     defs    1
 rawn:   defs    1                       ; a frame of ours: its length, and it
-rawbuf: defs    1+HELLO_LEN+2
+rawbuf: defs    1+HELLO_LEN_TXT+2
 fbuf:   defs    128                     ; a frame of the server's, decoded
 net_resyncs: defs 1                     ; (for the rigs: how often a frame was lost, and why)
 net_why: defs   4
@@ -83,6 +84,8 @@ sbuf:   defs    SEAT_REC                ; a seat's
 shown:  defs    1                       ; main.asm: the room's screen (S_*)
 shphase: defs   1                       ;  and the phase it was made for
 catok:  defs    1                       ; the CATALOG's sum was looked at
+watching: defs  1                       ; 1: we go in (again) to watch
+roomask: defs   1                       ; this room's PLAY or WATCH is answered
 cur:    defs    1                       ; the waiting room: the host's line,
 typed:  defs    2                       ;  a course's number being typed,
 typedn: defs    1                       ;  its digits,

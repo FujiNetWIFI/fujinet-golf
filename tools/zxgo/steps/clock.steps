@@ -1,8 +1,11 @@
 ; the shot clock (DEVSET clock=1): nobody plays our shot in time
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
-wait "SPACE: PLAY" 30
+wait "SPACE:PLAY" 30
 sleep 1
 key SPACE
 until st+10 1 60

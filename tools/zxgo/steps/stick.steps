@@ -2,8 +2,11 @@
 ; setting, FIRE to start, the club, the aim, a swing in three presses
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
-wait "SPACE: PLAY" 30
+wait "SPACE:PLAY" 30
 sleep 1
 expect kb_kempston 1
 key JOYRIGHT

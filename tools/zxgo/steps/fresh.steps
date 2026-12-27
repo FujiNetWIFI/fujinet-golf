@@ -17,7 +17,10 @@ shot rooms
 key A
 sleep 0.3
 key SPACE
-wait "SPACE: PLAY" 30
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
+wait "SPACE:PLAY" 30
 sleep 1
 shot room
 key SPACE

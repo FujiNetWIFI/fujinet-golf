@@ -1,7 +1,7 @@
 # the Adam started by itself (NAME= ROOM= for rig.sh: no lobby keys): the
 # title, the name typed, the room list; then the host's waiting room: a
 # setting changed, a course picked by its number, ESC back to the rooms
-wait 900
+wait 1500
 shot m1-title.ppm
 key 32
 wait 120
@@ -20,6 +20,16 @@ key 0xA2
 wait 30
 shot m5-room2.ppm
 key 13
+wait 90
+shot m5-ask.ppm
+key 27
+wait 600
+shot m5-back.ppm
+key 13
+wait 90
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until _net_heard 1 2000
 wait 240
 shot m6-wait.ppm

@@ -32,6 +32,8 @@ disc S
 wait 10
 snap 06-rooms-third
 btn T
+until GOING INTO 900
+btn T
 untilvar shown 1 900
 wait 30
 snap 07-waiting

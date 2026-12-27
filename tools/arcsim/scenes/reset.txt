@@ -1,7 +1,10 @@
 # RESET in the middle of a round, again and again until ARCSIM_SECONDS (the
 # script starts over with the machine): the seat back each time
 test 2
-wait 420
+until ASKING 1 2400
+wait 10
+press fire
+wait 300
 press fire
 until VWHOLE 1 2400
 wait 200

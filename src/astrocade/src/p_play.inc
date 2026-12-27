@@ -21,6 +21,7 @@
         JP      PSTATE          ; E_STATE
         JP      PFRAME          ; E_TICK
         JP      PESC            ; E_PESC: C: A = 1 if it closed something
+        JP      PTEXTEV         ; E_TEXT
 
 P_IDLE  EQU     0
 P_AIM   EQU     1
@@ -34,6 +35,7 @@ AIM_FIRST EQU   12              ; sixtieths the handle is held before the mark r
 SWING_FRAMES EQU 10             ; the golfer's downswing
 EDGE_HOLD EQU   24              ; the handle held at the picture's edge this long turns the view
 MSG_SHOW EQU    45              ; what the last shot did stays this long, four frames a count
+TALK_SHOW EQU   90              ;  ...the commentary, longer to be read
 KNOB_MIN EQU    2               ; the knob's least move that counts
 K_MAP   EQU     5               ; the keypad's 5: the hole from above
 K_CARD  EQU     K_ENT           ; =: the scorecard
@@ -266,6 +268,7 @@ W_MSG   EQU     2
 W_NONE  EQU     3
 W_MINE  EQU     4
 W_OTHER EQU     5
+W_TALK  EQU     6
 WORDS:  CALL    WKIND
         LD      (TMP0),A        ; TMP0: which it is
         LD      DE,0
@@ -303,6 +306,8 @@ WRD0A:  LD      A,(HL)
         LD      A,1
         LD      (TX5),A
         LD      A,(TMP0)
+        CP      W_TALK
+        JP      Z,WTALK
         CP      W_POWER
         JP      Z,WPOWER
         CP      W_MSG
@@ -477,6 +482,33 @@ WEND:   XOR     A
         LD      (TX5),A
         RET
 
+; the commentary, in the row's middle
+WTALK:  LD      HL,GBSAVE
+        LD      D,WORDLN
+        LD      C,T_WHITE
+        CALL    CENTRE
+        JP      WEND
+; TALKQ: NZ if there is commentary to show.
+TALKQ:  LD      A,(WFLG)
+        AND     WF_TALK
+        RET     Z
+        LD      A,(GBSAVE)
+        OR      A
+        RET
+; PTEXTEV: the server's words came: the commentary is said a while, in the
+; place of what the last shot did (our own aim, club and power keep the row).
+PTEXTEV: LD     A,(CARDUP)
+        OR      A
+        JR      Z,PTV1
+        GOPAGE  PG_CARD,E_TEXT
+        RET
+PTV1:   CALL    TALKQ
+        JR      Z,PTV2
+        LD      A,TALK_SHOW
+        LD      (MSGTM),A
+PTV2:   LD      HL,0            ; (the row is drawn again, whatever it is)
+        LD      (HSUM+2),HL
+        JP      WORDS
 ; WKIND: A = which row of words it is (W_*).
 WKIND:  LD      A,(PMODE)
         CP      P_UP
@@ -488,7 +520,14 @@ WKP:    LD      A,W_POWER
 WK1:    LD      A,(MSGTM)
         OR      A
         JR      Z,WK2
-        LD      A,(ST+O_MSG)
+        CALL    TALKQ
+        JR      Z,WK1A
+        LD      A,(PMODE)       ; (our own shot: the row is ours)
+        OR      A
+        JR      NZ,WK2
+        LD      A,W_TALK
+        RET
+WK1A:   LD      A,(ST+O_MSG)
         OR      A
         JR      Z,WK2
         LD      A,(ST+O_MSG_SEAT)
@@ -799,7 +838,11 @@ BST4:   GOPAGE  PG_VIEW,E_GUP
 ; words was up, or the words went over it) it is asked for again: RESYNC
 ; brings the state, the scene and any script, whole.
 PICSCR: CALL    PLAYUP
-        XOR     A
+        CALL    TALKQ           ; (the commentary that came along: said)
+        JR      Z,PIC0
+        LD      A,TALK_SHOW
+        LD      (MSGTM),A
+PIC0:   XOR     A
         LD      (VWHOLE),A
         LD      (TDRAWN),A
         LD      (GFON),A
@@ -897,6 +940,8 @@ PTOTH:  LD      A,(PMODE)       ; no longer ours (the clock, or the hole ended)
         JR      Z,PT2
 PT1:    XOR     A
         LD      (PMODE),A
+        DEC     A               ; (stood up in our turn and sat down again: our
+        LD      (SHOTKEY),A     ;  aim begins anew)
         CALL    BAROFF
 PT2:    LD      A,(PMODE)       ; our swing was answered and there is nothing to play: aim again
         CP      P_SENT

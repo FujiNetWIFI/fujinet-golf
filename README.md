@@ -27,9 +27,9 @@ art, the words and the sounds are original. No real course is copied.
 Pick FujiNet Golf in the FujiNet lobby, or boot
 `tnfs://apps.irata.online/fujinet-golf/atari/golf.atr` (48K, no cartridge;
 the 5200's cartridge image is `.../fujinet-golf/atari5200/golf.a52`). Your
-own build is `r2r/atari/golf.atr`. From the lobby the game sits you
-straight down in the room you picked; started by itself it asks your name
-and lists the server's rooms.
+own build is `r2r/atari/golf.atr`. From the lobby the game goes
+straight to the room you picked; started by itself it asks your name and
+lists the server's rooms.
 
 **The waiting room.** The first to sit down is the host. The host's stick
 moves down the list and changes a line: the course (left and right step
@@ -38,10 +38,26 @@ front nine, back nine, three), PLAY (IN TURN, or ALL AT ONCE for a quicker
 round), how many bots and how good, the wind, the shot clock, gimmes, and
 whether greens tilt. FIRE starts the round. ESC leaves.
 
+**Playing or watching.** Going into a room the game asks: PLAY or WATCH.
+Change your mind on the YOU line in the waiting room (left or right), or in
+the middle of a round on the scorecard (up or down); `W` does it on a
+keyboard (the Studio II's keys are 4 and 6, and 2 and 8). Get up during a
+round and a bot plays your card on; sit down again and it is yours.
+Somebody new gets a free seat, or a bot's with its card. With every seat
+taken by people you keep watching. A round needs at least one player to
+start it.
+
+**The commentary.** The row under the picture that says what the last shot
+did is the server's play by play, for players and watchers alike: a big
+drive, a putt for birdie, who leads after each hole, who won. The scorecard
+shows the latest too. Where the row is also the one that says whose shot it
+is (the Astrocade, the Channel F, the Intellivision, the 2600, the Odyssey
+2), a line stays a few seconds.
+
 **A hole.** The picture is the hole from behind your ball. Above it: the
 hole, its par and length, the wind and where it blows in this view. Under
 it: whose shot, the distance to the pin, the lie; the club and how far it
-carries; the last shot's result.
+carries; the commentary.
 
 | | |
 |---|---|
@@ -249,9 +265,10 @@ wind and the shot clock; then the club and how far it goes, and the way to
 the pin. The stick aims (held at the picture's edge it turns the view), up and
 down pick the club, the button swings: once to start, once for the power,
 once at the line. On the keyboard `M` is the hole from above, and back, `S`
-the scorecard, and back; CLR goes back, and twice on the hole leaves the
-round; a name is typed. In the waiting room up and down go through the course
-and the host's settings, left and right change them, a course's number can be
+the scorecard, and back (the stick goes through its pages; the last says who you are
+and who is watching); CLR goes back, and twice on the hole leaves the round; a
+name is typed. In the waiting room up and down go through the course and the
+host's settings, left and right change them, a course's number can be
 typed, and the button starts the round.
 
 **On the NES** (an image for the FujiNet cartridge;
@@ -495,12 +512,16 @@ defaults to `us`.
 - `tools/a2rig/rig.sh SCRIPT OUT`: the Apple II client live (AppleWin's
   core with a FujiNet in it, from fujinet-go-apple2-desktop) against a
   private `golfd`. `MODE=hgr` or `dhgr` picks the program.
+- A rig's `watch` script (the Arcadia's is `spectate`; not every rig has
+  one) takes WATCH at the question, watches a round from before its start,
+  sits down in the middle of it from the scorecard, plays a shot and
+  watches again. The other scripts take PLAY, with one more FIRE.
 - `tools/gsrig/rig.sh SCRIPT OUT`: the IIgs client live (GSplus's core with
   the same FujiNet in it) against a private `golfd`; `ROMVER=3` for a ROM 03.
   `server/cmd/gscheck` holds all of the screen's memory to the server's
   model: `-make` writes a script of random things to ask of a TEST=1 disk
   (`DISK=r2r/apple2-test/golf.po MAPFILE=build/apple2-test/golf-gs.map
-  FAST=1 ROOM=`), then checks what came; `-live -lag 5` checks every frame
+  FAST=1 ROOM=`), then checks what came; `-live -lag 7` checks every frame
   of `scripts/round.txt` or `swing.txt`.
 - `make fixture && make adam TEST=1 && tools/tmssim/refcheck.sh adam
   r2r/adam-test/golf.ddp build/adam-test/golf.map` (and `make coleco TEST=1`,

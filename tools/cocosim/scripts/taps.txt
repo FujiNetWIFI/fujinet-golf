@@ -1,0 +1,89 @@
+# A short up/down and W on the scorecard while the next hole's picture arrives.
+boot
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 250
+press
+until cat_ok 1 3000
+wait 120
+press
+until st 1 3000
+until view_whole 1 3000
+poke play_auto 1
+until st 2 30000
+poke play_auto 0
+wait 120
+press
+until st 1 6000
+wait 6
+key S
+until card_up 1 600
+wait 30
+peek card_up
+peek view_whole
+hold u
+wait 4
+hold none
+peek view_whole
+wait 400
+peek my_seat
+snap t0-a
+key W
+wait 400
+peek my_seat
+snap t0-b
+key S
+wait 100
+poke play_auto 1
+until st 2 30000
+poke play_auto 0
+wait 120
+press
+until st 1 6000
+wait 6
+key S
+until card_up 1 600
+wait 30
+peek card_up
+peek view_whole
+tap w 4
+peek view_whole
+wait 400
+peek my_seat
+snap t1-a
+hold d
+wait 3
+hold none
+wait 400
+peek my_seat
+snap t1-b
+key S
+wait 100
+poke play_auto 1
+until st 2 30000
+poke play_auto 0
+wait 120
+press
+until st 1 6000
+wait 6
+key S
+until card_up 1 600
+wait 30
+peek card_up
+peek view_whole
+hold d
+wait 3
+hold none
+peek view_whole
+wait 400
+peek my_seat
+snap t2-a
+key W
+wait 400
+peek my_seat
+snap t2-b
+key S
+wait 100
+poke play_auto 1
+peek net_resyncs

@@ -1,0 +1,72 @@
+# PLAY: the host's waiting room, the bar down to the YOU line, left and
+# right there, back; a setting changed; W; the start; a whole hole
+start
+wait 240
+snap b0-ask
+type \x20
+until cat_ok 1 3000
+wait 200
+snap b1-host
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+keyname down
+wait 12
+wait 60
+snap b2-you-bar
+keyname right
+wait 200
+snap b3-watching
+peek my_seat
+keyname left
+wait 200
+snap b4-playing
+peek my_seat
+type w
+wait 200
+snap b5-w-watching
+type w
+wait 200
+snap b6-w-playing
+peek my_seat
+keyname up
+wait 30
+keyname up
+wait 30
+keyname right
+wait 120
+snap b7-setting
+type \x20
+until st 1 3000
+until view_whole 1 3000
+wait 200
+snap b8-hole
+poke play_auto 1
+wait 500
+snap b9-flight
+wait 600
+snap b10-talk
+until st 2 20000
+wait 90
+snap b11-card
+peek net_resyncs
+peek net_why 4

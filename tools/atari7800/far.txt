@@ -10,6 +10,7 @@
 0 play_state
 0 play_frame
 0 play_script
+0 play_text
 0 play_esc
 # bank 1: the waiting room and the scorecard (src/room.c)
 1 wait_enter
@@ -19,9 +20,12 @@
 1 card_state
 1 card_frame
 1 card_draw
+1 wait_text
+1 card_text
 # bank 2: the menus (src/menus.c), the appkeys (src/appkey.c)
 2 name_entry
 2 room_list
+2 ask_play
 2 title
 2 appkey_load
 2 appkey_clear_room

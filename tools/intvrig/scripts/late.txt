@@ -4,6 +4,8 @@
 # comes (the rigs' hook plays them), the scorecards, and the waiting room
 # when the round is over.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 2 3000
 untilvar view_whole 1 1500
 wait 60

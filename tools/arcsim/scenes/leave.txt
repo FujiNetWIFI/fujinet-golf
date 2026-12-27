@@ -1,4 +1,7 @@
 # Clear twice on the hole gives the seat up; the settings, on the way in
+until ASKING 1 1500
+wait 10
+press fire
 until SHOWN 1 1500
 wait 60
 snap room

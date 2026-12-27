@@ -1,0 +1,127 @@
+# PLAY at the question, we host: the YOU line, a setting, a hole.
+wait 200
+snap h1-question
+press
+wait 600
+snap h2-wait-host
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+snap h3-bar-you
+hold r
+wait 4
+hold none
+wait 16
+wait 150
+snap h4-watching
+peek my_seat 1
+hold l
+wait 4
+hold none
+wait 16
+wait 150
+snap h5-playing
+peek my_seat 1
+hold u
+wait 4
+hold none
+wait 16
+hold r
+wait 4
+hold none
+wait 16
+wait 100
+snap h6-setting
+hold d
+wait 4
+hold none
+wait 16
+hold d
+wait 4
+hold none
+wait 16
+press
+until st 0 1 3000
+until view_whole 0 1 3000
+wait 90
+snap h7-tee
+hold r
+wait 4
+hold none
+wait 16
+hold r
+wait 4
+hold none
+wait 16
+press
+wait 40
+snap h8-gauge
+press
+wait 30
+press
+wait 150
+snap h9-flight
+wait 300
+snap h10-after
+poke play_auto 2
+wait 300
+snap h12-talk
+until st 0 2 30000
+poke play_auto 0
+wait 100
+snap h13-card
+peek net_resyncs 1
+peek net_why 4

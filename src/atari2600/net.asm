@@ -104,6 +104,8 @@ LKDONE: lda     FNERR
         lda     LFLAGS          ; connected: say HELLO (or, choosing a room, ask
         ora     #LF_CONN        ;   for the list of them)
         ldx     MSCR
+        cpx     #SN_ASK         ; (PLAY or WATCH not said yet: its HELLO
+        beq     LKD0B           ;   waits)
         cpx     #SN_ROOMS
         bne     LKD0A
         ora     #LF_LIST
@@ -334,7 +336,7 @@ WW0:    lda     LFLAGS
         and     #LF_HELLO
         beq     WW1
         lda     #WM_H
-        ldx     #HELLO_LEN+1+4
+        ldx     #HELLO_LEN_TXT+1+4
         jsr     WADD
 WW1:    lda     LFLAGS
         and     #LF_RESYNC
@@ -663,11 +665,11 @@ EH1A:   sta     KT1
 EH2S:   sbc     #255
 EH2A:   sta     KT2
         inx
-        cpx     #HELLO_LEN+1
+        cpx     #HELLO_LEN_TXT+1
         bne     EH1
         ldx     #0              ; X = pos
 EH3:    stx     KT0             ; the block's start
-EH4:    cpx     #HELLO_LEN+3
+EH4:    cpx     #HELLO_LEN_TXT+3
         beq     EH5
         jsr     HGET
         beq     EH5
@@ -687,7 +689,7 @@ EH6:    cpx     MTMP
         sta     FNTX
         inx
         bne     EH6
-EH7:    cpx     #HELLO_LEN+3
+EH7:    cpx     #HELLO_LEN_TXT+3
         beq     EH8
         inx                     ; step over the zero
         jmp     EH3
@@ -697,7 +699,11 @@ EH8:    lda     #0
 ; HGET -- A = byte X of the raw HELLO frame (type, payload, sums). X kept.
 HGET:   cpx     #3
         bcs     HG1
-        lda     HHEAD,x
+        cpx     #2              ; the flags: 1 watch only
+        bne     HG0
+        lda     WCH
+        rts
+HG0:    lda     HHEAD,x
         rts
 HG1:    cpx     #11
         bcs     HG2
@@ -707,7 +713,7 @@ HG2:    cpx     #19
         bcs     HG3
         lda     NAMEP-11,x
         rts
-HG3:    cpx     #HELLO_LEN+1
+HG3:    cpx     #HELLO_LEN_TXT+1
         bcs     HG4
         lda     HTAIL-19,x
         rts
@@ -718,13 +724,15 @@ HG5:    lda     KT2
         rts
 
 DSTART:
-HHEAD:  DB      SC_HELLO,PROTO_VERSION,0
+HHEAD:  DB      SC_HELLO,PROTO_VERSION
 ; width16, height, the pixel's shape, hz, the family and its three numbers
 ; (two inks a row, on any row, eighty times), no foreground classes, the
-; script buffer, the capabilities, the platform
+; script buffer, the capabilities, the platform, two bytes we do not use,
+; the letters of our row of words
 HTAIL:  DB      40,0,80,218,HZ
         DB      FAM_LINE,2,1,80,0,0,SCRLEN&$FF,SCRLEN>>8,CAP_EXACT|CAP_PLAIN,PLAT_ATARI2600
-        IF      (*-HTAIL)+19 <> HELLO_LEN+1
-        ERROR   "the HELLO is not HELLO_LEN bytes"
+        DB      0,0,TEXTN
+        IF      (*-HTAIL)+19 <> HELLO_LEN_TXT+1
+        ERROR   "the HELLO is not HELLO_LEN_TXT bytes"
         ENDIF
         END

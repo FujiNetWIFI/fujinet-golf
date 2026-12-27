@@ -2,6 +2,9 @@
 # what a late player is shown, to the round's end.
 #   EXTRA='sleep 1; build/rig-h89/golfbot 127.0.0.1:9914 dev1 ANN'
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 300
 snap l1-joined

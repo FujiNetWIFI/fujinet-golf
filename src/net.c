@@ -42,6 +42,14 @@ uint8_t catalog[CAT_MAX];
 uint16_t cat_len;
 uint16_t seg_len;
 uint8_t seg_ready, seg_sid, seg_no, seg_flags;
+#ifdef APPLE2GS                 /* (this file's page, BSSG, is full) */
+#pragma bss-name (push, "BSS")
+#endif
+char net_text[N_TEXTS][TEXT_W + 2];
+#ifdef APPLE2GS
+#pragma bss-name (pop)
+#endif
+uint8_t net_said;
 
 #ifdef TEST_NO_NET
 /* a test build with no room for the link (the 5200's: its fixture fills the
@@ -147,13 +155,10 @@ uint8_t net_open(void)
 
 static void hello_frame(void)
 {
-#ifdef VIEW_FG2                         /* a palette family: its second half's classes */
-    static uint8_t h[HELLO_LEN_PAL];
-#else
-    static uint8_t h[HELLO_LEN];
-#endif
-    memset(h, 0, sizeof(h));
+#define h stage                         /* (nothing is staged yet; net_hello clears it after) */
     h[0] = PROTO_VERSION;
+    h[H_FLAGS] = watching ? HELLO_WATCH : 0;
+    h[H_TEXT] = TEXT_W;
     strncpy((char *)h + H_ROOM, srv_table, ROOM_LEN);
     strncpy((char *)h + H_NAME, my_name, NAME_LEN);
     h[H_W] = (uint8_t)VIEW_W;
@@ -175,7 +180,8 @@ static void hello_frame(void)
     h[H_FG2] = (uint8_t)VIEW_FG2;
     h[H_FG2 + 1] = VIEW_FG2 >> 8;
 #endif
-    send(SC_HELLO, h, sizeof(h));
+    send(SC_HELLO, h, HELLO_LEN_TXT);
+#undef h
 }
 
 void net_hello(void)
@@ -192,7 +198,10 @@ void net_hello(void)
     view_sv = 0;
     view_whole = 0;
     memset(stage, 0, sizeof(stage));
+    memset(net_text, 0, sizeof(net_text));
+    net_text[TEXT_TALK][0] = net_text[TEXT_WATCH][0] = ' ';
     hello_frame();
+    memset(stage, 0, HELLO_LEN_TXT);
 }
 
 static void drop(void)
@@ -207,6 +216,7 @@ static uint8_t frame(uint8_t n)
     uint8_t *p = nst_buf + 1;
     uint16_t off, i;
     uint8_t len;
+    char *t;
     switch (nst_buf[0]) {
     case CS_PATCH:
         for (i = 1; i + 3 <= n; i += len) {
@@ -247,6 +257,15 @@ static uint8_t frame(uint8_t n)
                 if (len >= course_n)
                     course_n = len + 1;
             }
+        }
+        break;
+    case CS_TEXT:
+        len = n - 2;                    /* (the letters) */
+        if (len <= TEXT_W && p[0] < N_TEXTS) {
+            t = net_text[p[0]] + 1;
+            memcpy(t, p + 1, len);
+            t[len] = 0;
+            net_said = 1;
         }
         break;
     case CS_ERROR:
@@ -314,6 +333,7 @@ uint8_t net_poll(void)
     else if (resync_owed)
         resync();
     while ((n = nst_frame()) != 0) {
+        tap();                          /* (a picture's frames are long work) */
         quiet = q_ping = q_ask = 0;
         d_owed = 0;
         if (n == 255) {

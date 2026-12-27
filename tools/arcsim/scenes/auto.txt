@@ -1,5 +1,8 @@
 # our shots played for us (a TEST image): under a fault, does the game go on?
 test 2
+until ASKING 1 1500
+wait 10
+press fire
 until SHOWN 1 1500
 wait 30
 press fire

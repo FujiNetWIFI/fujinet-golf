@@ -6,7 +6,9 @@ boot
 poke coco_asked 0xC3
 poke coco_asked+1 0x3C
 poke coco_swap 0
-wait 900
+wait 250
+press
+wait 650
 snap n1-no
 press
 wait 600

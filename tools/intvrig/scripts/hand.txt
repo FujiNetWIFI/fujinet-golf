@@ -1,6 +1,8 @@
 # A hole by hand, then the rest by the rigs' hook: the scorecard asked for
 # mid-hole, the map, the view turned, a swing on the gauge, a putt, the
 # scorecard between holes and the final one.
+until GOING INTO 900
+btn T
 untilvar shown 1 900
 wait 30
 disc S 4

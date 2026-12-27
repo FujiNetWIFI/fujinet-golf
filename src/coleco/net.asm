@@ -28,6 +28,7 @@
         defc    EV_ERROR = $02
         defc    EV_LOST = $04
         defc    EV_SCRIPT = $10
+        defc    EV_TEXT = $20
         defc    TX_HELLO = $01          ; txf: frames of ours that are due, the first first
         defc    TX_RESYNC = $02
         defc    TX_DONE = $04
@@ -395,6 +396,8 @@ pw_hello:
         ld      hl,hello0               ; version, flags
         ld      bc,2
         ldir
+        ld      a,(watching)            ; (HELLO_WATCH)
+        ld      (rawbuf+1+H_FLAGS),a
         ld      hl,srvtbl               ; the room's id, our name (NUL-padded)
         ld      bc,ROOM_LEN
         ldir
@@ -404,6 +407,14 @@ pw_hello:
         ld      hl,hello1               ; this machine's picture
         ld      bc,HELLO_LEN-2-ROOM_LEN-NAME_LEN
         ldir
+        xor     a                       ; bytes 33-34 none; 35: the letters in our row
+        ld      (de),a
+        inc     de
+        ld      (de),a
+        inc     de
+        ld      a,TEXT_W
+        ld      (de),a
+        inc     de
         ld      a,(_nmi_pal)            ; (a 50 Hz machine says so)
         or      a
         jr      z,ph_1
@@ -845,6 +856,8 @@ frame:  ld      (fn),a
         jp      z,f_scene
         cp      CS_SCRIPT
         jp      z,f_script
+        cp      CS_TEXT
+        jp      z,f_text
         cp      CS_ROOM
         jp      z,f_room
         cp      CS_COURSE
@@ -856,6 +869,43 @@ frame:  ld      (fn),a
         ld      a,(nevt)
         or      EV_ERROR
         ld      (nevt),a
+        ret
+
+; W: row, letters: a row of the server's words, whole (none: cleared)
+f_text: ld      a,(fn)
+        sub     2
+        ret     c
+        cp      TEXT_W+1
+        jr      c,ft_1
+        ld      a,TEXT_W
+ft_1:   ld      c,a                     ; C: the letters
+        ld      a,(fbuf+1)
+        cp      N_TEXTS
+        ret     nc
+        call    text_at
+        ex      de,hl
+        ld      hl,fbuf+2
+        ld      b,0
+        ld      a,c
+        or      a
+        jr      z,ft_2
+        ldir
+ft_2:   xor     a
+        ld      (de),a
+        ld      a,(nevt)
+        or      EV_TEXT
+        ld      (nevt),a
+        ret
+
+; text_at: HL = the words of row A (TEXT_TALK, TEXT_WATCH). Keeps BC.
+text_at:
+        ld      hl,ntext
+        or      a
+        ret     z
+        ld      de,TEXT_W+1
+tt_1:   add     hl,de
+        dec     a
+        jr      nz,tt_1
         ret
 
 ; Q: runs of off16, len, bytes into the STATE

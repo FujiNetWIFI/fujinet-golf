@@ -1,4 +1,6 @@
 # a whole round, played for us (play.c's play_auto), filmed
+wait 300
+tap 1             # PLAY, at the question
 wait 400
 film 15
 wait 30

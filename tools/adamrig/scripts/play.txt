@@ -1,0 +1,75 @@
+# PLAY: the host's waiting room, the bar down to the YOU line, left and
+# right there, back; a setting changed; W; the start; a whole hole
+wait 1500
+shot b0-ask.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until _net_heard 1 3000
+wait 200
+shot b1-host.ppm
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+key 0xA2
+wait 30
+shot b2-you-bar.ppm
+key 0xA1
+wait 200
+shot b3-watching.ppm
+peek _my_seat 1
+key 0xA3
+wait 200
+shot b4-playing.ppm
+peek _my_seat 1
+key 87
+wait 200
+shot b5-w-watching.ppm
+key 87
+wait 200
+shot b6-w-playing.ppm
+peek _my_seat 1
+key 0xA0
+wait 30
+key 0xA0
+wait 30
+key 0xA1
+wait 120
+shot b7-setting.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until _st 1 3000
+until _view_whole 1 3000
+wait 200
+shot b8-hole.ppm
+poke _play_auto 1
+wait 500
+shot b9-flight.ppm
+wait 600
+shot b10-talk.ppm
+until _st 2 20000
+wait 90
+shot b11-card.ppm
+peek _net_resyncs 1
+peek _net_why 4
+guard

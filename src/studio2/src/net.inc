@@ -47,6 +47,7 @@ EV_LOST  EQU    4
 EV_NOANS EQU    8               ;   no state in JOIN_WAIT jiffies
 EV_SCRIPT EQU   10H             ;   a segment is whole in SCRIPT (SEGRDY)
 EV_COURSE EQU   20H             ;   a course's record came
+EV_TEXT  EQU    40H             ;   a row of words came (TXT)
 QUIET_SAY EQU   60              ; jiffies of silence before a quiet credit
 DONE_AGAIN EQU  60              ; jiffies before an unanswered D goes again
 TX_HELLO EQU    01H             ; TXF: what the next WRITE carries
@@ -115,7 +116,7 @@ ni1:    LDI     0
 
 ; nhello: sit at the table: the link's counters, ST zeroed (the state comes
 ; whole), HELLO due, no seat yet, the field's version unknown.
-        RFIT    147
+        RFIT    199
 nhello: GETV    TAKEN                   ; (the same socket: the server's count
         PUTV    T6                      ;  of what we took goes on)
         GETV    CREDITED
@@ -134,6 +135,15 @@ nh1:    LDI     0
         BNZ     nh1
         GHI     R9
         BNZ     nh1
+        PKEND
+        POKEAT  TXT                     ; (the words are forgotten at a HELLO)
+        LDI     2*TXTW
+        PLO     R9
+nh2:    LDI     0
+        PKD
+        DEC     R9
+        GLO     R9
+        BNZ     nh2
         PKEND
         GETV    NLINK
         ANI     NL_LINK
@@ -166,7 +176,7 @@ acq1:   STR     RA
 ;   decoded, the next posted, the clocks (DT jiffies); our seat at a
 ;   commit; no state in JOIN_WAIT jiffies is EV_NOANS. NEVT: what came.
 ; ---------------------------------------------------------------------------
-        RFIT    145
+        RFIT    166
 nstep:  SETV    NEVT, 0
         GETV    FLAGS                   ; a test scene: nothing comes or goes
         ANI     FL_TEST                 ;  (TESTEV: what a rig pokes, once)
@@ -197,6 +207,12 @@ ns2:    FCALL   npost                   ; 3. the next transaction
         GETV    NEVT                    ; a commit: our seat (the server's)
         ANI     EV_STATE
         BZ      ns3
+        GETS    O_SEAT
+        STR     R2
+        GETV    MYSEAT
+        XOR
+        BZ      ns3
+        SETV    SHKEY, NONE             ; another seat: our turn begins afresh
         GETS    O_SEAT
         PUTV    MYSEAT
 ns3:    GETV    NLINK                   ; joined, nothing heard: JOIN_WAIT
@@ -424,12 +440,12 @@ pw4:    INCV    BK
 ; the frames, by TXF bit: raw length + 2 (type, payload, 2 sums; COBS's 1;
 ; the 0), and the type
 BITS:   DB      1, 2, 4, 8, 10H, 20H, 40H, 80H
-FLEN:   DB      1+HELLO_LEN+2+2, 1+2+2+2, 1+3+2+2, 1+2+2+2, 1+0+2+2, 1+3+2+2, 1+0+2+2, 1+0+2+2
+FLEN:   DB      1+HELLO_LEN_TXT+2+2, 1+2+2+2, 1+3+2+2, 1+2+2+2, 1+0+2+2, 1+3+2+2, 1+0+2+2, 1+0+2+2
 FTYPES: DB      SC_HELLO, SC_ACT, SC_DONE, SC_CREDIT, SC_PING, SC_RESYNC, SC_ROOMS, SC_BYE
 
 ; build -- frame BK (a TXF bit's number) into RAWBUF: its type, its
 ;   payload, then the two Fletcher sums; RAWN its length.
-        RFIT    185
+        RFIT    187
 build:  LDR     R8, RAWBUF
         GETV    BK
         ADI     LO(FTYPES)
@@ -468,7 +484,7 @@ build:  LDR     R8, RAWBUF
 bhello: LDI     PROTO_VERSION           ; version, flags, the room's id, our
         STR     R8                      ;  name, our shape
         INC     R8
-        LDI     0
+        GETV    WATCHING                ; (HELLO_WATCH)
         STR     R8
         INC     R8
         LDR     RC, SRVTBL
@@ -564,7 +580,7 @@ bresync:
         FJMP    bsum
 
 ; bsum -- the Fletcher-16 over RAWBUF up to R8, after it; RAWN the length.
-        RFIT    77
+        RFIT    80
 bsum:   GLO     R8
         SMI     LO(RAWBUF)
         PUTV    RAWN                    ; (+ 2 below)
@@ -607,8 +623,9 @@ bs3:    STR     R8
 ; numbers, its foregrounds, the script buffer, caps, platform
 HELLO1: DB      PICW, 0, PICH, PAR, HZ, FAM_FREE, 0, 0, 0, 0, 0
         DB      LO(SCRIPT_BUF), HI(SCRIPT_BUF), CAP_EXACT+CAP_PLAIN+CAP_EDGE, PLAT_STUDIO2
+        DB      0, 0, TXTW              ; (no second foregrounds; the words)
 HELLO1N EQU     $-HELLO1
-        IF      2+ROOM_LEN+NAME_LEN+HELLO1N <> HELLO_LEN
+        IF      2+ROOM_LEN+NAME_LEN+HELLO1N <> HELLO_LEN_TXT
         ERROR   "HELLO's length"
         ENDIF
 
@@ -968,7 +985,7 @@ fegood: SETV    QUIET, 0                ; a good frame: the link is alive
         FJMP    frend2
 
 ; frend2: what the frame's type does.
-        RFIT    94
+        RFIT    101
 frend2: LDR     R8, FBUF                ; its type
         LDN     R8
         XRI     CS_PATCH
@@ -1008,9 +1025,55 @@ fe8:    XRI     CS_COURSE!CS_SCRIPT
         BNZ     fe9
         FJMP    fscript
 fe9:    XRI     CS_SCRIPT!CS_CATALOG
-        BNZ     fex
+        BNZ     fea
         FJMP    fcat
+fea:    XRI     CS_CATALOG!CS_TEXT
+        BNZ     fex
+        FJMP    ftext
 fex:    FRET
+
+; ftext -- a row of words (which, letters) into TXT, NUL-padded to 16.
+        RFIT    109
+ftext:  GETV    FBN
+        SMI     2
+        BNF     ftxx
+        PLO     RC                      ; the letters
+        SMI     TXTW+1
+        BNF     ftx1
+        LDI     TXTW
+        PLO     RC
+ftx1:   LDR     R8, FBUF+1
+        LDN     R8
+        SMI     N_TEXTS
+        BDF     ftxx
+        LDN     R8
+        FCALL   tx_ptr
+        POKER   R8
+        LDR     R8, FBUF+2
+        LDI     TXTW
+        PLO     R9
+        GLO     RC
+        BZ      ftx3
+ftx2:   LDA     R8
+        PLO     RF
+        LDN     RF
+        DEC     R9
+        DEC     RC
+        GLO     RC
+        BNZ     ftx2
+        GLO     R9                      ; (16 letters: nothing to pad)
+        BZ      ftx4
+ftx3:   LDI     0
+        PLO     RF
+        LDN     RF
+        DEC     R9
+        GLO     R9
+        BNZ     ftx3
+ftx4:   PKEND
+        GETV    NEVT
+        ORI     EV_TEXT
+        STR     RA
+ftxx:   FRET
 
 ; frbad: a RESYNC owed.
         RFIT    20

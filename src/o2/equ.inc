@@ -80,6 +80,9 @@ NM_RW           equ 00Ch
 K_SPACE equ 00Ch
 K_S     equ 019h
 K_M     equ 026h
+K_W     equ 011h
+K_P     equ 00Fh
+REP_FIRST equ 18              ; inpoll.inc: passes before a stick repeats
 K_YES   equ 02Ch
 K_NO    equ 02Dh
 K_CLR   equ 02Eh
@@ -158,21 +161,31 @@ TX_ROOM  equ 1                  ; ...the rooms
 TX_WAIT  equ 2                  ; ...the waiting room
 TX_SET   equ 3                  ; ...its settings
 TX_CARD  equ 4                  ; ...the scorecard
+TX_ASK   equ 5                  ; ...play or watch?
+VYOU     equ 3                  ; the scorecard's view of who we are
 MAX_ROOMS equ 7                 ; kept of the list (from ST to SCRIPT's end)
 CRS_PAGE equ 8                  ; the courses a frame L asks for
 CARD_LEN equ (1+SEATS)*MAX_HOLES/2 ; the pars, then each seat's strokes: 4 bits a
                                 ; hole; SCRIPT, then VHDR
 KH_NAME  equ 1                  ; KHAVE: the appkeys had the name,
 KH_ROOM  equ 2                  ; ...and the room
+KH_WATCH equ 4                  ; we said WATCH, or stood up since
 
 ; ---- the pages ----
 PG_BOOT equ 0
+E_ASK   equ 1
 PG_NET  equ 1                   ; net.inc: the link
 N_STEP  equ 0
 N_INIT  equ 1
 N_HELLO equ 2
+N_TEXT  equ 3                   ; a byte of a row of words (DTMP)
+N_TEND  equ 4                   ; ...the row is whole
 PG_DEC  equ 2                   ; dec.inc: its decoder
 D_STEP  equ 0
+D_BACK  equ 1                   ; ...from N_TEXT, N_TEND, which it jumped to
+D_TEND  equ 2
+DEC_DROP equ 04Ch           ; dec.inc's P_DROP, for net.inc
+WATCH_LEN equ 6                 ; what is kept of who is watching
 PG_CTL  equ 3                   ; ctl.inc: the appkeys, the socket
 K_LOAD  equ 0
 C_OPEN  equ 1
@@ -217,6 +230,9 @@ E_NONE  equ 2
 E_JOIN  equ 3
 E_LEAVE equ 4
 E_TITLE equ 5
+E_PIC   equ 6                   ; the title's picture again, then r5 (PD_*)
+PD_JOIN equ 3
+PD_NOGO equ 6
 PG_ROOM equ 10                  ; room.inc: the list of rooms
 E_ROOM  equ 0
 PG_WAIT equ 11                  ; wait.inc: the waiting room

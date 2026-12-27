@@ -1,6 +1,9 @@
 # The shot clock runs out with the gauge up (DEVSET=holes=3,bots=1,clock=1:
 # 30 seconds): the gauge goes, the server plays on.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 press

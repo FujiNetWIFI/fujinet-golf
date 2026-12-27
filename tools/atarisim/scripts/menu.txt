@@ -36,6 +36,11 @@ shot m5-room2
 trig0 1
 wait 8
 trig0 0
+wait 60
+shot m5b-ask
+trig0 1
+wait 8
+trig0 0
 wait 700
 shot m6-wait
 joy0 2

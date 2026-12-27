@@ -2,6 +2,8 @@
 # scorecard, a swing by hand (the aim, the gauge), then our shots played by
 # the rig's hook (play.c's play_auto; the scorecards passed by a button):
 # every screen on the way
+wait 300
+press
 wait 700
 snap 01-wait
 press

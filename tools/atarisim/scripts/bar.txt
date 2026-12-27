@@ -2,7 +2,11 @@
 # mark falling, the flight
 wait 120
 coldstart
-wait 1500
+wait 1300
+trig0 1
+wait 8
+trig0 0
+wait 500
 trig0 1
 wait 8
 trig0 0

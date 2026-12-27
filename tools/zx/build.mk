@@ -49,7 +49,8 @@ HDRS := $(wildcard src/*.h src/platform-specific/*.h src/zxspectrum/*.h src/zxsp
 	gen/config.h $(G)/zxtab.h
 INCS := $(G)/zxtab.inc src/tms9918/proto.inc
 
-SRC := src/main.c src/menus.c src/appkey.c src/net.c src/cat.c src/play.c src/room.c src/test.c \
+# (a TEST=1 build's appkeys are ztest.c's stubs: with appkey.c it does not fit)
+SRC := src/main.c src/menus.c $(if $(filter 1,$(TEST)),,src/appkey.c) src/net.c src/cat.c src/play.c src/room.c src/test.c \
 	$(if $(filter 1,$(TEST)),src/zxspectrum/ztest.c) \
 	src/zxspectrum/plat.c src/zxspectrum/input.c src/zxspectrum/nstrans.c src/zxspectrum/zxview.c \
 	src/zxspectrum/card.asm src/zxspectrum/nsta.asm src/zxspectrum/isr.asm src/zxspectrum/keys.asm \

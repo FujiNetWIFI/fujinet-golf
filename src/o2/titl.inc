@@ -19,6 +19,7 @@ BYEFOR  equ 60                  ; ...at most, for a goodbye to go out
     db e_join&0FFh              ; E_JOIN: to the room in ROOM
     db e_leave&0FFh             ; E_LEAVE: out of the room, to the list
     db e_title&0FFh             ; E_TITLE: the title, then the list
+    db e_pic&0FFh               ; E_PIC: back from the question (p0.inc)
 e_start:
     mov a,r2
     xset KHAVE
@@ -31,7 +32,8 @@ e_none:
     mov r5,#pd_none-pd_tab
     jmp picture
 e_join:
-    mov r5,#pd_join-pd_tab
+    jmp t_ask
+e_pic:                          ; r5: PD_JOIN, PD_NOGO
     jmp picture
 e_leave:
     mov r5,#pd_leave-pd_tab
@@ -50,11 +52,15 @@ pd_none:  db t_noans&0FFh
 pd_join:  db t_join&0FFh
 pd_leave: db t_leave&0FFh
 pd_title: db g_title&0FFh
+pd_nogo:  db t_nogo&0FFh
+    if (pd_join-pd_tab<>PD_JOIN)||(pd_nogo-pd_tab<>PD_NOGO)
+    error "titl.inc: PD_*"
+    endif
 
 g_start:
     xget KHAVE
     xrl a,#KH_NAME|KH_ROOM
-    jz t_join
+    jz t_ask
     mov a,#s_title&0FFh
     mov r2,#s_press&0FFh
     call says
@@ -65,7 +71,7 @@ g_start:
     FARC PG_CTL,K_NAME
 t_named:
     xget KHAVE
-    jb1 t_join                  ; KH_ROOM
+    jb1 t_ask                   ; KH_ROOM
     jmp t_rooms
 g_lost:
     mov a,#s_gone&0FFh
@@ -101,6 +107,10 @@ t_noans:
     jmp g_title
 t_join:
     jmp j_join
+t_ask:                          ; play, or watch?
+    GOTO PG_BOOT,E_ASK
+t_nogo:
+    jmp jj_out
 t_leave:
     jmp j_leave
 

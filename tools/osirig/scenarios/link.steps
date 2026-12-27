@@ -1,7 +1,11 @@
 ; A round under a bad link (PROXY="cut 60", "drop ..", "stall ..",
 ; "garble .."; DEVSET holes=3,bots=0): the test hook plays; what the link
 ; lost and asked for again is counted at the end of the round.
-wait "GOLF ROOM" 90
+wait "GOING INTO" 90
+sleep 1
+shot @/ask.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
 sleep 1
 key SPACE 0.2
 wait "PAR" 90

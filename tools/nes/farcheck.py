@@ -26,7 +26,7 @@ def dump(obj, what):
 RAM_OK = {"_my_name", "_srv_host", "_srv_port", "_srv_table", "_play_auto", "_play_passes",
           "_test_scene", "_test_done", "_test_bar", "_test_cur", "_test_buf", "_test_go",
           "_test_took", "_test_len", "_test_at",
-          "_tick", "_pressed", "_tick_dir", "_centre", "_add", "_numstr", "_message"}
+          "_tick", "_pressed", "_tick_dir", "_centre", "_add", "_numstr", "_addnum", "_pad", "_message", "_tap"}
 
 # the sound bank's (bank 6) used from elsewhere: the tables the player
 # (src/nes/snd.s: the core's object) reads with that bank in

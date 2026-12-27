@@ -364,6 +364,10 @@ HTK5A:  CPUT    WANTMP
         BSTA,UN PLACE
         FARPG   PG_WRD,E_HUD
 HTK6:   BSTA,UN TIMERS
+        LODA,R0 SAID            ; new words
+        BCTR,EQ HTK6A
+        BSTA,UN NEWSAY
+HTK6A:
         LODA,R0 PLAYNG          ; a shot in the air: p_scr has it
         BCFA,EQ HTK0
         LODA,R0 FLYEND          ; over: a state that came during it may have
@@ -428,6 +432,23 @@ TMR3:   CPUT    LEAVEJ
         RETC,LT
 TMR9:   FARPG   PG_WRD,E_HUD
         RETC,UN
+
+; NEWSAY: a new line of commentary: shown for a while, unless the rows are
+; our shot's. Calls two down.
+NEWSAY: LODA,R0 SAID
+        STRA,R0 T3
+        CPUT0   SAID
+        LODA,R0 T3
+        TMI,R0  1               ; (who is watching is the room's)
+        BCFR,EQ NSYX
+        LODA,R0 MODE
+        BCTR,EQ NSY1
+        COMI,R0 P_SENT
+        BCFR,EQ NSY2
+NSY1:   LODI,R0 TALKTIME
+        CPUT    MSGJ
+NSY2:   FARPG   PG_WRD,E_HUD
+NSYX:   RETC,UN
 
 ; ---- our aim (aim_frame) ------------------------------------------------------------------------
 AIMPAS:

@@ -28,7 +28,9 @@ MAINT:  LD      A,0A5H
         SET     1,(HL)          ; FL_TEST
         GOPAGE  PG_TEST,E_ENTER ; (it never comes back)
         ENDIF
-MAINS:  GOPAGE  PG_BOOT,E_KEYS  ; the lobby's appkeys
+MAINS:  XOR     A
+        LD      (WFLG),A
+        GOPAGE  PG_BOOT,E_KEYS  ; the lobby's appkeys
         LD      A,(MYNAME)      ; (a name and a room from the lobby: straight in)
         OR      A
         JR      Z,MAINM
@@ -67,7 +69,15 @@ TOPNA:  LD      A,M_NOANS       ; (no room to forget)
         JP      TFAIL
 
 ; ---- in a room (main.c play_room) ------------------------------------------------
-ROOM:   GOPAGE  PG_BOOT,E_JOIN  ; the room kept, "JOINING", the socket
+ROOM:   LD      A,(WFLG)        ; PLAY or WATCH: once for a room, not again for a
+        AND     WF_ASKED        ;  link that dropped
+        JR      NZ,ROOM1
+        GOPAGE  PG_MENU,E_EXTRA ; A = 0: back
+        OR      A
+        JR      NZ,ROOM1
+        GOPAGE  PG_BOOT,E_CLRRM
+        JP      TOP
+ROOM1:  GOPAGE  PG_BOOT,E_JOIN  ; the room kept, "JOINING", the socket
         OR      A
         JP      Z,TNOANS
         GOPAGE  PG_NET,E_INIT
@@ -145,7 +155,11 @@ ML5:    LD      A,(NEVT)        ; the same one: a new state on it
         JR      Z,ML7
         LD      HL,E_STATE
 ML6:    CALL    SCRCALL
-ML7:    LD      HL,E_TICK       ; and its frame
+ML7:    LD      A,(NEVT)        ; the server's words
+        AND     EV_TEXT
+        LD      HL,E_TEXT
+        CALL    NZ,SCRCALL
+        LD      HL,E_TICK       ; and its frame
         CALL    SCRCALL
         JP      MAINLP
 
@@ -224,6 +238,11 @@ TNOANS: LD      A,M_NOANS+80H
 ; TFAIL: the socket closed, message A (b7: the room forgotten too), then
 ; the rooms again.
 TFAIL:  LD      (MSGID),A
+        CP      M_LOST          ; (but for a link that dropped, the next room
+        JR      Z,TFL1          ;  asks PLAY or WATCH again)
+        LD      HL,WFLG
+        RES     1,(HL)          ; WF_ASKED
+TFL1:
         CALL    SNDOFF
         GOPAGE  PG_BOOT,E_FAIL
         JP      TOP

@@ -1,0 +1,21 @@
+# a spectator sees a round to its end: the final card and who won
+# (DEVSET=holes=3,bots=1,clock=0 EXTRA="build/golfbot -slow 0 127.0.0.1:9914 dev1 BOB")
+wait 120
+coldstart
+wait 1300
+joy0 2
+wait 8
+joy0 0
+wait 20
+trig0 1
+wait 8
+trig0 0
+wait 300
+until @st 3 18000
+wait 400
+shot f1-final
+peek @net_text 41
+until @st 0 3600
+wait 60
+shot f2-wait
+peek @net_resyncs 1

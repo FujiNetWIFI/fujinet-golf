@@ -27,6 +27,8 @@ tap d
 wait 30
 snap rooms2
 tap 1
+wait 60
+tap 1             # PLAY, at the question
 wait 200
 snap room
 tap d

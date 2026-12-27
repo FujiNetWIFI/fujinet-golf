@@ -237,12 +237,151 @@ AQOFF:  DB      0,9,18,27
 ; ---- the text screens' user glyphs (fixed A's TEXTSCR: UDC 0-7) ---------------------
 TXTGLY: DB      $00,$32,$32,$04,$08,$10,$26,$26 ; %
         DB      $00,$04,$0C,$1C,$3C,$1C,$0C,$04 ; < (the cursor's mirror)
-        DB      $00,$08,$08,$08,$08,$08,$00,$08 ; !
+        DB      $00,$08,$1C,$3E,$00,$3E,$1C,$08 ; up and down (GUD)
         DB      $00,$1C,$22,$02,$04,$08,$00,$08 ; ?
         DB      $00,$20,$30,$38,$3C,$38,$30,$20 ; > the cursor
         DB      $00,$00,$00,$00,$3E,$00,$00,$00 ; -
         DB      $00,$00,$18,$18,$00,$18,$18,$00 ; :
         DB      $00,$02,$04,$08,$10,$20,$40,$00 ; /
+
+; ---- the server's words ---------------------------------------------------------------
+; PTXT: a W frame's byte (DOUT) at payload place R2: the row, then letters
+; into TNEW. Leaf (fixed B's). Clobbers R0-R3.
+PTXT:   COMI,R2 0
+        BCFR,EQ PTX1
+        LODA,R0 *PDOUT
+        CPUT    TROW
+        RETC,UN
+PTX1:   COMI,R2 TEXT_W
+        RETC,GT
+        LODZ    R2
+        ADDI,R0 ((TNEW-$0600)&$FF)-1
+        STRZ    R3
+        LODI,R1 FRRAMP0+((TNEW-$0600)>>8)
+        LODA,R0 *PDOUT
+        BCTA,UN RAMPUT          ; tail call
+
+; TXTDONE: the W frame is good: the row whole, new, and said so (SAID).
+; Calls one down. Clobbers R0-R3, T0.
+TXTDONE: LODA,R0 *PFIDX         ; (the type, the row, the letters)
+        COMI,R0 2
+        RETC,LT
+        SUBI,R0 2
+        COMI,R0 TEXT_W
+        BCFR,GT TXD1
+        LODI,R0 TEXT_W
+TXD1:   STRA,R0 *PWT0
+        LODA,R0 *PTROW
+        COMI,R0 2
+        RETC,EQ
+        RETC,GT
+        LODI,R3 (TALK-$0600)&$FF
+        COMI,R0 0
+        BCTR,EQ TXD2
+        LODI,R3 (WATCHW-$0600)&$FF
+TXD2:   LODI,R1 FRRAMP0+((TALK-$0600)>>8)
+        BSTA,UN RAMSET
+        LODI,R3 0
+TXD3:   COMA,R3 *PWT0
+        BCTR,EQ TXD4
+        LODA,R0 *PTNEW,R3
+        BSTA,UN RAMPUT1
+        ADDI,R3 1
+        BCTR,UN TXD3
+TXD4:   EORZ    R0              ; NULs to the row's end (p_wrd.inc tests
+        BSTA,UN RAMPUT1         ;  its 16th letter)
+        ADDI,R3 1
+        COMI,R3 TEXT_W+1
+        BCTR,LT TXD4
+        BSTA,UN RAMPEND
+        LODA,R0 *PTROW
+        ADDI,R0 1
+        IORA,R0 *PSAID
+        CPUT    SAID
+        RETC,UN
+
+; TXTCLR: the words forgotten (a HELLO). Calls one down. Clobbers R0-R3.
+TXTCLR: CPTR    TALK
+        LODI,R3 2*TEXT_W+3
+TXC1:   EORZ    R0
+        BSTA,UN RAMPUT1
+        BDRR,R3 TXC1
+        BCTA,UN RAMPEND         ; tail call
+
+; SAYPUT: R1 cells of the words from TALK + R3 at the next cells, in
+; DCOLOR; blanks past their end. Calls two down. Clobbers R0, R1, R3.
+SAYPUT: LODA,R0 *PTALK,R3
+        BCTR,EQ SAY3
+        BSTR,UN SAYG
+        BSTA,UN DPUTC
+        ADDI,R3 1
+        BDRR,R1 SAYPUT
+        RETC,UN
+SAY3:   EORZ    R0
+        BSTA,UN DPUTC
+        BDRR,R1 SAY3
+        RETC,UN
+; SAYG: ASCII R0 to its glyph. The hole's screen (FLAGS b7) has its own
+; dash, and the colon where the green's fall goes. Leaf. Clobbers R0.
+SAYG:   COMI,R0 $3A             ; :
+        BCFR,EQ SYG1
+        LODA,R0 *PFLAGS
+        BCTR,LT SYG0
+        LODI,R0 GCOLON
+        RETC,UN
+SYG0:   LODI,R0 GFALL
+        RETC,UN
+SYG1:   COMI,R0 $2D             ; -
+        BCFR,EQ SYG3
+        LODA,R0 *PFLAGS
+        BCTR,LT SYG2
+        LODI,R0 GDASH
+        RETC,UN
+SYG2:   LODI,R0 GWPCT+1
+        RETC,UN
+SYG3:   COMI,R0 $2C             ; ,
+        BCFR,EQ SYG4
+        LODI,R0 GDOT+1
+        RETC,UN
+SYG4:   COMI,R0 $2E             ; .
+        BCFR,EQ SYG5
+        LODI,R0 GDOT
+        RETC,UN
+SYG5:   COMI,R0 $2B             ; +
+        BCFA,EQ A2G
+        LODI,R0 GDOT+2
+        RETC,UN
+
+; YOUPUT: "YOU: PLAYING" or "YOU: WATCHING" at the next cells. Calls two
+; down. Clobbers R0, R1, R3.
+YOUPUT: LODA,R0 *PMYSEAT
+        COMI,R0 SEATS
+        BCTR,LT YOU1
+        LODI,R0 SYOUW>>8
+        LODI,R1 SYOUW&$FF
+        BCTA,UN DTXT            ; tail call
+YOU1:   LODI,R0 SYOUP>>8
+        LODI,R1 SYOUP&$FF
+        BCTA,UN DTXT
+SYOUW:  DB      "YOU: WATCHING",$FF
+SYOUP:  DB      "YOU: PLAYING",$FF
+
+; CHANGE: sit down, or stand up and watch. The next STATE says if there
+; was a seat. Calls two down. Clobbers R0-R3, T0-T2.
+CHANGE: LODA,R0 *PMYSEAT
+        COMI,R0 SEATS
+        BCTR,LT CHG1
+        LODI,R0 1
+        CPUT    JOINAS
+        LODI,R1 ACT_SIT
+        BCTR,UN CHG2
+CHG1:   LODI,R0 2
+        CPUT    JOINAS
+        LODI,R1 ACT_LEAVE
+CHG2:   LODI,R2 0
+        BSTA,UN ACTQ
+        SND     UI_TICK
+        RETC,UN
 
 ; ---- tables fixed A reads ---------------------------------------------------------
         INCLUDE "sndtab.inc"    ; SNDTH, SNDTL, SNDPRT (tools/arc/mksnd.py)
@@ -277,3 +416,11 @@ PAQN:   DWBE    AQN
 PAQHD:  DWBE    AQHD
 PAARGS: DWBE    AARGS
 PTXF:   DWBE    TXF
+PDOUT:  DWBE    DOUT
+PFIDX:  DWBE    FIDX
+PTROW:  DWBE    TROW
+PTNEW:  DWBE    TNEW
+PSAID:  DWBE    SAID
+PTALK:  DWBE    TALK
+PFLAGS: DWBE    FLAGS
+PMYSEAT: DWBE   MYSEAT

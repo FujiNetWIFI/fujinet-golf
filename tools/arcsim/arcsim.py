@@ -24,6 +24,7 @@ one per line (# comments); `-` reads it from stdin:
                         symbol from the listings, NAME or NAME+n: the boot
                         page's first, then the other pages')
     poke ADDR V ...     write memory (console RAM)
+    still ADDR N        wait until ADDR has been 0 for N frames running (MAME only)
     until ADDR V [N]    wait (at most N frames, default 3600) until ADDR == V
     untilnz ADDR [N]    the same, until ADDR is not 0
     trigger FILE TEXT   write TEXT into FILE (a rig's proxy acts on it:
@@ -88,6 +89,7 @@ local frames, i, waitleft = 0, 1, 0
 local held, holdleft, relleft = nil, 0, 0
 local untila, untilv, untilleft = 0, 0, 0
 local burstname, burstk, burstleft = "", 0, 0
+local stilla, stilln, stillk, stillleft = 0, 0, 0, 0
 local watcha, watchleft, watchlen, watchlast = 0, 0, 1, ""
 local teststage, testargs = 0, nil
 local pend = {}
@@ -218,6 +220,15 @@ _G.ARCSIM_SUB = emu.add_machine_frame_notifier(function()
   end
   if relleft > 0 then relleft = relleft - 1; return end
   if waitleft > 0 then waitleft = waitleft - 1; return end
+  if stillleft > 0 then
+    stillleft = stillleft - 1
+    if mem:read_u8(stilla) == 0 then stillk = stillk + 1 else stillk = 0 end
+    if stillk >= stilln then print("STILL " .. frames); stillleft = 0
+    else
+      if stillleft == 0 then print("STILL timeout") end
+      return
+    end
+  end
   if untilleft > 0 then
     local uv = mem:read_u8(untila)
     if uv == untilv or (untilv < 0 and uv ~= 0) then
@@ -241,6 +252,7 @@ _G.ARCSIM_SUB = emu.add_machine_frame_notifier(function()
     elseif op == "peek" then print(string.format("PEEK %%04X: %%s", s[2], hex(s[2], s[3])))
     elseif op == "poke" then for k = 3, #s do mem:write_u8(s[2] + k - 3, s[k]) end
     elseif op == "until" then untila, untilv, untilleft = s[2], s[3], s[4]; return
+    elseif op == "still" then stilla, stilln, stillk, stillleft = s[2], s[3], 0, 3600; return
     elseif op == "untilnz" then untila, untilv, untilleft = s[2], -1, s[3]; return
     elseif op == "trigger" then
       local f = io.open(s[2] .. ".tmp", "w")
@@ -393,6 +405,8 @@ def main():
             steps.append('{"peek",%d,%d}' % (num(w[1]), int(w[2]) if len(w) > 2 else 1))
         elif op == "poke":
             steps.append('{"poke",%d,%s}' % (num(w[1]), ",".join(str(num(x)) for x in w[2:])))
+        elif op == "still":
+            steps.append('{"still",%d,%d}' % (num(w[1]), int(w[2])))
         elif op == "untilnz":
             steps.append('{"untilnz",%d,%d}' % (num(w[1]), int(w[2]) if len(w) > 2 else 3600))
         elif op == "trigger":

@@ -101,6 +101,12 @@ RAMPTR  SET RAMPTR+(size)
         VAR MYSEAT, 1           ; our seat (FF: watching)
         VAR MYNAME, NAME_LEN+1  ; ASCII, NUL-padded
         VAR SRVTBL, ROOM_LEN+1  ; the room's id, NUL-padded
+        VAR WATCHF, 1           ; we mean to watch, not play (HELLO's flag)
+        VAR ASKPL, 1            ; asked already for this room
+        VAR ASKUP, 1            ; the question is up (the rigs)
+        VAR TALK, TCOLS+1       ; the server's words: the commentary,
+        VAR WATCHT, TCOLS+1     ;  who is watching ("": none)
+        VAR TALKJ, 1            ; jiffies left of the commentary's time
         VAR MSGID, 1            ; the boot page's message
         VAR FAILRM, 1           ;  and E_FAIL's: the room forgotten too
 

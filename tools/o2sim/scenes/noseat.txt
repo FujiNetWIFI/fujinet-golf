@@ -1,4 +1,7 @@
 # no seat (eight golfbots were first), or no server
+until TXTM 5 1500
+wait 30
+press fire
 wait 200
 record live 30
 wait 900

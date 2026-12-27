@@ -2,6 +2,9 @@
 # the guest's waiting room, then a round of two players and a bot.
 #   EXTRA='sleep 1; build/rig-h89/golfbot -wait 25 127.0.0.1:9914 dev1 ANN'
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 200
 snap g1-guest

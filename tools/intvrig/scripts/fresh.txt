@@ -16,6 +16,8 @@ until ROOMS 1500
 wait 20
 snap 01-rooms-from-the-default-server
 btn T
+until GOING INTO 900
+btn T
 untilvar shown 1 900
 wait 30
 snap 02-waiting

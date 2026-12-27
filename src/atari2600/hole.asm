@@ -28,7 +28,8 @@ AIMTELL EQU     30              ; frames between the aim's reports
 KTOP    EQU     66              ; the gauge's sixtieths to its top (99 rows)
 SNAPLATE EQU    8               ; this late (or early) is the whole mistake
 LATEMAX EQU     20              ; the mark is under the gauge: the swing goes as it is
-MSGSHOW EQU     90              ; a message shows this long (2-frame units)
+MSGSHOW EQU     90              ; a message shows this long (2-frame units),
+TALKSHOW EQU    180             ;   the commentary this long
 PT      EQU     KT0             ; the keys pressed this frame
 STEPS   EQU     KT1             ; the sixtieths this frame is
 HV      EQU     KT3             ; scratch
@@ -128,7 +129,25 @@ HS2:    lda     MSGT            ; ...and then the row is the shot's again
         dec     MSGT
         bne     HS3
         jsr     DUE1
-HS3:    lda     RFLAGS
+HS3:    lda     TALKF           ; new words from the server: they show a
+        bpl     HS3T            ;   while longer than a result (six seconds)
+        lda     FNACKS
+        cmp     FNSEQ
+        bne     HS3T
+        lda     #(TALKF-OWNOFF)&$FF
+        sta     CBD
+        lda     #OWNHI
+        sta     CBD+1
+        lda     TALKF
+        and     #1
+        beq     HS3N
+        ldx     #TALKSHOW
+        stx     MSGT
+HS3N:   ldx     #0
+        ldy     #FB_POKE
+        jsr     FBLIT
+        jsr     DUE1
+HS3T:   lda     RFLAGS
         lsr     a               ; RF_STATE
         bcs     HS3A
 HS3X:   rts
@@ -211,7 +230,7 @@ HS9:    rts
 
 ; DUE1 -- the second row of words is due (its set-up too)
 DUE1:   lda     HUDD
-        and     #$F7
+        and     #$F3
         ora     #2
         sta     HUDD
         rts

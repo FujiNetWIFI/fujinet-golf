@@ -19,11 +19,19 @@
 #define ROW_SETS   14
 #endif
 #define ROW_HELP   23
-#define N_LINES    (1 + N_SETTINGS)     /* the course, then the settings */
+#define ROW_WATCH  (ROW_SETS - 1)
+#define ROW_YOU    (ROW_SETS + N_SETTINGS)
+enum { L_COURSE, L_SETS, L_YOU = L_SETS + N_SETTINGS, N_LINES };    /* what the bar goes down */
 
 static uint8_t cur, typed_n, asked, pend;
 static uint16_t typed;
+#ifdef __ATARI7800__            /* (zero page has the room: golf-a78.cfg) */
+#pragma bss-name (push, "ZPBUF")
+#endif
 static char line[LINE_BUF];
+#ifdef __ATARI7800__
+#pragma bss-name (pop)
+#endif
 
 /* a whole row at once: no blank moment */
 static void row(uint8_t r, uint8_t pal, const char *s)
@@ -37,6 +45,7 @@ static void row(uint8_t r, uint8_t pal, const char *s)
     b[SCR_COLS] = 0;
     scr_row(r, pal);
     scr_text(r, 0, b);
+    tap();
 }
 
 static char *field(char *p, const uint8_t *s, uint8_t n)
@@ -47,6 +56,38 @@ static char *field(char *p, const uint8_t *s, uint8_t n)
     return p;
 }
 
+/* are we playing or watching, and how to change that */
+static const char *you(const char *how)
+{
+    char *p = add(line, my_seat == NONE ? " YOU: WATCHING" : " YOU: PLAYING ");
+    p = add(p, how);
+    add(p, my_seat == NONE ? "PLAY" : "WATCH");
+    return line;
+}
+
+/* sit down, or stand up and watch. The next STATE says if there was a seat. */
+static void change(void)
+{
+    watching = my_seat != NONE;
+    net_act(watching ? ACT_LEAVE : ACT_SIT, 0, 0);
+    snd_cue(UI_TICK, 0);
+}
+
+/* a row of the server's words */
+static void said(uint8_t r, uint8_t pal, uint8_t which)
+{
+    row(r, pal, net_text[which]);
+}
+
+#ifdef __OSIC1P__                /* (two screens' rows) */
+#define help(s) row(ROW_HELP, PAL_HEAD, s)
+#else
+static void help(const char *s)
+{
+    row(ROW_HELP, PAL_HEAD, s);
+}
+#endif
+
 #ifdef __OSIC1P__                /* (the waiting room is the ROOM overlay's, the scorecard PLAY's: src/osic1p/ovl.s) */
 #pragma code-name (push, "OVRCODE")
 #pragma rodata-name (push, "OVRRODATA")
@@ -54,6 +95,12 @@ static char *field(char *p, const uint8_t *s, uint8_t n)
 static uint8_t host(void)
 {
     return my_seat != NONE && my_seat == st[O_HOST];
+}
+
+/* where the bar is: only the host has more than the one line */
+static uint8_t at(void)
+{
+    return host() ? cur : L_YOU;
 }
 
 static void wait_draw(void)
@@ -81,7 +128,7 @@ static void wait_draw(void)
 #endif
         field(p, st + O_CNAME, COURSE_NAME);
     }
-    row(ROW_COURSE, host() && cur == 0 ? PAL_HILITE : PAL_HEAD, line);
+    row(ROW_COURSE, at() == L_COURSE ? PAL_HILITE : PAL_HEAD, line);
 #if SCR_COLS < 40
     p = add(line, " BY ");
 #else
@@ -95,8 +142,7 @@ static void wait_draw(void)
     p = add(p, ", ");
 #endif
     p = numstr(p, st[O_CHOLES]);
-    p = add(p, " HOLES, PAR ");
-    numstr(p, st[O_CPAR]);
+    addnum(p, " HOLES, PAR ", st[O_CPAR]);
 #if SCR_COLS < 32
     row(ROW_COURSE + 2, PAL_TEXT, line);
 #else
@@ -110,8 +156,7 @@ static void wait_draw(void)
         k = SEAT(i, S_FLAGS);
         if (k & SF_USED) {
             p = field(line + 3, (const uint8_t *)SEAT_NAME(i), NAME_LEN);
-            while (p < line + 13)
-                *p++ = ' ';
+            p = pad(p, line + 13);
             *p = 0;
             if (i == st[O_HOST])
                 p = add(p, "HOST");
@@ -124,69 +169,64 @@ static void wait_draw(void)
         row(ROW_SEATS + i, (k & SF_USED) ? PAL_SEAT + i : PAL_DIM, line);
 #endif
     }
+    row(ROW_YOU, at() == L_YOU ? PAL_HILITE : PAL_TEXT, you(TXT_YOU));
+    wait_text();
     for (i = 0; i < N_SETTINGS; ++i) {
         cat_label(i, v);
 #if SCR_COLS < 32
         p = add(line, " ");
         p = add(p, v);
-        while (p < line + 12)
-            *p++ = ' ';
+        p = pad(p, line + 12);
 #else
         p = add(line, "   ");
         p = add(p, v);
-        while (p < line + 16)
-            *p++ = ' ';
+        p = pad(p, line + 16);
 #endif
         cat_value(i, st[O_SET + i], v);
         add(p, v);
-        row(ROW_SETS + i, host() && cur == i + 1 ? PAL_HILITE : PAL_TEXT, line);
+        row(ROW_SETS + i, at() == L_SETS + i ? PAL_HILITE : PAL_TEXT, line);
     }
 #if SCR_COLS < 32
     if (host()) {
         row(ROW_HELP - 1, PAL_HEAD, " Q A O P  N: COURSE NO.");
-        row(ROW_HELP, PAL_HEAD, " SPACE: PLAY ESC: LEAVE");
+        help(" SPACE: PLAY ESC: LEAVE");
         return;
     }
     row(ROW_HELP - 1, PAL_HEAD, my_seat == NONE ? " WATCHING" : " WAITING FOR THE HOST");
-    row(ROW_HELP, PAL_HEAD, " " TXT_ESC ": LEAVE");
-#elif SCR_COLS < 40                       /* (the host's help takes two rows) */
-    if (host()) {
+    help(" " TXT_ESC ": LEAVE");
+#elif SCR_COLS < 40
+    if (host())
 #ifdef __SPECTRUM__                     /* (a keyboard first) */
-        row(ROW_HELP - 1, PAL_HEAD, " SPACE: PLAY    QAOP: CHANGE");
+        help(" SPACE:PLAY QAOP:SET 0-9:COURSE");
 #elif defined(__NES__)                  /* (no digits: the pad goes along the courses) */
-        row(ROW_HELP - 1, PAL_HEAD, " A: PLAY        PAD: CHANGE");
+        help(" A: PLAY  PAD: SET  START: LEAVE");
 #elif defined(__SMS__)
-        row(ROW_HELP - 1, PAL_HEAD, " 1: PLAY        PAD: CHANGE");
+        help(" 1:PLAY PAD:SET 2+PAUSE:LEAVE");
 #else
-        row(ROW_HELP - 1, PAL_HEAD, " FIRE: PLAY     STICK: CHANGE");
+        help(" FIRE:PLAY STICK:SET 0-9:COURSE");
 #endif
-#ifdef __NES__
-        row(ROW_HELP, PAL_HEAD, " START: LEAVE");
-#elif defined(__SMS__)
-        row(ROW_HELP, PAL_HEAD, " 2 + PAUSE: LEAVE");
-#else
-        row(ROW_HELP, PAL_HEAD, " 0-9: A COURSE BY ITS NUMBER");
-#endif
-        return;
-    }
-    row(ROW_HELP - 1, PAL_TEXT, "");
-    if (my_seat == NONE)
-        row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
+    else if (my_seat == NONE)
+        help(" " TXT_ESC ": LEAVE");
     else
-        row(ROW_HELP, PAL_HEAD, TXT_WAIT_HOST);
+        help(TXT_WAIT_HOST);
 #else
 #ifdef __ATARI7800__                    /* (no digits: the stick goes along the courses) */
     if (host())
-        row(ROW_HELP, PAL_HEAD, " 1: PLAY  STICK: CHANGE  RESET: LEAVE");
+        help(" 1: PLAY  STICK: CHANGE  RESET: LEAVE");
 #else
     if (host())
-        row(ROW_HELP, PAL_HEAD, " " TXT_FIRE ": PLAY" TXT_GAP TXT_STICK ": CHANGE" TXT_GAP "0-9: COURSE");
+        help(" " TXT_FIRE ": PLAY" TXT_GAP TXT_STICK ": CHANGE" TXT_GAP "0-9: COURSE");
 #endif
     else if (my_seat == NONE)
-        row(ROW_HELP, PAL_HEAD, " WATCHING.   " TXT_ESC ": LEAVE");
+        help(" " TXT_ESC ": LEAVE");
     else
-        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE HOST.   " TXT_ESC ": LEAVE");
+        help(" WAITING FOR THE HOST.   " TXT_ESC ": LEAVE");
 #endif
+}
+
+void wait_text(void)
+{
+    said(ROW_WATCH, PAL_TEXT, TEXT_WATCH);
 }
 
 void wait_enter(void)
@@ -255,6 +295,11 @@ static void pick(uint16_t num)
 void wait_frame(void)
 {
     uint8_t a[2], n, was = cur, redraw = 0;
+    if (ev_key == 'W' || (at() == L_YOU && (pressed(IN_LEFT) || pressed(IN_RIGHT)))) {
+        change();
+        tick_dir();
+        return;
+    }
     if (!host()) {
         tick_dir();
         return;
@@ -307,12 +352,12 @@ void wait_frame(void)
     } else if (pressed(IN_DOWN) && cur + 1 < N_LINES) {
         ++cur;
     } else if (pressed(IN_LEFT) || pressed(IN_RIGHT)) {
-        if (cur == 0) {
+        if (cur == L_COURSE) {
             pick(neighbour(pressed(IN_RIGHT) ? 1 : -1));
         } else {
-            n = cat_count(cur - 1);
-            a[0] = cur - 1;
-            a[1] = st[O_SET + cur - 1];
+            a[0] = cur - L_SETS;
+            n = cat_count(a[0]);
+            a[1] = st[O_SET + a[0]];
             if (pressed(IN_RIGHT))
                 a[1] = a[1] + 1 < n ? a[1] + 1 : 0;
             else
@@ -366,6 +411,15 @@ void wait_frame(void)
 #define CARD_PER 9
 #define CARD_END 36
 #endif
+#ifndef SCR_WIDE
+#define CARD_TALK 14            /* the server's words, who we are, who is watching */
+#define CARD_YOU  16
+#define CARD_WATCH 17
+#elif SCR_WIDE < 48
+#define CARD_TALK 15
+#define CARD_YOU  17
+#define CARD_WATCH 18
+#endif                          /* (12 rows: the last seat's, while nobody has it, and the help's) */
 #ifndef CARD_HOLE
 #define CARD_HOLE 2
 #define CARD_SEAT 5
@@ -394,9 +448,11 @@ static char *to_par(char *p, int8_t d)
     return numstr(p, d < 0 ? -d : d);
 }
 
+#define AT(f) st[O_SEATS + (f) + rec]         /* (rec: a seat's place in the records) */
+
 void card_draw(void)
 {
-    uint8_t i, k, n = st[O_ROUND_OF], from = page * CARD_PER, to, v, best = 0x7F, full = 0;
+    uint8_t rec, i, k, n = st[O_ROUND_OF], from = page * CARD_PER, to, v, best = 0x7F, full = 0;
     char *p;
     to = from + CARD_PER < n ? from + CARD_PER : n;
     p = add(line, " ");
@@ -415,8 +471,7 @@ void card_draw(void)
         p = add(p, ": AFTER ");
 #endif
         p = numstr(p, st[O_ROUND_AT] + (st[O_PHASE] == PH_CARD ? 1 : 0));
-        p = add(p, " OF ");
-        numstr(p, n);
+        addnum(p, " OF ", n);
     }
 #if CARD_END == 21
     row(1, PAL_TITLE, line);
@@ -435,21 +490,19 @@ void card_draw(void)
         p = two(p, st[O_CARD_PAR + k]);
     row(CARD_HOLE + 1, PAL_HEAD, line);
     /* the lowest score among those who played every hole so far */
-    for (i = 0; i < SEATS; ++i)
-        if ((SEAT(i, S_FLAGS) & SF_USED) && SEAT(i, S_THRU) >= full)
-            full = SEAT(i, S_THRU);
-    for (i = 0; i < SEATS; ++i)
-        if ((SEAT(i, S_FLAGS) & SF_USED) && SEAT(i, S_THRU) == full && (int8_t)SEAT(i, S_TO_PAR) < (int8_t)best)
-            best = SEAT(i, S_TO_PAR);
-    for (i = 0; i < SEATS; ++i) {
-        if (!(SEAT(i, S_FLAGS) & SF_USED)) {
+    for (rec = 0; rec < SEATS * SEAT_REC; rec += SEAT_REC)
+        if ((AT(S_FLAGS) & SF_USED) && (AT(S_THRU) > full || (AT(S_THRU) == full && (int8_t)AT(S_TO_PAR) < (int8_t)best))) {
+            full = AT(S_THRU);
+            best = AT(S_TO_PAR);
+        }
+    for (i = rec = 0; i < SEATS; ++i, rec += SEAT_REC) {
+        if (!(AT(S_FLAGS) & SF_USED)) {
             row(CARD_SEAT + i, PAL_DIM, "");
             continue;
         }
         line[0] = ' ';
         p = field(line + 1, (const uint8_t *)SEAT_NAME(i), NAME_LEN);
-        while (p < line + 9)
-            *p++ = ' ';
+        p = pad(p, line + 9);
         for (k = from; k < to; ++k) {
             v = st[O_CARD + W16(i) * MAX_HOLES + k];
             if (v)
@@ -461,20 +514,23 @@ void card_draw(void)
                 p = add(p, "  .");
 #endif
         }
-        while (p < line + CARD_END)
-            *p++ = ' ';
-        to_par(p, (int8_t)SEAT(i, S_TO_PAR));
-        row(CARD_SEAT + i, full && SEAT(i, S_THRU) == full && SEAT(i, S_TO_PAR) == best ? PAL_HILITE :
+        p = pad(p, line + CARD_END);
+        to_par(p, (int8_t)AT(S_TO_PAR));
+        row(CARD_SEAT + i, full && AT(S_THRU) == full && AT(S_TO_PAR) == best ? PAL_HILITE :
             i == my_seat ? PAL_SEAT + i : PAL_TEXT, line);
     }
+#ifdef CARD_TALK
+    row(CARD_YOU, PAL_TEXT, you(TXT_YOU_CARD));
+#endif
+    card_text();
 #if CARD_END == 21
     row(ROW_HELP + 1, PAL_HEAD, n > CARD_PER ? " O P: MORE HOLES" : "");
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, " " TXT_CARD ": BACK TO THE HOLE");
+        help(" " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
-        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
+        help(" WAITING FOR THE OTHERS");
     else
-        row(ROW_HELP, PAL_HEAD, " " TXT_FIRE ": GO ON");
+        help(" " TXT_FIRE ": GO ON");
 #elif SCR_COLS < 40 && !defined(SCR_WIDE)
 #ifdef __SPECTRUM__
 #define CARD_MORE "O P: MORE HOLES"
@@ -490,18 +546,39 @@ void card_draw(void)
 #define CARD_ON   "FIRE: GO ON"
 #endif
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " " CARD_MORE "   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
+        help(n > CARD_PER ? " " CARD_MORE "   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
-        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
+        help(" WAITING FOR THE OTHERS");
     else
-        row(ROW_HELP, PAL_HEAD, n > CARD_PER ? " " CARD_ON "  " CARD_MORE : " " CARD_ON);
+        help(n > CARD_PER ? " " CARD_ON "  " CARD_MORE : " " CARD_ON);
+#elif !defined(CARD_TALK)       /* (12 rows, no YOU row: W is named here, whatever the phase) */
+    {
+        uint8_t wait = st[O_PHASE] != PH_PLAY && (my_seat == NONE || sent_done);
+        p = add(line, st[O_PHASE] == PH_PLAY ? " " TXT_CARD ": BACK" :
+                wait ? " WAITING FOR THE OTHERS" : " " TXT_FIRE ": GO ON");
+        if (n > 9 && !wait)
+            p = add(p, "   " TXT_STICK ": OTHER NINE");
+        add(p, my_seat == NONE ? "   W: PLAY" : "   W: WATCH");
+        help(line);
+    }
 #else
     if (st[O_PHASE] == PH_PLAY)
-        row(ROW_HELP, PAL_HEAD, n > 9 ? " " TXT_STICK ": THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
+        help(n > 9 ? " " TXT_STICK ": THE OTHER NINE   " TXT_CARD ": BACK" : " " TXT_CARD ": BACK TO THE HOLE");
     else if (my_seat == NONE || sent_done)
-        row(ROW_HELP, PAL_HEAD, " WAITING FOR THE OTHERS");
+        help(" WAITING FOR THE OTHERS");
     else
-        row(ROW_HELP, PAL_HEAD, n > 9 ? " " TXT_FIRE ": GO ON   " TXT_STICK ": THE OTHER NINE" : " " TXT_FIRE ": GO ON");
+        help(n > 9 ? " " TXT_FIRE ": GO ON   " TXT_STICK ": THE OTHER NINE" : " " TXT_FIRE ": GO ON");
+#endif
+}
+
+void card_text(void)
+{
+#ifdef CARD_TALK
+    said(CARD_TALK, PAL_HEAD, TEXT_TALK);
+    said(CARD_WATCH, PAL_TEXT, TEXT_WATCH);
+#else
+    if (!(SEAT(SEATS - 1, S_FLAGS) & SF_USED))           /* (row, not said: the whole line) */
+        row(CARD_SEAT + SEATS - 1, PAL_HEAD, net_text[TEXT_TALK]);
 #endif
 }
 
@@ -544,6 +621,8 @@ void card_frame(void)
         card_draw();
     }
 #endif
+    if (ev_key == 'W' || pressed(IN_UP) || pressed(IN_DOWN))
+        change();
     if ((ev_btn || ev_key == KEY_RETURN) && st[O_PHASE] != PH_PLAY && my_seat != NONE && !sent_done) {
         net_act(ACT_DONE, 0, 0);
         sent_done = 1;

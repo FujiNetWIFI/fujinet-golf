@@ -1,5 +1,8 @@
 # nobody plays our shots: the clock does
 record live 40
+until TXTM 5 1500
+wait 30
+press fire
 until TXTM 2 1500
 wait 60
 press fire

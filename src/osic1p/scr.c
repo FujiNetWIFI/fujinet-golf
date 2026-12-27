@@ -97,6 +97,7 @@ void scr_text(uint8_t row, uint8_t col, const char *text)
         ++col;
     }
     mark(row_pal[row], cell_at(row, 0));
+    kb_tick();
 }
 
 /* a whole line of the screen (SCR_WIDE letters), in a palette */
@@ -109,6 +110,7 @@ void scr_line(uint8_t row, uint8_t pal, const char *text)
     if (osi_color)
         memset(cell + HUES, pal_colour[pal], SCR_WIDE);
     mark(pal, cell);
+    kb_tick();
 }
 
 void scr_clear_row(uint8_t row)

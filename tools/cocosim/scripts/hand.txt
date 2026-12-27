@@ -6,6 +6,9 @@ boot
 poke coco_asked 0xC3
 poke coco_asked+1 0x3C
 poke coco_swap 0
+# (PLAY / WATCH: PLAY)
+wait 250
+press
 until cat_ok 1 3000
 wait 120
 press

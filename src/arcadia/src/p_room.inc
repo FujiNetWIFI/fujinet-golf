@@ -4,18 +4,27 @@
 ; round. Who is not the host only looks.
 ;
 ;   ROOM MAIN           SETTINGS
-;   >12 BY THOM
-;   CARTRIDGE CREEK     HOLES        ALL
-;   18 HOLES PAR 72     PLAY>    IN TURN
+;   DEV1     18H P72
+;   >12 BY THOM         HOLES        ALL
+;   CARTRIDGE CREEK     PLAY>    IN TURN
 ;   1 THOM              BOTS           1
 ;   2 BOT PAR           ...
+;   YOU: PLAYING <>
 ;   FIRE:PLAY <>PICK    FIRE:PLAY <>PICK
+;
+; Ourselves (YOUL): left or right stands up to watch, or sits down. The
+; host's cursor goes to it after the settings; who is not host is on it
+; always (CUR 0, or 1: looking at the settings). The last row turns about
+; with who is watching, if anyone is.
 
         BCTA,UN RENTER          ; E_ENTER
         BCTA,UN RDRAW           ; E_STATE
         BCTA,UN RTICK           ; E_TICK
 
-NLINES  EQU     1+N_SETTINGS    ; CUR: the course, then the settings
+L_YOU   EQU     1+N_SETTINGS    ; CUR: the course, the settings, ourselves
+NLINES  EQU     2+N_SETTINGS
+SEATRW  EQU     3               ; the first seat's row
+YOURW   EQU     11              ; "YOU: PLAYING", the last row: help, watchers
 
 RENTER: ZBSR    *ZTEXT
         EORZ    R0
@@ -23,30 +32,50 @@ RENTER: ZBSR    *ZTEXT
         STRA,R0 ASKED
         STRA,R0 PEND
 
-; RDRAW: the screen CUR is on, each row to its end (nothing is cleared, so
-; nothing flickers). Calls three down.
-RDRAW:  LODA,R0 CUR
+; RDRAW: the screen CUR is on,
+;        each row to its end (nothing is cleared, so nothing flickers).
+; Calls three down.
+RDRAW:  BSTA,UN HOSTME          ; (host no more: off the settings' lines)
+        BCTR,EQ RDR0
+        LODA,R0 CUR
+        COMI,R0 2
+        BCTR,LT RDR0
+        EORZ    R0
+        STRA,R0 CUR
+        ZBSR    *ZTEXT
+RDR0:   LODA,R0 CUR
+        BCTR,EQ RDR1
+        COMI,R0 L_YOU
         BCTR,EQ RDR1
         FARPG   PG_SETS,E_SALL
         RETC,UN
-RDR1:   DCOL    USI             ; the room
+RDR1:   DCOL    USI             ; the room, how long
         LODI,R1 0
         BSTA,UN ROWAT
-        LODI,R3 TXROOM-RTXT
-        BSTA,UN RPUT
         LODI,R0 SRVTBL>>8
         LODI,R1 SRVTBL&$FF
         LODI,R3 ROOM_LEN
         BSTA,UN PUTASC
+        DCOL    TXTI
+        LODI,R1 9
+        BSTA,UN PADTO
+        LODA,R0 ST+O_CHOLES
+        BSTA,UN NUMLO
+        LODI,R3 TXHPAR-RTXT
+        BSTA,UN RPUT
+        LODA,R0 ST+O_CPAR
+        BSTA,UN NUMLO
         BSTA,UN PADROW
         LODI,R1 1               ; the course: its number, whose it is; the cursor
         BSTA,UN ROWAT           ;  on it if we are the host
         DCOL    TXTI
         BSTA,UN HOSTME
-        BCTR,EQ RDR2
-        LODI,R0 GSPACE
+        BCFR,EQ RDR2
+        LODA,R0 CUR
+        BCTR,EQ RDR2H
+RDR2:   LODI,R0 GSPACE
         BCTR,UN RDR2A
-RDR2:   DCOL    USI
+RDR2H:  DCOL    USI
         LODI,R0 '>'
 RDR2A:  BSTA,UN DPUTC
         LODA,R0 ST+O_COURSE
@@ -67,15 +96,6 @@ RDR2A:  BSTA,UN DPUTC
         LODI,R3 COURSE_NAME
         BSTA,UN PUTASC
         BSTA,UN PADROW
-        LODI,R1 3               ; how long
-        BSTA,UN ROWAT
-        LODA,R0 ST+O_CHOLES
-        BSTA,UN NUMLO
-        LODI,R3 TXHPAR-RTXT
-        BSTA,UN RPUT
-        LODA,R0 ST+O_CPAR
-        BSTA,UN NUMLO
-        BSTA,UN PADROW
         EORZ    R0              ; the seats: ours in red
         STRA,R0 WI
 RDR3:   DCOL    TXTI
@@ -84,7 +104,7 @@ RDR3:   DCOL    TXTI
         BCFR,EQ RDR4
         DCOL    USI
 RDR4:   LODA,R1 WI
-        ADDI,R1 4
+        ADDI,R1 SEATRW
         BSTA,UN ROWAT
         LODA,R0 WI
         ADDI,R0 GDIGIT+1
@@ -108,20 +128,55 @@ RDR5:   BSTA,UN PADROW
         STRA,R0 WI
         COMI,R0 SEATS
         BCFA,EQ RDR3
-; RHELP: the last row: what we can do.
+        DCOL    TXTI            ; ourselves: red under the cursor
+        BSTA,UN HOSTME
+        BCFR,EQ RDR6
+        LODA,R0 CUR
+        COMI,R0 L_YOU
+        BCFR,EQ RDR7
+RDR6:   DCOL    USI
+RDR7:   LODI,R1 YOURW
+        BSTA,UN ROWAT
+        BSTA,UN HOSTME          ; (the host's cursor: his mark; he is seated,
+        BCFR,EQ RDR8            ;  so it fits)
+        LODA,R0 CUR
+        COMI,R0 L_YOU
+        BCFR,EQ RDR8
+        LODI,R0 '>'
+        BSTA,UN DPUTC
+RDR8:   BSTA,UN YOUPUT
+        EORZ    R0
+        BSTA,UN DPUTC
+        LODI,R0 '<'
+        BSTA,UN DPUTC
+        LODI,R0 '>'
+        BSTA,UN DPUTC
+        BSTA,UN PADROW
+; RHELP: the last row: what we can do; who is watching, in turn with it.
 RHELP:  DCOL    TXTI
         LODI,R1 12
         BSTA,UN ROWAT
-        LODI,R3 TXHOST-RTXT
+        LODA,R0 ROTPH
+        BCTR,EQ RHP0
+        LODA,R0 WATCHW
+        BCTR,EQ RHP0
+        BCTR,UN RHPW
+RHP0:   LODI,R3 TXHOST-RTXT
         BSTA,UN HOSTME
         BCTR,EQ RHP1
         LODI,R3 TXWAIT-RTXT
         LODA,R0 MYSEAT
         COMI,R0 SEATS
         BCTR,LT RHP1
-        LODI,R3 TXWTCH-RTXT
+        LODA,R0 WATCHW          ; (a spectator: who else, said above)
+        BCFR,EQ RHPW
+        LODI,R3 TXNONE-RTXT
 RHP1:   BSTA,UN RPUT
         BCTA,UN PADROW
+RHPW:   LODI,R3 TEXT_W+1        ; WATCHW: the whole row
+        LODI,R1 TEXT_W
+        LODI,R2 $FF
+        BCTA,UN SAYPUT          ; tail call
 
 ; ROWAT: the display at row R1's first cell. Calls one down.
 ROWAT:  BSTA,UN DPOS
@@ -166,10 +221,10 @@ HSM1:   LODI,R0 1
 RTXT:
 TXROOM: DB      "ROOM ",$FF
 TXBY:   DB      " BY ",$FF
-TXHPAR: DB      " HOLES PAR ",$FF
+TXHPAR: DB      "H P",$FF
 TXHOST: DB      "FIRE:PLAY <>PICK",$FF
 TXWAIT: DB      "WAITING FOR HOST",$FF
-TXWTCH: DB      "WATCHING",$FF
+TXNONE: DB      $FF
 
 ; ---- a frame of it (wait_frame) ---------------------------------------------------
 RTICK:  LODA,R1 PRVDIR          ; the disc as it is pushed
@@ -177,9 +232,32 @@ RTICK:  LODA,R1 PRVDIR          ; the disc as it is pushed
         LODA,R0 INDIR
         ANDZ    R1
         STRA,R0 WMV
-        BSTA,UN HOSTME
-        BCTR,EQ RTK2
-        LODA,R1 WMV             ; only looking: the two screens
+        LODA,R0 SAID            ; new words
+        BCTR,EQ RTKW
+        CPUT0   SAID
+        BCTR,UN RTKR
+RTKW:   LODA,R0 FRML            ; the last row turns about
+        ANDI,R0 $80
+        COMA,R0 ROTPH
+        BCTR,EQ RTKH
+        CPUT    ROTPH
+RTKR:   LODA,R0 CUR             ; (on the room's screen only)
+        BCTR,EQ RTKR1
+        COMI,R0 L_YOU
+        BCFR,EQ RTKH
+RTKR1:  BSTA,UN RHELP
+RTKH:   BSTA,UN HOSTME
+        BCTA,EQ RTK2
+        LODA,R1 WMV             ; only looking: ourselves, the two screens
+        TMI,R1  D_LEFT
+        BCTR,EQ RTKY
+        TMI,R1  D_RIGHT
+        BCFR,EQ RTKS
+RTKY:   LODA,R0 CUR
+        BCFA,EQ RTK0
+        BSTA,UN CHANGE
+        BCTA,UN RTK0
+RTKS:
         LODI,R0 1
         TMI,R1  D_DOWN
         BCTR,EQ RTK1
@@ -245,6 +323,12 @@ RTK8:   LODA,R0 CUR
         BCTR,EQ RTK8A
         LODA,R0 CUR
         BCTR,EQ RTK8A
+        COMI,R0 L_YOU
+        BCTR,EQ RTK8A
+        LODA,R0 WOLD
+        COMI,R0 L_YOU
+        BCTR,EQ RTK8A
+        LODA,R0 CUR
         SUBI,R0 1
         STRA,R0 WI
         FARPG   PG_SETS,E_SLINE
@@ -260,7 +344,11 @@ RTK9:   ANDI,R1 D_LEFT|D_RIGHT
         BCTA,EQ RTK0
         LODA,R0 CUR
         BCTR,EQ RTK10
-        LODZ    R1
+        COMI,R0 L_YOU
+        BCFR,EQ RTK9S
+        BSTA,UN CHANGE
+        BCTA,UN RTK0
+RTK9S:  LODZ    R1
         STRZ    R2
         FARPG   PG_SETS,E_SCHG  ; the setting's next choice, or the one before
         BCTA,UN RTK0

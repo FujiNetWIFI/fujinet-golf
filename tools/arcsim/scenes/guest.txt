@@ -1,0 +1,27 @@
+# a room whose host is another (a golfbot): the waiting room as a guest and as
+# a watcher
+until ASKING 1 1500
+wait 10
+press fire
+until SHOWN 1 1500
+wait 90
+snap guest
+text
+press right
+wait 120
+snap stood
+text
+wait 130
+snap stood2
+text
+press down
+wait 30
+snap sets
+press up
+wait 30
+press left
+wait 120
+snap satagain
+text
+peek MYSEAT
+peek NBAD

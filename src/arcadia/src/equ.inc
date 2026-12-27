@@ -192,11 +192,16 @@ W_MSG   EQU     3
 W_MINE  EQU     4
 W_OTHER EQU     5
 W_LEAVE EQU     6
+W_SAY   EQU     7
 MK_NONE EQU     0               ; AIMON: the third sprite is off, the aim mark,
 MK_AIM  EQU     1               ;  the ball's shadow, the gauge's falling mark
 MK_SHAD EQU     2
 MK_FALL EQU     3
 NOBODY  EQU     $FF             ; a pose: no golfer
+TEXT_W  EQU     TEXT_MIN        ; letters in our row of the server's words
+TALKTIME EQU    240             ; a new line of them: jiffies on the hole
+GUD     EQU     $3A             ; (text screens: up and down)
+E_ASK   EQU     E_EXTRA         ; the menu's: PLAY or WATCH (R0 0: back)
 SCN_ASK EQU     120             ; passes with no scene before it is asked for (VDROP)
 
 VBAD    EQU     $7F             ; VINK: the scene has too many blocks

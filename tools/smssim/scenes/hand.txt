@@ -1,6 +1,11 @@
 # a shot played by hand: the club, the line, the map, the view turned, the
 # card and back, the swing; then the rest by itself
 wait 200
+# (PLAY or WATCH: PLAY)
+pad 10
+wait 6
+pad 0
+wait 90
 film play.film 4 _sp_ball 20
 pad 10
 wait 6

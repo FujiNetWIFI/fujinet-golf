@@ -1,6 +1,10 @@
 # EMU=mame: a whole three-hole round in MAME's coleco with its FujiNet
 # cartridge: the waiting room, the tee, the map, the scorecard over the
 # hole and back, then the rig's hook plays to the final card.
+# (FIRE first: PLAY, on the question asked going into a room)
+wait 300
+pad STD_JOY1 0x40
+wait 60
 waitfor nlink 7 3000
 wait 200
 snap m01-wait

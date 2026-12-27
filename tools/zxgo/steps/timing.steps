@@ -2,7 +2,10 @@
 ; picture's frames against the program's passes (tools/zxgo/timing.py reads it)
 model 48k
 boot
-wait "SPACE: PLAY" 60
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
+wait "SPACE:PLAY" 60
 sleep 1
 key SPACE
 until st+10 1 60

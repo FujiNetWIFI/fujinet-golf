@@ -2,6 +2,8 @@
 # once: EXTRA='sleep 1; GOLFBOT 127.0.0.1:9914 dev1 ANN' for rig.sh, with
 # DEVSET=holes=9,bots=1,clock=0; GOLFBOT is server/cmd/golfbot's program):
 # what a late player is shown, then the hole played to its scorecard
+wait 300
+press
 wait 700
 snap t1-joined
 peek st 20

@@ -18,6 +18,8 @@ key 13
 wait 700
 snap m4-rooms
 press
+wait 90
+press             # PLAY, at the question
 wait 700
 snap m5-wait
 peek net_why 4

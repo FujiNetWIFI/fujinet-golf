@@ -16,14 +16,14 @@ import sys
 OVERLAYS = {
     # ROOM: before a round (menus.c, room.c's waiting room, appkey.c)
     "room": (1, "ovr_", [
-        "title", "name_entry", "room_list",
-        "wait_enter", "wait_state", "wait_frame",
+        "title", "name_entry", "room_list", "ask_play",
+        "wait_enter", "wait_state", "wait_frame", "wait_text",
         "appkey_load", "appkey_save_name", "appkey_save_room", "appkey_clear_room",
     ]),
     # PLAY: the round (play.c, room.c's scorecard)
     "play": (2, "ovp_", [
-        "play_enter", "play_state", "play_frame", "play_script", "play_esc",
-        "card_enter", "card_state", "card_frame",
+        "play_enter", "play_state", "play_frame", "play_script", "play_esc", "play_text",
+        "card_enter", "card_state", "card_frame", "card_text",
     ]),
 }
 

@@ -14,5 +14,8 @@ record live 40
 press fire
 wait 600
 snap cfg4
+until TXTM 5 900
+wait 30
+press fire
 wait 600
 shot last

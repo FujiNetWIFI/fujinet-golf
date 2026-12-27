@@ -2,6 +2,9 @@
 # (ROOM='tcp://127.0.0.1:9914/?table=nosuch'): it says no, the key is
 # cleared, and the rooms are listed.
 start
+wait 240
+snap a0-ask
+type \x20
 wait 900
 snap n1-no
 press

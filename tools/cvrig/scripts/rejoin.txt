@@ -1,0 +1,24 @@
+# watching, and the link cut under it (EXTRA="python3 tools/rigs/cutproxy.py
+# 9915 9914 25", ROOM= port 9915): back as it was, not asked again.
+wait 300
+joy 0x7B 0x7F
+wait 8
+joy 0x7F 0x7F
+wait 30
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
+until nlink 7 3000
+wait 120
+shot c1-watching.ppm
+peek myseat 1
+until nlink 0 4000
+wait 60
+shot c2-lost.ppm
+until nlink 7 4000
+wait 180
+shot c3-back.ppm
+peek myseat 1
+peek watching 1
+peek roomask 1
+guard

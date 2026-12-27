@@ -9,7 +9,7 @@
 #
 # noisy is there to be survived: its words may be wrong until the next STATE.
 #
-# round full (seven others) hand late reset names clock noseat nosrv config;
+# round full (seven others) spect (watch, sit, watch) watchcut hand late reset names clock noseat nosrv config;
 # the link: drop garble noisy (a byte every 2 s) cut stall
 set -u
 cd "$(dirname "$0")/../.."
@@ -56,11 +56,14 @@ one() {
     garble) run "$name" play AUTO=1 VIA=9915 EXTRA="$(proxy garble 20)" ;;
     cut) run "$name" play AUTO=1 VIA=9915 EXTRA="$(proxy cut "20 connect")" ;;
     stall) run "$name" play AUTO=1 VIA=9915 EXTRA="$(proxy stall "shot1 8")" ;;
+    spect) run "$name" spect AUTO=1 DEVSET=holes=3,bots=0,clock=0 \
+        EXTRA="$HERE/build/golfbot -wait 30 -slow 1500 127.0.0.1:9914 dev1 BOB" ;;
+    watchcut) run "$name" watchcut VIA=9915 EXTRA="$HERE/build/golfbot -wait 300 127.0.0.1:9914 dev1 BOB & sleep 1; $(proxy cut "20 connect")" ;;
     *) echo "gates.sh: no scenario $name"; return ;;
     esac
 }
 main() {
-    [ $# -gt 0 ] || set -- round full hand late reset names clock noseat nosrv config drop garble noisy cut stall roundpal handpal
+    [ $# -gt 0 ] || set -- round full spect watchcut hand late reset names clock noseat nosrv config drop garble noisy cut stall roundpal handpal
     for name in "$@"; do
         while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
         one "$name" &

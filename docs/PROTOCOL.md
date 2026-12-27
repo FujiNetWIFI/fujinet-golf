@@ -42,7 +42,7 @@ nothing for half a second either, it takes the client's count for its own.
 
 | type | payload | meaning |
 |---|---|---|
-| `H` | 33 bytes, below (35 for a palette family, a card family that names its cards' backgrounds, or a split family that limits its writes) | hello: sit down in a room (or watch) |
+| `H` | 33 bytes, below (35 for a palette family, a card family that names its cards' backgrounds, or a split family that limits its writes; 36 for a client that shows the server's words) | hello: sit down in a room (or watch) |
 | `T` | (1: dev rooms too) | list the rooms |
 | `L` | first16 | list the courses, eight from that place in the list |
 | `A` | seq, act, args | an action (`ACT_*`); seq is never 0, a repeated seq is acknowledged and not applied again |
@@ -70,7 +70,8 @@ nothing for half a second either, it takes the client's count for its own.
 | 29-30 | script buffer, bytes (64 or more) |
 | 31 | capabilities: 1 `CAP_EXACT`, 2 `CAP_PLAIN` (no ornament: no far treeline, no shaded crowns), 4 `CAP_EDGE` (a dark line around the green, the sand and the water, on the rough and the fairway beside them: for one bit a pixel, where patterns alone do not tell them apart) |
 | 32 | platform id (for the logs) |
-| 33-34 | palette family: the classes the second half can show, a bit each; card family, when sent and not 0: the classes that may be a card's background; split family, when sent and not 0: the most writes all the bands after the first may make |
+| 33-34 | palette family: the classes the second half can show, a bit each; card family, when sent and not 0: the classes that may be a card's background; split family, when sent and not 0: the most writes all the bands after the first may make; otherwise 0 |
+| 35 | letters in the client's row of words, 16-48 (0, or not sent: it shows none, and gets no `W`). Fewer than 16 is none |
 
 ### Display families
 
@@ -101,7 +102,8 @@ sending: classes that cannot be shown become their nearest that can.
 | `ACT_COURSE` 7 | num16 | the host picks the course by its number |
 | `ACT_START` 8 | — | the host starts the round |
 | `ACT_DONE` 9 | — | seen the scorecard |
-| `ACT_LEAVE` 10 | — | give up the seat (a bot keeps its card), keep watching |
+| `ACT_LEAVE` 10 | — | stand up: give up the seat (in a round a bot keeps its card), keep watching |
+| `ACT_SIT` 11 | — | sit down: the seat it gave up, a free one, or a bot's with its card. The next STATE says which; if there was none it is still watching, and the `TEXT_WATCH` words say so |
 
 ## Server → client
 
@@ -114,6 +116,7 @@ sending: classes that cannot be shown become their nearest that can.
 | `E` | code | `ERR_NO_ROOM`, `ERR_VERSION`, `ERR_FULL`, `ERR_CAPS` |
 | `K` | off16, bytes | the CATALOG |
 | `V` | sv, flags, off16, bytes | the SCENE (flags 1: whole after this frame) |
+| `W` | row, letters | a row of words, whole, new (no letters: clear it). Row 0 `TEXT_TALK` is the commentary, 1 `TEXT_WATCH` who is watching. Never longer than HELLO asked; `A-Z 0-9 , . : ' + -` and the space |
 | `S` | sid, seg, flags, off16, bytes | a SCRIPT segment (flags 1: the segment is whole; 2: the script's last) |
 
 Room record: id[8], name[12], people seated, seats (8), phase, hole.

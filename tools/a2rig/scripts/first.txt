@@ -1,5 +1,10 @@
 # the first minute: the boot, the waiting room, the host starts, the tee
 wait 900
+snap 00-ask
+btn 0 1
+wait 8
+btn 0 0
+wait 300
 snap 01-wait
 peek @frame_count 2
 peek @clk_mode 1

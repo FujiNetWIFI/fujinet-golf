@@ -1,0 +1,96 @@
+# PLAY at the question, the host's waiting room: the bar down to the YOU
+# line, stand and sit there with left and right and W, a setting, the start,
+# a whole hole (the rig hook plays)
+wait 900
+snap h0-ask
+btn 0 1
+wait 8
+btn 0 0
+wait 300
+snap h1-host
+key 10
+wait 30
+key 21
+wait 90
+snap h2-setting
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+key 10
+wait 20
+snap h3-bar-you
+key 21
+wait 90
+snap h4-stood
+peek @st 3
+btn 0 1
+wait 8
+btn 0 0
+wait 90
+peek @st 3
+key 8
+wait 90
+snap h5-sat
+peek @st 3
+key W
+wait 90
+snap h6-w-stood
+key W
+wait 90
+snap h7-w-sat
+peek @st 3
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+key 11
+wait 20
+snap h8-bar-top
+btn 0 1
+wait 8
+btn 0 0
+wait 600
+snap h9-tee
+poke @play_auto 1
+wait 300
+snap h10-shot
+wait 400
+snap h11-shot
+until @st 2 12000
+wait 90
+snap h12-scorecard
+peek @net_resyncs 1
+peek @net_why 4

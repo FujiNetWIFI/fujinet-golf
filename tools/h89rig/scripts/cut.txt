@@ -3,6 +3,9 @@
 # again, the hole as it was, and play goes on.
 #   EXTRA='python3 tools/rigs/cutproxy.py 9915 9914 45 connect' ROOM='tcp://127.0.0.1:9915/?table=dev1'
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 press

@@ -204,3 +204,43 @@ room_list: PROCEDURE
     POKE SRVTBL + ROOM_LEN, 0
     val = 1
 END
+
+' ask_play: PLAY or WATCH, asked going into a room (SRVTBL): watching.
+' val = 0: back.
+    DIM ap_was
+ask_play: PROCEDURE
+    GOSUB gfx_begin
+    GOSUB view_hide
+    row = 0 : val = STIC_BLUE : GOSUB gfx_bar
+    PRINT AT 5 COLOR CB_WHITE, "GOING INTO"
+    GOSUB room_upper
+    #adr = STXT : cnt = ROOM_LEN : row = 2 : #clr = CW_YELLOW : GOSUB gfx_ccentre
+    PRINT AT 182 COLOR CW_TAN, "DISC, THEN FIRE"
+    PRINT AT 224 COLOR CW_TAN, "CLEAR: BACK"
+    watching = 0 : ap_was = 255
+    DO
+        IF watching <> ap_was THEN
+            ap_was = watching
+            row = 4 : val = STIC_BLUE * (1 - watching) : GOSUB gfx_bar
+            row = 6 : val = STIC_BLUE * watching : GOSUB gfx_bar
+            IF watching THEN #clr = CW_WHITE ELSE #clr = CB_WHITE
+            PRINT AT 88 COLOR #clr, "PLAY"
+            IF watching THEN #clr = CB_WHITE ELSE #clr = CW_WHITE
+            PRINT AT 127 COLOR #clr, "WATCH"
+        END IF
+        GOSUB tick
+        IF ev_key = 48 THEN
+            GOSUB snd_toggle_mute
+            GOSUB menu_tune
+        END IF
+        IF ev_key = KEY_ESC THEN val = 0 : RETURN
+        val = IN_UP + IN_LEFT : GOSUB pressed
+        IF val <> 0 OR ev_key = 80 THEN watching = 0                    ' P
+        val = IN_DOWN + IN_RIGHT : GOSUB pressed
+        IF val <> 0 OR ev_key = 87 THEN watching = 1                    ' W
+        IF watching <> ap_was THEN sid = UI_TICK : GOSUB snd_cue
+    LOOP WHILE (ev_btn AND BTN_FIRE) = 0 AND ev_key <> KEY_RETURN
+    sid = UI_GO : GOSUB snd_cue
+    prev_dir = inp_dir
+    val = 1
+END

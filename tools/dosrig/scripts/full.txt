@@ -1,5 +1,7 @@
 # the room is full when we come (eight other players in it: EXTRA runs
 # eight GOLFBOT -wait 900 for rig.sh): what we are told
+wait 300
+press
 wait 900
 snap u1-full
 peek my_seat 1

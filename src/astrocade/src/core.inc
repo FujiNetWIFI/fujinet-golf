@@ -256,7 +256,16 @@ TXTISR: PUSH    AF
 ; as they are with nothing said (look.inc), no picture (FL_SHOW off) and
 ; no gauge. Clobbers A, BC, DE, HL.
 PLAYUP: DI
-        LD      A,(FLAGS)
+        LD      A,(FLAGS)       ; (from a screen of words: the commentary comes
+        AND     FL_PLAY         ;  along, into GBSAVE)
+        JR      NZ,PLU1
+        LD      HL,TALKT
+        LD      DE,GBSAVE
+        LD      BC,TEXT_W+1
+        LDIR
+        LD      HL,WFLG
+        SET     2,(HL)          ; WF_TALK
+PLU1:   LD      A,(FLAGS)
         AND     0FFH-FL_SHOW-FL_GAUGE-FL_LIST
         LD      (FLAGS),A
         EI
@@ -295,7 +304,19 @@ RASTER: OUT     (INLIN),A
 ; cleared. Clobbers A, BC, DE, HL.
 TEXTSCR: DI
         LD      (BANDTB),HL
-        LD      A,(FLAGS)
+        LD      A,(FLAGS)       ; (from the play screen: the commentary is kept
+        AND     FL_PLAY         ;  where its words will not be cleared)
+        JR      Z,TXS2
+        LD      DE,TALKT
+        LD      A,(WFLG)
+        AND     WF_TALK
+        JR      Z,TXS1          ; (lost under the gauge: none)
+        LD      HL,GBSAVE
+        LD      BC,TEXT_W+1
+        LDIR
+        JR      TXS2
+TXS1:   LD      (DE),A
+TXS2:   LD      A,(FLAGS)
         AND     0FFH-FL_PLAY-FL_GAUGE-FL_LIST
         LD      (FLAGS),A
         LD      A,TFRSCAN
@@ -307,6 +328,21 @@ TEXTSCR: DI
         LD      BC,TLINES*BYTEPL-1
         LD      (HL),0
         LDIR
+        RET
+
+; CHGSEAT: sit down, or stand up and watch. The next STATE says if there
+; was a seat (MYSEAT). Clobbers all.
+CHGSEAT: LD     HL,WFLG
+        LD      A,(MYSEAT)
+        CP      NONE
+        JR      Z,CHS1
+        SET     0,(HL)          ; WF_WATCH
+        LD      BC,ACT_LEAVE*256
+        JR      CHS2
+CHS1:   RES     0,(HL)
+        LD      BC,ACT_SIT*256
+CHS2:   CALL    ACTQ
+        SND     UI_TICK
         RET
 
 ; ---- paging ----------------------------------------------------------------------

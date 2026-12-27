@@ -1,0 +1,57 @@
+# WATCH at the question, a bot hosts: the spectator's screens, sit down mid-round, watch again.
+#   EXTRA='sleep 1; $RIG/golfbot -wait 45 127.0.0.1:9914 dev1 BOB'
+boot
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 250
+snap s1-question
+hold d
+wait 6
+hold none
+wait 14
+snap s2-watch
+press
+until cat_ok 1 3000
+wait 200
+snap s3-wait-spec
+peek my_seat
+peek watching
+until st 1 6000
+until view_whole 1 3000
+wait 150
+snap s4-talk
+wait 300
+snap s5-talk
+wait 300
+snap s6-talk
+until playing 0 900
+key S
+wait 90
+peek card_up
+snap s7-card-spec
+key W
+wait 200
+snap s8-card-sat
+peek my_seat
+key S
+wait 150
+snap s9-back
+poke play_auto 2
+wait 600
+snap s10-playing
+until st 2 30000
+poke play_auto 0
+wait 150
+snap s11-card
+key W
+wait 200
+snap s12-card-watch
+peek my_seat
+press
+until st 1 6000
+wait 400
+snap s13-hole2
+peek my_seat
+peek net_resyncs
+peek net_why 4

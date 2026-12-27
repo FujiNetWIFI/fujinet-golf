@@ -70,7 +70,14 @@ MENU:   GOPAGE  PG_MENU,E_ENTER
         BCTA,UN PGCALL          ; tail call
 
 ; ---- in a room (main.c play_room) ------------------------------------------------
-ROOM:   GOPAGE  PG_BOOT,E_JOIN          ; the room kept, "JOINING", the socket
+ROOM:   LODA,R0 JOINAS          ; (kept: a dropped link comes back as it was)
+        BCFR,EQ ROOM1
+        GOPAGE  PG_MENU,E_ASK           ; PLAY or WATCH: R0 0 back
+        COMI,R0 0
+        BCFR,EQ ROOM1
+        GOPAGE  PG_BOOT,E_CLRRM
+        BCTA,UN TOP
+ROOM1:  GOPAGE  PG_BOOT,E_JOIN          ; the room kept, "JOINING", the socket
         COMI,R0 0
         BCTA,EQ TNOANS
         GOPAGE  PG_NET,E_HELLO          ; the link's counters, the state zeroed, HELLO

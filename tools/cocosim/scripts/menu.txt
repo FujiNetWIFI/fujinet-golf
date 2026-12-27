@@ -27,6 +27,9 @@ hold none
 wait 30
 snap m5-room2
 press
+wait 200
+snap m5b-question
+press
 wait 500
 snap m6-wait
 hold d

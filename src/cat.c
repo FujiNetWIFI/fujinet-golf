@@ -110,11 +110,6 @@ void cat_tier(uint8_t t, char *out)
     nth(at_tiers, t, out);
 }
 
-void cat_msg(uint8_t m, char *out)
-{
-    nth(at_msgs, m, out);
-}
-
 /* the setting's label */
 static uint16_t set_at(uint8_t k)
 {

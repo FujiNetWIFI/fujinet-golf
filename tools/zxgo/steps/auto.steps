@@ -3,8 +3,11 @@
 ; the link went through at the end. The faults and the other models use it.
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
-wait "SPACE: PLAY" 30
+wait "SPACE:PLAY" 30
 sleep 1
 key SPACE
 until st 1 30

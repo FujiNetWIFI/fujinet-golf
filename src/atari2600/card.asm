@@ -49,7 +49,29 @@ CE1:    ldx     MSCR            ; what changed: the list again
 CE2:    lda     #PARTT          ; (the link's transaction done first)
         jsr     TXWAIT
         bcs     CE9
-        ldx     MSCR
+        ldx     MSCR            ; new words from the server: who is watching
+        cpx     #SN_WAIT        ;   is in the waiting room's list, the
+        bne     CE2A            ;   commentary is the scorecard's last step
+        lda     WATF
+        beq     CE2C
+        lda     #0
+        sta     CSTEP
+        ldy     #(WATF-OWNOFF)&$FF
+        jsr     POKEW
+        jmp     CE2C
+CE2A:   cpx     #SN_CARD
+        bne     CE2C
+        lda     TALKF
+        bpl     CE2C
+        and     #1
+        ldy     #(TALKF-OWNOFF)&$FF
+        jsr     POKEW
+        lda     CSTEP
+        cmp     #4
+        bcc     CE2C
+        lda     #3
+        sta     CSTEP
+CE2C:   ldx     MSCR
         lda     CSTEP
         cmp     CSTEPS-SN_WAIT,x
         bcs     CE5
@@ -86,6 +108,25 @@ CE6:    lda     MSEL
         sta     CHALF
 CE9:    lda     #BKDEC          ; then what the decoder has time for (it
         jmp     MGOTO           ;   hands the frame back)
+
+; POKEW -- the client's byte at offset Y of the third page = A
+POKEW:  sty     CBD
+        ldy     #OWNHI
+        sty     CBD+1
+        ldx     #0
+        ldy     #FB_POKE
+        jmp     TBLIT
+; PATHROW -- text row A from the selected path buffer's first TEXTW letters.
+; Carry set: not in time.
+PATHROW: sta    CBD
+        lda     #0
+        sta     CBD+1
+        lda     #TEXTW
+        sta     CBC
+        lda     #0
+        tax
+        ldy     #FB_PATH
+        jmp     TBLIT
 
 ; HOSTQ -- Z set if we are the host
 HOSTQ:  lda     MYSEAT
@@ -185,7 +226,8 @@ CL9:    rts
 
 ; ---------------------------------------------------------------- the waiting room
 ; steps 0-1: the room's id, four letters each; 2-5: two seats' marks each
-; ('>' ours: the cartridge's bar; '*' the host's); 6: what the button does
+; ('>' ours: the cartridge's bar; '*' the host's); 6: what the button does;
+; 7: whether we play or watch; 8: who is watching
 WSTEP:  cmp     #2
         bcs     WS2
         asl     a
@@ -241,7 +283,8 @@ WS3B:   jsr     CELL
         bne     WS3
         clc
         rts
-WS5:    lda     #WAITHR
+WS5:    bne     WS7             ; (the step against 6)
+        lda     #WAITHR
         jsr     ROWAT
         ldx     #TX_WATCH
         lda     MYSEAT
@@ -254,6 +297,22 @@ WS5:    lda     #WAITHR
 WS6:    jsr     TEXT
         lda     #C_HEAD
         jmp     VENDR
+WS7:    cmp     #7
+        bne     WS8
+        lda     #WAITYR
+        jsr     ROWAT
+        ldx     #TX_YOUP
+        lda     HEAD+O_SEAT
+        cmp     #$FF
+        bne     WS7A
+        ldx     #TX_YOUW
+WS7A:   jsr     TEXT
+        lda     #C_HILITE
+        jmp     VENDR
+WS8:    lda     #PB_STAGE
+        sta     FNRSEL+FH_PATHO
+        lda     #WAITWR
+        jmp     PATHROW
 
 ; ---------------------------------------------------------------- the settings
 ; steps 0-8: the course's line, then a line a setting; 9-10: the help
@@ -374,11 +433,18 @@ SS6:    lda     CK
         jmp     VENDR
 
 ; ---------------------------------------------------------------- the scorecard
-; step 0: how far the round is; 1: the holes' numbers; 2-3: the help
+; step 0: whether we play or watch, and how far the round is; 1: the holes'
+; numbers; 2: the help; 3: the commentary
 KSTEP:  cmp     #0
         bne     KS2
         lda     #1
         jsr     ROWAT
+        ldx     #TX_CYOUP
+        lda     HEAD+O_SEAT
+        cmp     #$FF
+        bne     KS0
+        ldx     #TX_CYOUW
+KS0:    jsr     TEXT
         lda     PHASE
         cmp     #PH_OVER
         bne     KS1
@@ -391,8 +457,8 @@ KS1:    ldx     #TX_HOLE
         clc
         adc     #1
         jsr     DEC8
-        ldx     #TX_OF
-        jsr     TEXT1
+        lda     #'/'
+        jsr     PUTC
         lda     HEAD+O_ROUND_OF
         jsr     DEC8
 KS1E:   lda     #C_HEAD
@@ -437,8 +503,8 @@ KS3C:   lda     #C_HEAD
 ; the help: over the hole, how to go back; between holes, the button; and
 ; the other nine, if the round has them
 KS4:    cmp     #2
-        bne     KS6
-        lda     #CARDHLP
+        bne     KS8
+        lda     #CARDHLP+1
         jsr     ROWAT
         ldx     #TX_BACK
         lda     HFLAGS
@@ -452,10 +518,6 @@ KS4:    cmp     #2
         bmi     KS5
         ldx     #TX_GOON
 KS5:    jsr     TEXT
-        lda     #C_HEAD
-        jmp     VENDR
-KS6:    lda     #CARDHLP+1
-        jsr     ROWAT
         lda     HEAD+O_ROUND_OF
         cmp     #CARDPER+1
         bcc     KS7
@@ -463,21 +525,17 @@ KS6:    lda     #CARDHLP+1
         jsr     TEXT
 KS7:    lda     #C_HEAD
         jmp     VENDR
-; TEXT1 -- the text X with no column (it goes on where the row is)
-TEXT1:  lda     TEXTL,x
-        sta     TP
-        lda     TEXTH,x
-        sta     TP+1
-        ldy     #1
-        jmp     TX1
-
+KS8:    lda     #PB_TALK
+        sta     FNRSEL+FH_PATHO
+        lda     #CARDHLP
+        jmp     PATHROW
         INCLUDE "blit.inc"
         INCLUDE "vbwait.inc"
 
 DSTART:
 ; what restarts a screen's list (RFLAGS), and how many steps it has
-CTRIG:  DB      RF_SEATS,RF_SET|RF_SEATS,RF_STATE|RF_PHASE
-CSTEPS: DB      7,11,4
+CTRIG:  DB      RF_SEATS,RF_SET|RF_SEATS,RF_STATE|RF_PHASE|RF_SEATS
+CSTEPS: DB      9,11,4
 T36L:   DB      0,36,72,108,144,180,216,252,288&$FF,324&$FF,360&$FF,396&$FF,432&$FF,468&$FF
 T36H:   DB      0,0,0,0,0,0,0,0,1,1,1,1,1,1
 P10L:   DB      10,100,1000&$FF,10000&$FF
@@ -493,31 +551,36 @@ SETOH:  DB      SET0O>>8,SET1O>>8,SET2O>>8,SET3O>>8,SET4O>>8,SET5O>>8,SET6O>>8,S
 TX_WATCH EQU    0
 TX_HOSTW EQU    1
 TX_HOSTP EQU    2
-TX_SET0 EQU     3               ; the settings' help: not the host's two rows,
-                                ;   then the host's
+TX_SET0  EQU    3
 TX_FINAL EQU    7
-TX_HOLE EQU     8
-TX_OF   EQU     9
-TX_HOLES EQU    10
-TX_BACK EQU     11
-TX_WAITO EQU    12
-TX_GOON EQU     13
-TX_NINE EQU     14
-TEXTL:  DB      T0&$FF,T1&$FF,T2&$FF,T3&$FF,T4&$FF,T5&$FF,T6&$FF,T7&$FF,T8&$FF,T9&$FF,T10&$FF,T11&$FF,T12&$FF,T13&$FF,T14&$FF
-TEXTH:  DB      T0>>8,T1>>8,T2>>8,T3>>8,T4>>8,T5>>8,T6>>8,T7>>8,T8>>8,T9>>8,T10>>8,T11>>8,T12>>8,T13>>8,T14>>8
-T0:     DB      1,"WATCHING",0
+TX_HOLE  EQU    8
+TX_HOLES EQU    9
+TX_BACK  EQU    10
+TX_WAITO EQU    11
+TX_GOON  EQU    12
+TX_NINE  EQU    13
+TX_YOUP  EQU    14
+TX_YOUW  EQU    15
+TX_CYOUP EQU    16
+TX_CYOUW EQU    17
+TEXTL:  DB      T0&$FF,T1&$FF,T2&$FF,T3&$FF,T4&$FF,T5&$FF,T6&$FF,T7&$FF,T8&$FF,T9&$FF,T10&$FF,T11&$FF,T12&$FF,T13&$FF,T14&$FF,T15&$FF,T16&$FF,T17&$FF
+TEXTH:  DB      T0>>8,T1>>8,T2>>8,T3>>8,T4>>8,T5>>8,T6>>8,T7>>8,T8>>8,T9>>8,T10>>8,T11>>8,T12>>8,T13>>8,T14>>8,T15>>8,T16>>8,T17>>8
+T0:     DB      24,"SELECT: MORE",0
 T1:     DB      1,"WAITING FOR THE HOST   SELECT: MORE",0
 T2:     DB      1,"BUTTON: PLAY     SELECT: THE ROUND",0
 T3:     DB      1,"THE HOST SETS THESE",0
 T4:     DB      1,"SELECT: THE ROOM",0
 T5:     DB      1,"STICK: A LINE, AND CHANGE IT",0
 T6:     DB      1,"BUTTON: PLAY      SELECT: THE ROOM",0
-T7:     DB      19,"FINAL SCORES",0
-T8:     DB      19,"HOLE ",0
-T9:     DB      0," OF ",0
-T10:    DB      1,"HOLE",0
-T11:    DB      1,"SELECT: BACK TO THE HOLE",0
-T12:    DB      1,"WAITING FOR THE OTHERS",0
-T13:    DB      1,"BUTTON: GO ON",0
-T14:    DB      1,"STICK: THE OTHER NINE",0
+T7:     DB      30,"FINAL",0
+T8:     DB      26,"HOLE ",0
+T9:     DB      1,"HOLE",0
+T10:    DB      1,"SELECT: BACK TO THE HOLE",0
+T11:    DB      1,"WAITING FOR THE OTHERS",0
+T12:    DB      1,"BUTTON: GO ON",0
+T13:    DB      27,"< >: MORE",0
+T14:    DB      1,"YOU: PLAYING    LEFT/RIGHT: WATCH",0
+T15:    DB      1,"YOU: WATCHING   LEFT/RIGHT: PLAY",0
+T16:    DB      0,"YOU: PLAYING  UP: WATCH",0
+T17:    DB      0,"YOU: WATCHING  UP: PLAY",0
         END

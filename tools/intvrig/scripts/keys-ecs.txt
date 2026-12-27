@@ -25,6 +25,8 @@ xkey Up
 wait 10
 snap 02-rooms
 xkey space
+until GOING INTO 900
+xkey space
 untilvar shown 1 900
 wait 30
 xkey Down

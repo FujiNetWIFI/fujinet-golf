@@ -2,7 +2,11 @@
 ; then the test hook plays our shots and passes the cards (play_auto 2), with
 ; a look at the screen as it goes; the passes counted, and the overlays'
 ; loads. ovl_cross must be 0 and nothing garbled.
-wait "GOLF ROOM" 90
+wait "GOING INTO" 90
+sleep 1
+shot @/ask.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
 sleep 2
 shot @/wait.ppm
 key SPACE 0.2

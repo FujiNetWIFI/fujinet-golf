@@ -42,7 +42,7 @@ all: $(R)/golf.po
 define program
 OBJ_$(1) := $$(patsubst %,$(B)/$(1)/%.o,$(SRC_C) $(SRC_S) gen/apple2/$(1)-tab.s)
 
-$(B)/$(1)/%.c.o: %.c $(HDR) $$(wildcard src/apple2/test/$(1)/fixture.h)
+$(B)/$(1)/%.c.o: %.c $(HDR) tools/apple2/build.mk $$(wildcard src/apple2/test/$(1)/fixture.h)
 	@mkdir -p $$(dir $$@)
 	cl65 $(CFLAGS) $(2) -I src/apple2/test/$(1) $$(if $$(filter $$<,$(LOW_C)),--code-name LOWCODE --rodata-name LOWDATA) $$(if $$(filter $$<,$(LC_C)),--code-name LC) -c -o $$@ $$<
 

@@ -58,6 +58,11 @@ shot m5-room2.ppm
 joy 0x3F 0x7F
 wait 8
 joy 0x7F 0x7F
+wait 200
+shot m5a-ask.ppm
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 2000
 wait 240
 shot m6-wait.ppm

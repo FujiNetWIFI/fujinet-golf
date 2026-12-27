@@ -165,6 +165,32 @@ LINE:   ENTER
         PI TXSTR
         LEAVE
 
+; CENTRE -- Q = DC0, r1 = the column that centres the string there (a row's
+;   letters at most).  Leaf.  Clobbers A, DC0.
+CENTRE: LR Q,DC
+        CLR
+        LR 1,A
+CNT1:   LM
+        NI 0FFH
+        BZ CNT2
+        LR A,1
+        INC
+        LR 1,A
+        BR CNT1
+CNT2:   LR A,1
+        COM
+        INC
+        AI TCOLS
+        SR 1
+        LR 1,A
+        POP
+
+; PUTQ -- the string at Q stored at DC0.  Leaf (goes on in PUTS).
+PUTQ:   XDC
+        LR DC,Q
+        XDC
+        JMP PUTS
+
 ; ATCOL -- the DC0 of LINEB column c, with its address known at build time.
 ATCOL   MACRO c
         DCI LINEB+(c)

@@ -2,8 +2,11 @@
 ; the first shot by the keys, the rest by play.c's play_auto; every screen
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 60
-wait "SPACE: PLAY" 20
+wait "SPACE:PLAY" 20
 sleep 1
 shot 01-wait
 key SPACE

@@ -1,14 +1,15 @@
 ; card.inc -- the scorecard (src/room.c), small letters: the course and the
-; hole on line 0, the holes' numbers on 7, their pars on 13, then a player
-; every 12 lines from 22: the name and the score against par, the nine
+; hole on line 0, the holes' numbers on 6, their pars on 12, then a player
+; every 12 lines from 19: the name and the score against par, the nine
 ; scores under it. Seven dots a hole: a ten is a one a dot wide, then its
-; digit. The leader has an arrow. 4 6 the other nine; 5 goes on.
+; digit. The leader has an arrow. 4 6 the other nine; 5 goes on; 2 8 play or
+; watch (card_text).
 ;
 ; WPAGE the nine (0, 1); WDONE: we have said we have seen it.
 
-CARDY   EQU     22
+CARDY   EQU     19
 
-        RFIT    107
+        RFIT    110
 card_enter:
         SETV    WDONE, 0
         GETS    O_ROUND_AT              ; the nine being played
@@ -31,15 +32,53 @@ cdd1:   FCALL   in_poll                 ; (this is long: the keys meanwhile)
         INCV    T4
         XRI     SEATS
         BNZ     cdd1
+        FCALL   card_text
         HOLD0
         FRET
+
+; card_text: the commentary where the last empty seat would be; at the foot,
+;   whether we play (2 8 changes it), or that the room is full.
+        RFIT    98
+card_text:
+        FCALL   free_seat
+        XRI     NONE
+        BZ      ctx0
+        LDI     0
+        FCALL   tx_row
+        GETV    T3                      ; 12 lines a seat
+        SHL
+        SHL
+        STR     R2
+        SHL
+        ADD
+        ADI     CARDY
+        FCALL   hl_small
+ctx0:   LDI     1                       ; "THE ROOM IS FULL"
+        FCALL   tx_ptr
+        LDN     R8
+        XRI     'T'
+        BNZ     ctx2
+        LDI     1
+        FCALL   tx_row
+        BR      ctx3
+ctx2:   FCALL   hl_new
+        LDR     R8, s_cardw
+        GETV    MYSEAT
+        XRI     NONE
+        BZ      ctx1
+        LDR     R8, s_cardp
+ctx1:   FCALL   hl_str
+ctx3:   LDI     CARD_YOU
+        FJMP    hl_small
+s_cardp: DB     "YOU: PLAYING 28", 0
+s_cardw: DB     "YOU: WATCHING 28", 0
 
 ; cd_head: what it is after, how to go on, by turns (WROW: 0 the first); the
 ;   holes' numbers, the pars.
         RFIT    112
 cd_head:
         FCALL   cd_title
-        SETV    T5, 7                   ; the numbers
+        SETV    T5, 6                   ; the numbers
         SETV    T2, 0
 cdh1:   FCALL   cd_hole
         BNF     cdh2
@@ -49,7 +88,7 @@ cdh1:   FCALL   cd_hole
 cdh2:   INCV    T2
         XRI     9
         BNZ     cdh1
-        SETV    T5, 13                  ; the pars
+        SETV    T5, 12                  ; the pars
         SETV    T2, 0
 cdh3:   FCALL   cd_hole
         BNF     cdh4
@@ -66,7 +105,7 @@ cdh4:   INCV    T2
         BNZ     cdh3
         PARS                            ; a line under them
         P       0
-        P       19
+        P       17
         P       64
         P       1
         P       TM_SET
@@ -359,9 +398,14 @@ cdp3:   GETV    SEATX
 ; ---------------------------------------------------------------------------
 ; card_pass -- a pass of the scorecard.
 ; ---------------------------------------------------------------------------
-        RFIT    130
+        RFIT    149
 card_pass:
-        KEYP    4
+        KEYP    2                       ; play, or watch
+        BNZ     cdqc
+        KEYP    8
+        BZ      cdq0
+cdqc:   FJMP    seat_chg
+cdq0:   KEYP    4
         BNZ     cdq1
         KEYP    6
         BZ      cdq2

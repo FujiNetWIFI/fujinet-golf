@@ -1,0 +1,140 @@
+# PLAY at the question, we host: the YOU line, a setting, a hole.
+boot
+poke coco_asked 0xC3
+poke coco_asked+1 0x3C
+poke coco_swap 0
+wait 250
+snap h1-question
+press
+until cat_ok 1 3000
+wait 200
+snap h2-wait-host
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+snap h3-bar-you
+hold r
+wait 6
+hold none
+wait 14
+wait 150
+snap h4-watching
+peek my_seat
+hold l
+wait 6
+hold none
+wait 14
+wait 150
+snap h5-playing
+peek my_seat
+hold u
+wait 6
+hold none
+wait 14
+hold r
+wait 6
+hold none
+wait 14
+wait 100
+snap h6-setting
+hold d
+wait 6
+hold none
+wait 14
+hold d
+wait 6
+hold none
+wait 14
+press
+until st 1 3000
+until view_whole 1 3000
+wait 90
+snap h7-tee
+hold r
+wait 6
+hold none
+wait 14
+hold r
+wait 6
+hold none
+wait 14
+press
+wait 40
+snap h8-gauge
+press
+wait 30
+press
+wait 200
+snap h9-flight
+wait 300
+snap h10-after
+until playing 0 900
+key S
+wait 90
+peek card_up
+snap h11-card-play
+key S
+wait 90
+poke play_auto 2
+wait 400
+snap h12-talk
+until st 2 30000
+poke play_auto 0
+wait 150
+snap h13-card
+peek net_resyncs
+peek net_why 4
+peek st 4

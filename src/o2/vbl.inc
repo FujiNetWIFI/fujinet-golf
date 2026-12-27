@@ -134,6 +134,8 @@ VHDR:                           ; the scene's header (proto.h SN_*; a text
     db SCENE_HDR dup (0)
 SEATFL:                         ; the seats' flags (SF_*)
     db SEATS dup (0)
+TALK:                           ; the commentary (CS_TEXT's row 0), NUL padded
+    db TEXT_MIN dup (0)
 MAPXY:                          ; their balls on the map: column, row (a text
                                 ; screen: the courses' numbers, or the scores)
     db 2*SEATS dup (0)

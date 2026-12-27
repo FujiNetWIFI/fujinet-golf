@@ -3,6 +3,9 @@
 # garbleproxy.py, stallproxy.py; ROOM through its port): what was lost is
 # asked for again, and the round goes on.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 6000
 wait 120
 press

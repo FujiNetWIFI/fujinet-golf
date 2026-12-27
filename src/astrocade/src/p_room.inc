@@ -7,7 +7,11 @@
 ;              holes and par
 ;   rows 3-10  a seat a row on the left, in its colour; a setting a row on
 ;              the right, its value at the row's end
-;   rows 11-12 what to do
+;   row 11     YOU: PLAYING or WATCHING, the switch, and what to do
+;   row 12     who is watching; with nobody, more of what to do
+;
+; Left and right on row 11 stand up to watch, or sit down: the host's cursor
+; goes down to it after the settings, everybody else's is always on it.
 ;
 ; The host: up and down move the cursor, left and right change what it is
 ; on (the course: the list's next, or the one before), the keypad's digits
@@ -17,14 +21,16 @@
         JP      WDRAW           ; E_STATE
         JP      WFRAME          ; E_TICK
         JP      WESC            ; E_EXTRA: C: A = 1 if it closed something
+        JP      WTEXT           ; E_TEXT
 
-WCUR    EQU     MSEL            ; the host's line: 0 the course, 1-8 a setting
+WCUR    EQU     MSEL            ; the host's line: 0 the course, 1-8 a setting, 9 YOU
 WASKED  EQU     MVIEW           ; the list of courses has been asked for
 ROW_CRS EQU     1
 ROW_SEAT EQU    3
 ROW_HELP EQU    11
 COL_SET EQU     20
-NLINES  EQU     1+N_SETTINGS
+L_YOU   EQU     1+N_SETTINGS
+NLINES  EQU     2+N_SETTINGS
 NUMBUF2 EQU     WORK+20
 NUMVAL2 EQU     WORK+28
 
@@ -98,23 +104,101 @@ WDR2:   LD      (TMP0),A
         CP      N_SETTINGS
         JR      C,WDR2
         CALL    WCURS
-        LD      D,ROW_HELP*TXH  ; what to do
-        LD      C,2*TXH
+        LD      D,ROW_HELP*TXH  ; are we playing or watching, and how to change
+        LD      C,TXH
         CALL    CLRLN
-        CALL    HOST
-        JR      NZ,WDR3
-        LD      HL,SHELP1
-        LD      D,ROW_HELP*TXH
-        LD      C,3*4+0
-        CALL    CENTRE
-        LD      HL,SHELP2
-        JR      WDR5
-WDR3:   LD      HL,SWATCH
         LD      A,(MYSEAT)
         CP      NONE
-        JR      Z,WDR5
-        LD      HL,SWHOST
-WDR5:   LD      D,(ROW_HELP+1)*TXH
+        LD      HL,SYPL
+        LD      DE,SGWA
+        JR      NZ,WDR3
+        LD      HL,SYWA
+        LD      DE,SGPL
+WDR3:   PUSH    DE
+        LD      DE,ROW_HELP*TXH*256+2
+        LD      C,2*4+0
+        CALL    TXTAT
+        LD      A,86H           ; the handle's left and right
+        LD      DE,ROW_HELP*TXH*256+17
+        LD      C,1*4+0
+        CALL    CHRAT
+        LD      A,82H
+        LD      DE,ROW_HELP*TXH*256+18
+        LD      C,1*4+0
+        CALL    CHRAT
+        POP     HL
+        LD      DE,ROW_HELP*TXH*256+19
+        LD      C,1*4+0
+        CALL    TXTAT
+        CALL    HOST
+        LD      HL,SFPLAY
+        JR      Z,WDR4
+        LD      HL,SCLV
+WDR4:   LD      DE,ROW_HELP*TXH*256+29
+        LD      C,3*4+0
+        CALL    TXTAT
+        ; fall into WTEXT
+
+; WTEXT: row 12: who is watching; with nobody, more help.
+WTEXT:  LD      D,(ROW_HELP+1)*TXH
+        LD      C,TXH
+        CALL    CLRLN
+        LD      HL,WORK         ; WATCHW, unpacked
+        LD      C,0             ; C: the bit
+        LD      B,TEXT_W
+        LD      E,0             ; E: any letter at all
+WTX1:   PUSH    BC
+        LD      B,6
+        LD      D,0             ; D: the letter's bits
+WTX2:   PUSH    HL
+        LD      A,C
+        RRCA
+        RRCA
+        RRCA
+        AND     1FH
+        ADD     A,WATCHW AND 0FFH
+        LD      L,A
+        LD      A,WATCHW/256
+        ADC     A,0
+        LD      H,A
+        LD      A,C
+        AND     7
+        LD      L,(HL)
+        INC     A
+WTX3:   SLA     L               ; the byte's bit (C and 7) into carry
+        DEC     A
+        JR      NZ,WTX3
+        RL      D
+        POP     HL
+        INC     C
+        DJNZ    WTX2
+        LD      A,D
+        OR      E
+        LD      E,A
+        LD      A,D
+        ADD     A,20H
+        LD      (HL),A
+        INC     HL
+        LD      A,C
+        POP     BC
+        LD      C,A
+        DJNZ    WTX1
+        LD      (HL),0
+        LD      A,E
+        OR      A
+        JR      Z,WTX4
+        LD      HL,WORK
+        LD      DE,(ROW_HELP+1)*TXH*256+0
+        LD      C,3*4+0
+        JP      TXTAT
+WTX4:   CALL    HOST
+        LD      HL,SHELP2
+        JR      Z,WTX5
+        LD      A,(MYSEAT)
+        CP      NONE
+        RET     Z
+        LD      HL,SWAITH
+WTX5:   LD      D,(ROW_HELP+1)*TXH
         LD      C,3*4+0
         JP      CENTRE
 
@@ -291,10 +375,17 @@ WSET:   LD      A,(TMP0)
 
 ; WCURS: the host's cursor: a mark before the line it is on.
 WCURS:  CALL    HOST
-        LD      A,0FFH          ; (no host's cursor: no line is it)
+        LD      A,L_YOU         ; (anybody else's is always on YOU)
         JR      NZ,WCS0
         LD      A,(WCUR)
 WCS0:   LD      (TMP1),A
+        CP      L_YOU
+        LD      A,' '
+        JR      NZ,WCS0A
+        LD      A,'>'
+WCS0A:  LD      DE,ROW_HELP*TXH*256+0
+        LD      C,1*4+0
+        CALL    CHRAT
         LD      A,(TMP1)        ; the course's line
         OR      A
         LD      A,' '
@@ -426,7 +517,16 @@ PICK:   LD      A,H
         RET
 
 WFRAME: CALL    HOST
-        RET     NZ
+        JR      Z,WFR0
+        LD      A,(PRVDIR)      ; not the host: left and right change PLAY or WATCH
+        CPL
+        LD      C,A
+        LD      A,(INDIR)
+        AND     C
+        AND     D_LEFT|D_RIGHT
+        RET     Z
+        JP      CHGSEAT
+WFR0:
         LD      A,(WASKED)      ; the host wants the list of courses
         OR      A
         JR      NZ,WFR1
@@ -537,6 +637,8 @@ WFR6:   LD      A,C
         AND     D_LEFT|D_RIGHT
         RET     Z
         LD      A,(WCUR)
+        CP      L_YOU
+        JP      Z,CHGSEAT
         OR      A
         JR      NZ,WFSET
         LD      A,C             ; the course line: the list's next or the one before
@@ -590,7 +692,11 @@ SHOLES: DB      "HOLES, PAR",0
 SHOST:  DB      "HOST",0
 SYOU:   DB      "YOU",0
 SNONE2: DB      0
-SHELP1: DB      "FIRE: PLAY   HANDLE: CHANGE",0
-SHELP2: DB      "0-9: A COURSE BY ITS NUMBER",0
-SWATCH: DB      "WATCHING.  C: LEAVE",0
-SWHOST: DB      "WAIT FOR THE HOST.  C: LEAVE",0
+SYPL:   DB      "YOU: PLAYING",0
+SYWA:   DB      "YOU: WATCHING",0
+SGWA:   DB      ": WATCH",0
+SGPL:   DB      ": PLAY",0
+SFPLAY: DB      "FIRE: PLAY",0
+SCLV:   DB      "C: LEAVE",0
+SHELP2: DB      "HANDLE: CHANGE   0-9: A COURSE NUMBER",0
+SWAITH: DB      "WAIT FOR THE HOST",0

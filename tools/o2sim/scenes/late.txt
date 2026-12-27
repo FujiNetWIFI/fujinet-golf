@@ -1,5 +1,8 @@
 # a round that began without us (cmd/golfbot plays in the room)
 record live 30
+until TXTM 5 1500
+wait 30
+press fire
 until HUDD 0 3000
 wait 1800
 key S

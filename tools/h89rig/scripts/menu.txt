@@ -21,6 +21,14 @@ wait 40
 snap m5-room2
 tx room2
 type \x20
+wait 90
+snap m5-ask
+type `
+wait 400
+snap m5-back
+type \r
+wait 90
+type \x20
 wait 400
 snap m6-wait
 tx wait

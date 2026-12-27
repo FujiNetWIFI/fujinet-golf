@@ -1,7 +1,11 @@
 # play hole 1 by the hook, then see what happens to hole 2's scenes
 wait 120
 coldstart
-wait 1500
+wait 1300
+trig0 1
+wait 8
+trig0 0
+wait 500
 trig0 1
 wait 6
 trig0 0

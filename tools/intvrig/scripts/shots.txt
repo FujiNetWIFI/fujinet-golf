@@ -4,6 +4,8 @@
 # gauge), then the rigs' hook plays on to the scorecard, the next hole and
 # the final card. Every scene is held to the server's on the way.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 1 900
 wait 30
 snap 01-waiting-room

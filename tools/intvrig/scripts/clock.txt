@@ -3,6 +3,8 @@
 # frame: neither is ever seen half made), until it runs out, and what the
 # round does then.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 1 1500
 btn T
 untilvar shown 2 1500

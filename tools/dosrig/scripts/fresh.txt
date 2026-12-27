@@ -15,6 +15,9 @@ key 13
 wait 600
 snap f2-rooms
 press
+wait 200
+snap f2b-question
+press
 wait 600
 snap f3-room
 hold r

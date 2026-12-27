@@ -40,6 +40,7 @@ E_ENTER EQU     PGENT           ; the screens' pages: drawn afresh
 E_STATE EQU     PGENT+3         ;   a new state
 E_TICK  EQU     PGENT+6         ;   a frame
 E_EXTRA EQU     PGENT+9
+E_TEXT  EQU     PGENT+12        ;   a row of the server's words came
 
 ; ---- input -------------------------------------------------------------------------
 D_UP    EQU     01H             ; INDIR bits: the handle's own (port 10H b0-3)
@@ -89,6 +90,12 @@ JOIN_WAIT EQU   900             ; frames for the first STATE before giving up
 
 NONE    EQU     0FFH
 
+; ---- watching, and the server's words ------------------------------------------------
+TEXT_W  EQU     40              ; letters in a row of them (HELLO says so)
+WF_WATCH EQU    01H             ; WFLG: we go in to watch (HELLO's flag),
+WF_ASKED EQU    02H             ;   PLAY or WATCH has been asked for this room,
+WF_TALK EQU     04H             ;   GBSAVE holds the commentary (the play screen's)
+
 ; ---- the link (p_net.inc) ------------------------------------------------------------
 NK_READ   EQU   1               ; NKIND: the transaction out
 NK_STATUS EQU   2
@@ -100,6 +107,7 @@ EV_STATE  EQU   01H             ; NEVT: what this frame's step brought
 EV_ERROR  EQU   02H
 EV_LOST   EQU   04H
 EV_SCRIPT EQU   10H
+EV_TEXT EQU     08H             ;   a row of the server's words
 TX_HELLO  EQU   01H             ; TXF: frames of ours that are due, the first first
 TX_RESYNC EQU   02H
 TX_DONE   EQU   04H

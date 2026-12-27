@@ -1,6 +1,9 @@
 # The lobby's keys take us straight to the room: the waiting room as its host,
 # the start, the first hole.
 start
+wait 240
+snap a0-ask
+type \x20
 until cat_ok 1 3000
 wait 120
 snap r1-waitroom

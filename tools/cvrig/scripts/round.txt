@@ -5,6 +5,11 @@
 # (tools/tmssim/vramsame.py: the same).
 # (joy HI LO: HI the stick and the left button, 0x3F FIRE; LO the right
 # button, 0x3F, and the keypad: 0x70 + the key, 10 '*', 11 '#': 0x7B '#')
+# (FIRE first: PLAY, on the question asked going into a room)
+wait 300
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 3000
 wav round.wav
 wait 200

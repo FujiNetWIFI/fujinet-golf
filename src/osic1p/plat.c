@@ -167,9 +167,22 @@ uint8_t __fastcall__ plat_title_key(uint8_t key)
     return 0;
 }
 
+/* The keys, once a jiffy: nothing latches them but the scan, so long work
+ * (a screen's rows, a picture's frames) calls this too or a short tap is
+ * lost. No oftener: that is a key's bounce. */
+void kb_tick(void)
+{
+    static uint16_t scanned;
+    clock_run();
+    if (frame_count != scanned) {
+        scanned = frame_count;
+        kb_scan();
+    }
+}
+
 void frame_wait(void)
 {
-    static uint16_t seen, behind, scanned;
+    static uint16_t seen, behind;
     clock_run();
     behind = frame_count - seen;
     ++osi_passes;
@@ -187,12 +200,7 @@ void frame_wait(void)
     }
     ++seen;
     seed += seen;
-    /* the keys once a jiffy: made-up passes come closer together than a
-     * key's bounce */
-    if (frame_count != scanned) {
-        scanned = frame_count;
-        kb_scan();
-    }
+    kb_tick();                  /* (made-up passes come closer together than a jiffy) */
 }
 
 uint8_t plat_hz(void)

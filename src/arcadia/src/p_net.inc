@@ -82,6 +82,7 @@ NH2:    EORZ    R0
         BSTA,UN RAMPUT1
         BDRR,R3 NH2
         BSTA,UN RAMPEND
+        BSTA,UN TXTCLR          ; no words
         LODA,R0 NLINK
         ANDI,R0 NL_LINK
         IORI,R0 NL_JOINED
@@ -585,6 +586,8 @@ PAYLOAD: LODA,R0 FIDX
         BCTA,EQ PCRS
         COMI,R0 CS_COMMIT
         BCTR,EQ PAY1
+        COMI,R0 CS_TEXT
+        BCTA,EQ PTXT            ; (fixed B)
         COMI,R0 CS_ERROR
         RETC,LT                 ; (CATALOG: nothing kept)
         RETC,GT
@@ -810,6 +813,8 @@ FREND:  LODA,R0 FIDX
         BCTA,EQ FECRS
         COMI,R0 CS_ERROR
         BCTA,EQ FEERR
+        COMI,R0 CS_TEXT
+        BCTA,EQ FETEXT
         COMI,R0 CS_ROOM
         BCFA,EQ FERESET
         LODA,R0 QOFFL           ; a room: the count, its record in
@@ -820,6 +825,8 @@ FREND:  LODA,R0 FIDX
         LODA,R0 ROOMHAVE
         IORA,R0 BITS,R1
         STRA,R0 ROOMHAVE
+        BCTA,UN FERESET
+FETEXT: BSTA,UN TXTDONE
         BCTA,UN FERESET
 FECOM:  LODA,R0 NLINK           ; a commit: the state is whole
         TMI,R0  NL_JOINED

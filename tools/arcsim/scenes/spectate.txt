@@ -1,0 +1,61 @@
+# in to watch (BOB plays: EXTRA), sit down mid-round from the scorecard, watch
+# again; our shots play themselves once we are seated
+test 2
+until ASKING 1 1500
+wait 10
+press down
+wait 10
+snap ask
+text
+press fire
+until SHOWN 1 1500
+wait 60
+snap room
+text
+wait 130
+snap room2
+text
+until SHOWN 2 1800
+record 3600
+wait 100
+snap talk
+wait 200
+snap talk2
+still PLAYNG 20
+press 0
+wait 60
+peek CARDUP
+snap cardwatch
+text
+press up
+wait 120
+snap cardsat
+text
+peek MYSEAT
+press right
+wait 40
+snap cardholes
+text
+press 0
+wait 500
+snap seated
+wait 500
+snap seated2
+peek MYSEAT
+still PLAYNG 20
+press 0
+wait 60
+press down
+wait 120
+snap cardstood
+text
+peek MYSEAT
+press 0
+wait 90
+snap back
+wait 210
+snap watching
+wait 300
+snap watching2
+peek MYSEAT
+peek NBAD

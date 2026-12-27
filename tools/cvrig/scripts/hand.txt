@@ -2,6 +2,11 @@
 # course list, starts; the aim mark moved, a shorter club, the view turned
 # by the keypad, the scorecard's three pages, then a swing on the gauge:
 # FIRE, 45 sixtieths up, FIRE, 45 down, FIRE on the line.
+# (FIRE first: PLAY, on the question asked going into a room)
+wait 300
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 3000
 wait 200
 joy 0x7D 0x7F

@@ -2,7 +2,11 @@
 ; the club held through its list, the map and back, the scorecard and back
 ; (no overlay loads), a view turned, then a swing: the gauge rising, the
 ; power taken, the mark falling, the ball away.
-wait "GOLF ROOM" 90
+wait "GOING INTO" 90
+sleep 1
+shot @/ask.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
 sleep 2
 key SPACE 0.2
 wait "PAR" 60

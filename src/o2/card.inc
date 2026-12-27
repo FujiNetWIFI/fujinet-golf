@@ -65,6 +65,8 @@ c_in:
     jz c_btn
     xrl a,#K_ENT!K_S
     jz c_key
+    xrl a,#K_S!K_W
+    jz c_w
     xget JOYEV
     jb4 c_btn                   ; J_FIRE
     jz c_rows
@@ -77,6 +79,9 @@ c_rows:
     call c_row
     call tx_row
     jmp c_loop
+c_w:
+    call c_flip
+    jmp c_rows
 c_state:
     jmp c_new
 c_lost:
@@ -108,7 +113,8 @@ c_back:                         ; nothing of its picture was kept
     xorb RHOLD,80h
     clr a
     xset RFLAG
-    GOTO PG_HOLE,E_HOLE
+    xset VFLAGS                 ; the scene is gone too: a segment sent before
+    GOTO PG_HOLE,E_HOLE         ; the new one must not wait for it
 
     if $ > 900h
     error "card.inc: page $8 has run out"
@@ -222,14 +228,22 @@ to_par:
     add a,#80h
     ret
 
-; look: the stick: right and left to the holes and back, up and down the
-; list. Clobbers A, r0, r2, r3.
+; look: the stick: right and left go round the views: the totals, the holes
+; nine at a time, and who we are; up and down the list, or on the last of the
+; views change that. Clobbers A, r0, r2, r3.
 look:
     xget JOYEV
-    jb0 lk_up
-    jb1 lk_down
     mov r3,a
-    mov a,#O_ROUND_OF           ; so many views: the totals, each nine
+    anl a,#J_UP|J_DOWN
+    jz lk_side
+    xget VIEW
+    xrl a,#VYOU
+    jz lk_you
+    mov a,r3
+    jb0 lk_up
+    jmp lk_down
+lk_side:
+    mov a,#O_ROUND_OF           ; so many: the totals, each nine
     call state
     add a,#100h-NINE-1
     mov r2,#2
@@ -240,17 +254,31 @@ lk_1:
     xch a,r3
     jb3 lk_right                ; J_RIGHT
     mov a,r3
-    jnz lk_2
-    mov a,r2
+    jz lk_you_v
+    xrl a,#VYOU
+    jz lk_2
+    mov a,r3
+    jmp lk_2a
 lk_2:
+    mov a,r2
+lk_2a:
     dec a
+    jmp lk_put
+lk_you_v:
+    mov a,#VYOU
     jmp lk_put
 lk_right:
     mov a,r3
+    xrl a,#VYOU
+    jz lk_0
+    mov a,r3
     inc a
     xrl a,r2
-    jz lk_put
+    jz lk_you_v
     xrl a,r2
+    jmp lk_put
+lk_0:
+    clr a
 lk_put:
     movx @r0,a
 lk_all:
@@ -258,6 +286,11 @@ lk_all:
     xset ROWD
 lk_x:
     ret
+lk_you:                         ; (a press of the stick, not its repeat)
+    xget REP
+    xrl a,#REP_FIRST
+    jnz lk_x
+    jmp c_flip
 lk_up:
     xget TOP
     jz lk_x
@@ -282,6 +315,29 @@ lk_dn:
     movx @r0,a
     jmp lk_all
 
+; turns: the last row says two things in turn. Clobbers A, r0-r2.
+turns:
+    mov r1,#FRAMES
+    mov a,@r1
+    anl a,#80h
+    mov r2,a
+    xget HELPT
+    xrl a,r2
+    jz tu_x
+    mov a,r2
+    movx @r0,a
+    xorb ROWD,1<<(TXROWS-1)|1
+tu_x:
+    ret
+
+; c_flip: from the card, playing or watching changed: a new seat has not said
+; it has seen the card.
+c_flip:
+    clr a
+    xset SAID
+    jmp you_flip
+    include "you.inc"
+
     if $ > 0C00h
     error "card.inc: page $B has run out"
     endif
@@ -297,9 +353,13 @@ c_row:
     mov r4,#I_CYAN
     call inks
     xget RROW
-    jz cr_top
     xrl a,#TXROWS-1
     jz cr_foot
+    xget VIEW
+    xrl a,#VYOU
+    jz cr_you
+    xget RROW
+    jz cr_top
     xget TOP                    ; a player
     mov r2,a
     xget RROW
@@ -336,6 +396,8 @@ cr_holes:
     call field
     inc r4
     jmp holes
+cr_you:
+    jmp cy_row
 cr_top:
     xget VIEW
     jz cr_when
@@ -343,7 +405,14 @@ cr_top:
     call str
     mov r4,#0
     jmp holes
-cr_when:
+cr_when:                        ; in turn with the commentary
+    xget HELPT
+    jz cr_after
+    mov a,#TALK&0FFh
+    FCALL vh_get
+    jz cr_after
+    jmp c_talk
+cr_after:
     mov a,#O_PHASE
     call state
     xrl a,#PH_OVER
@@ -382,9 +451,27 @@ s_par:  db "PA",'R'|80h
     include "say.inc"
     include "gseats.inc"
 
+; c_talk: the commentary, the row's.
+c_talk:
+    mov a,#I_WHITE
+    xset INKS
+    mov r2,#TALK&0FFh
+    mov r3,#TEXT_MIN
+ct_l:
+    mov a,r2
+    FCALL vh_get
+    jz ct_x
+    call letter
+    call put
+    inc r2
+    djnz r3,ct_l
+ct_x:
+    ret
+
     if $ > 0D00h
     error "card.inc: page $C has run out"
     endif
+
 
 ; ===========================================================================
     org 0D00h
@@ -517,6 +604,7 @@ su_1:
     FCALL vh_get
     jmp against
 
+    include "watch.inc"
     if $ > 0E00h
     error "card.inc: page $D has run out"
     endif
@@ -550,21 +638,6 @@ ag_even:
     mov r1,#WCOLS-1
     mov a,#'E'
     jmp put
-
-; turns: the last row says two things in turn. Clobbers A, r0-r2.
-turns:
-    mov r1,#FRAMES
-    mov a,@r1
-    anl a,#80h
-    mov r2,a
-    xget HELPT
-    xrl a,r2
-    jz tu_x
-    mov a,r2
-    movx @r0,a
-    xorb ROWD,1<<(TXROWS-1)
-tu_x:
-    ret
 
 ; foot: the last row. Clobbers A, r0, r2, r6.
 foot:
@@ -609,6 +682,42 @@ s_back: db "BUTTON: BAC",'K'|80h
 s_wait: db "WAITIN",'G'|80h
 s_holes: db "STICK: THE HOLE",'S'|80h
 s_total: db "STICK: MOR",'E'|80h
+
+; cy_row: row RROW of the last view: who we are, how to change it, and the
+; server's words.
+cy_row:
+    xget RROW
+    xrl a,#4
+    jz cy_talk
+    xrl a,#4!5
+    jz cy_watch
+    mov a,#O_SEAT
+    call state
+    mov r3,#0
+    jb7 cy_w                    ; (NO_SEAT)
+    jmp cy_1
+cy_w:
+    mov r3,#1
+cy_1:
+    xget RROW
+    rl a
+    add a,r3
+    add a,#cy_tab&0FFh
+    movp a,@a
+    mov r2,a
+    jmp txt
+cy_talk:
+    jmp c_talk
+cy_watch:
+    jmp w_watch
+cy_tab: db s_youp&0FFh, s_youw&0FFh, s_ud&0FFh, s_ud&0FFh, s_towatch&0FFh, s_toplay&0FFh
+        db s_nil&0FFh, s_nil&0FFh
+s_youp:  db "YOU: PLAYIN",'G'|80h
+s_youw:  db "YOU: WATCHIN",'G'|80h
+s_ud:    db "STICK UP/DOW",'N'|80h
+s_towatch: db "TO WATC",'H'|80h
+s_toplay: db "TO PLA",'Y'|80h
+s_nil:   db ' '|80h
 
     if $ > 0F00h
     error "card.inc: page $E has run out"

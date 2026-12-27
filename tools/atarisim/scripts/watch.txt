@@ -1,0 +1,28 @@
+# a spectator from before the start: somebody else is the host
+# (EXTRA="build/golfbot -wait 45 127.0.0.1:9914 dev1 BOB")
+wait 120
+coldstart
+wait 1300
+joy0 2
+wait 8
+joy0 0
+wait 20
+trig0 1
+wait 8
+trig0 0
+wait 500
+shot w1-wait
+untilne @st 0 3000
+wait 420
+shot w2-hole
+wait 600
+shot w3-talk
+wait 600
+shot w4-talk
+wait 600
+shot w5-talk
+peek @net_text 41
+until @st 2 5000
+wait 60
+shot w6-card
+peek @net_resyncs 1

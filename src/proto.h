@@ -18,6 +18,9 @@
 #define ROOM_REC           24
 #define HELLO_LEN          33
 #define HELLO_LEN_PAL      35
+#define HELLO_LEN_TXT      36
+#define TEXT_MIN           16
+#define TEXT_MAX           48
 #define COURSE_NAME        16
 #define AUTHOR_LEN         8
 #define COURSE_REC         28
@@ -39,6 +42,7 @@
 #define H_CAPS             31
 #define H_PLAT             32
 #define H_FG2              33
+#define H_TEXT             35
 #define HELLO_WATCH        1
 
 /* display families */
@@ -179,6 +183,12 @@
 #define CS_SCENE           86
 #define CS_SCRIPT          83
 #define CS_COURSE          76
+#define CS_TEXT            87
+
+/* rows of words */
+#define TEXT_TALK          0
+#define TEXT_WATCH         1
+#define N_TEXTS            2
 
 /* errors */
 #define ERR_NO_ROOM        1
@@ -197,6 +207,7 @@
 #define ACT_START          8
 #define ACT_DONE           9
 #define ACT_LEAVE          10
+#define ACT_SIT            11
 
 /* phases */
 #define PH_WAIT            0

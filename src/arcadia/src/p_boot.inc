@@ -264,6 +264,7 @@ CLRROOM: LODI,R1 AKROOM
         BCFR,EQ CLR1
         BSTA,UN AKGO
 CLR1:   CPUT0   SRVTBL
+        CPUT0   JOINAS          ; (the next room: asked)
         LODA,R0 FLAGS
         ANDI,R0 ~FL_ROOM&$FF
         CPUT    FLAGS

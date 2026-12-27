@@ -5,6 +5,7 @@
         JP      MENTER          ; E_ENTER: the title; the name if none (A = 1: a new one)
         JP      TLSTART         ; E_STATE: the room list asked for
         JP      TLTICK          ; E_TICK: its frame: A 0 on, 1 picked, 2 no list, 3 back to the title
+        JP      ASKPW           ; E_EXTRA: PLAY or WATCH: A = 1 to go in, 0 back
 
 NMLEN   EQU     MSEL            ; the name: its letters so far,
 NMLET   EQU     MTOP            ;  the letter at the cursor (0-35),
@@ -230,6 +231,93 @@ SNH1:   DB      "UP/DOWN: LETTER",0
 SNH2:   DB      "FIRE: TAKE IT",0
 SNH3:   DB      "LEFT: RUB OUT",0
 SNH4:   DB      "=: DONE",0
+
+; ---- going into a room (menus.c ask_play) ------------------------------------
+; PLAY first; the handle moves, FIRE or = takes it, C goes back.
+ASKPW:  LD      HL,WFLG
+        RES     0,(HL)          ; WF_WATCH
+        LD      HL,B_MENU
+        CALL    TEXTSCR
+        LD      HL,SGOING
+        LD      D,0
+        LD      C,3*4+0
+        CALL    CENTRE
+        LD      HL,SRVTBL
+        LD      D,2*TXH
+        LD      C,2*4+0
+        CALL    CENTRE
+        LD      HL,SAHOW
+        LD      D,9*TXH
+        LD      C,3*4+0
+        CALL    CENTRE
+        LD      HL,SABACK
+        LD      D,11*TXH
+        LD      C,3*4+0
+        CALL    CENTRE
+ASK1:   LD      A,(WFLG)        ; the two, the chosen one marked
+        AND     WF_WATCH
+        LD      C,1*4+0
+        LD      HL,SASPL
+        JR      Z,ASK2
+        LD      C,3*4+0
+        LD      HL,SAPL
+ASK2:   LD      DE,4*TXH*256+17
+        CALL    TXTAT
+        LD      A,(WFLG)
+        AND     WF_WATCH
+        LD      C,3*4+0
+        LD      HL,SAWA
+        JR      Z,ASK3
+        LD      C,1*4+0
+        LD      HL,SASWA
+ASK3:   LD      DE,6*TXH*256+17
+        CALL    TXTAT
+ASK4:   CALL    FRAME
+        LD      A,(EVKEY)
+        CP      K_CLR
+        JR      Z,ASKNO
+        CP      K_ENT
+        JR      Z,ASKYES
+        LD      A,(EVBTN)
+        OR      A
+        JR      NZ,ASKYES
+        LD      A,(PRVDIR)      ; (a push)
+        CPL
+        LD      B,A
+        LD      A,(INDIR)
+        AND     B
+        LD      B,A
+        LD      A,(WFLG)
+        LD      C,A
+        LD      A,B
+        AND     D_DOWN|D_RIGHT
+        JR      Z,ASK5
+        SET     0,C
+ASK5:   LD      A,B
+        AND     D_UP|D_LEFT
+        JR      Z,ASK6
+        RES     0,C
+ASK6:   LD      A,(WFLG)
+        CP      C
+        JR      Z,ASK4
+        LD      A,C
+        LD      (WFLG),A
+        SND     UI_TICK
+        JR      ASK1
+ASKNO:  XOR     A
+        RET
+ASKYES: LD      HL,WFLG
+        SET     1,(HL)          ; WF_ASKED
+        SND     UI_GO
+        LD      A,1
+        RET
+SGOING: DB      "GOING INTO",0
+SASPL:  DB      "> PLAY",0
+SAPL:   DB      "  PLAY",0
+SASWA:  DB      "> WATCH",0
+SAWA:   DB      "  WATCH",0
+SAHOW:  DB      "HANDLE, THEN FIRE",0
+SABACK: DB      "C: BACK",0
 
 ; ---- the rooms (menus.c room_list) ---------------------------------------------------
 ; TLSTART: T asked for (again every 60 frames until the count comes); the

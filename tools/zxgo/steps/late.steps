@@ -2,6 +2,9 @@
 ; picture comes, the round goes on, we play when it is our turn
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
 until view_whole 1 60
 sleep 2

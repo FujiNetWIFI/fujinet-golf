@@ -20,6 +20,8 @@ CPARC   EQU     29
 SEATR0  EQU     5               ;   the first seat's row
 SEATNC  EQU     3               ;   a seat's name
 WAITHR  EQU     13              ;   what the button does
+WAITWR  EQU     1               ;   who is watching,
+WAITYR  EQU     4               ;   whether we do
 SETR0   EQU     2               ; the settings: the course's row, then a row a setting
 SETNUMC EQU     9               ;   the course's number,
 SETCRSC EQU     15              ;   its name

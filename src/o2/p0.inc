@@ -2,8 +2,11 @@
 
     PAGE_HEAD
     db e_boot&0FFh              ; entry 0: the boot (core.inc start)
+    db e_ask&0FFh               ; E_ASK: going into ROOM: PLAY or WATCH
 e_boot:
     jmp boot
+e_ask:
+    jmp ask
 
 boot:
     call vdc_reset
@@ -139,5 +142,7 @@ ints_on:
 
     org 900h
     include "vdcreset.inc"
+
+    include "ask.inc"
 
     PAGE_TAIL

@@ -144,6 +144,8 @@ COLD3A: dex
         sta     CBD
         lda     #(HEAD-OWNOFF)>>8
         sta     CBD+1
+        lda     #WCH-HEAD       ; (our choice, to play or watch, stays)
+        sta     CBC
         lda     #0
         tax
         ldy     #FB_PPOKE
@@ -208,7 +210,11 @@ ID2:    lda     #$7F            ; (whatever is held now is no new press)
         sta     LREQ
         lda     #SN_TITLE
         bne     BN4
-BN2:    lda     #SN_CONN
+BN2:    lda     #SN_ASK         ; PLAY or WATCH first; a link that dropped
+        ldx     BWHY            ;   comes back as it was
+        cpx     #ENAGAIN
+        bne     BN4
+        lda     #SN_CONN
 BN4:    sta     MSCR
         jmp     BHAND
 

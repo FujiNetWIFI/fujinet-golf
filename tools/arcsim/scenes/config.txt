@@ -14,3 +14,6 @@ wait 400
 snap cfg4
 wait 600
 snap cfg5
+press fire
+wait 600
+snap cfg6

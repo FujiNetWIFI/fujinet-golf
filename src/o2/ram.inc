@@ -197,6 +197,7 @@ PEEK    equ 062h                ; ...it was asked for, in the middle of a hole
 PHSV    equ 05Bh                ; ...the phase it is for
 NPLAY   equ 063h                ; ...the players,
 ORD     equ 06Ch                ; 8: ...their seats, the best first
+WPH     equ 064h                ; the waiting room's: what its help says
 
 ; what is where in the fixed half
 ST_HEAD equ O_COURSE+2          ; the STATE's bytes kept

@@ -1,5 +1,7 @@
 # eight players, eighteen holes: the room, the card's pages, a while of play
 # (DEVSET=holes=0,bots=7,clock=1)
+wait 300
+tap 1             # PLAY, at the question
 wait 460
 fill 140 1A0 0
 snap room

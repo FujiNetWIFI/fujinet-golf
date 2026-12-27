@@ -1,6 +1,8 @@
 # a scene too long to keep (a build with XFLAGS=-DKEEP=512, BDIR= for
 # rig.sh): after the scorecard the picture is asked for again and comes
 # whole; the same on the map
+wait 300
+press
 wait 700
 press
 wait 700

@@ -49,6 +49,9 @@
     CONST PIN_Y    = $8B41
     CONST PIN_F    = $8B42
     CONST HUDB     = $8B48      ' 20: a row of the hole's words being made (play.bas), put on the screen whole
+    CONST TALKB    = $8B60      ' 24: the server's words, 0 ended: the commentary,
+    CONST WATCHB   = $8B80      ' 24: and who is watching
+    CONST TEXT_W   = 20         ' letters in a row of them (HELLO)
     CONST NV_RXP   = $9B00      ' the link's (nstrans.bas, DECODE): the bytes read and not decoded,
     CONST NV_RXE   = $9B01
     CONST NV_DECP  = $9B02      ' the frame being decoded, where this pass stops,
@@ -107,6 +110,8 @@
 
     ' shared between files (IntyBASIC is single-pass: declared before any use)
     DIM my_seat, pr_ret
+    DIM watching                ' going into the room, or back into it, to watch
+    DIM net_said                ' words came: bit 0 the commentary, bit 1 who is watching
     DIM cat_ok                  ' the catalog is whole and its lists found (cat.bas)
     DIM offline                 ' a test scene: no link (no polls, no D)
     DIM test_req                ' ...the one a rig asked for at start-up (0: none)

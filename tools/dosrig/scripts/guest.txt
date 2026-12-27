@@ -1,6 +1,8 @@
 # another player hosts (EXTRA='sleep 1; GOLFBOT -wait 240 127.0.0.1:9914
 # dev1 ANN' for rig.sh): the guest's waiting room, then a round of two
 # players and a bot
+wait 300
+press
 wait 700
 snap g1-guest
 peek st 4

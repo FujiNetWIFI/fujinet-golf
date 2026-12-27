@@ -74,6 +74,7 @@
     CONST S_CARD    = 3
     DIM shown, want, shown_ph
     DIM #pr_t
+    DIM pa_done                 ' PLAY or WATCH, asked of this room
 
 screen_for: PROCEDURE
     chr = rb(ST + O_PHASE)
@@ -185,6 +186,16 @@ pt_n:
                     END IF
                 END IF
             END IF
+            IF net_said <> 0 AND shown <> S_NONE THEN
+                IF shown = S_WAIT THEN
+                    GOSUB wait_text
+                ELSEIF shown = S_PLAY THEN
+                    GOSUB play_text
+                ELSE
+                    GOSUB card_text
+                END IF
+                net_said = 0
+            END IF
             IF net_r = NET_SCRIPT THEN
                 IF shown = S_PLAY THEN GOSUB play_script ELSE GOSUB net_done
             END IF
@@ -242,10 +253,16 @@ boot:
     END IF
 main_loop:
     IF rb(SRVTBL) = 0 THEN
+        pa_done = 0
         GOSUB room_list
         GOSUB net_close
         IF val = 0 THEN GOSUB title : GOTO main_loop
         GOSUB appkey_save_room
+    END IF
+    IF pa_done = 0 THEN           ' (once: a link that dropped comes back as it was)
+        GOSUB ask_play
+        IF val = 0 THEN GOSUB appkey_clear_room : GOTO main_loop
+        pa_done = 1
     END IF
     GOSUB play_room
     IF pr_ret = 0 THEN GOSUB appkey_clear_room

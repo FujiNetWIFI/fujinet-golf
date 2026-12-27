@@ -12,3 +12,5 @@ void card_enter(void) {}
 void card_state(void) {}
 void card_frame(void) {}
 void card_draw(void) {}
+void wait_text(void) {}
+void card_text(void) {}

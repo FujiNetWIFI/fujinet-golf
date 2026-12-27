@@ -1,7 +1,11 @@
 # boot, join dev1 (the lobby's keys are seeded), start the round, play a shot
 wait 120
 coldstart
-wait 1500
+wait 1300
+trig0 1
+wait 8
+trig0 0
+wait 500
 shot 1-wait
 trig0 1
 wait 8

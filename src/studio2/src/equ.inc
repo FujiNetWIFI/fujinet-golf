@@ -6,10 +6,12 @@
 PICW    EQU     64              ; the picture: 64 dots by 96 lines, at the top
 PICH    EQU     96
 PAR     EQU     210             ; a dot is ~3.3 lines wide
+TXTW    EQU     16              ; the server's words we ask for: a row of 16
 HZ      EQU     60
 SCRIPT_BUF EQU  512
 CAT_MAX EQU     768             ; the catalog (src/game.h)
 SCN_MAX EQU     0C00H           ; a scene (about 600 bytes, 930 the most seen)
+CARD_YOU EQU    115             ; the scorecard's line about us
 CPAGE_N EQU     8               ; courses a page of the list
 WORDY   EQU     97              ; the words under it: four rows, six lines each
 

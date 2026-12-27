@@ -1,5 +1,7 @@
 # the shot clock runs out with the gauge up (DEVSET=holes=3,bots=1,clock=1
 # for rig.sh: 30 seconds): the gauge goes, the server plays on
+wait 300
+press
 wait 700
 press
 wait 700

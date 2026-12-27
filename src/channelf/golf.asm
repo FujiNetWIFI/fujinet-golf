@@ -114,6 +114,7 @@ MB_P0:  PAGEHDR PG_BOOT, BENTER, TLSTART, TLTICK, MENTER
         JMP CLRROOM             ; E_CLRRM
         JMP MSG                 ; E_MSG
         JMP FAIL                ; E_FAIL
+        JMP ASKPLY              ; E_ASK
         INCLUDE "srcdir/src/p_boot.inc"
 MB_P0END:
         DEPHASE

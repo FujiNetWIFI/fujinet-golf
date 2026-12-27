@@ -34,9 +34,9 @@ OBJ   := $(patsubst %,$(B)/%.o,$(SRC_C) $(SRC_S))
 
 all: $(R)/golf.a52
 
-$(B)/%.c.o: %.c $(HDR)
+$(B)/%.c.o: %.c $(HDR) tools/atari5200/build.mk
 	@mkdir -p $(dir $@)
-	cl65 $(CFLAGS) -c -o $@ $<
+	cl65 $(CFLAGS) $(if $(filter src/main.c,$<),--rodata-name CODE) -c -o $@ $<
 
 $(B)/%.s.o: %.s $(wildcard src/atari/*.inc)
 	@mkdir -p $(dir $@)

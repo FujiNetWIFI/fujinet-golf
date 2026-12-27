@@ -63,6 +63,8 @@ name    EQU     (RPTR+0FFH)&0FF00H
         CVAR    MYSEAT, 1       ; our seat (NONE: watching)
         CVAR    TSTEP, 1        ; a test scene's steps done
         CVAR    TESTEV, 1       ; a test scene's link events (the rig pokes)
+        CVAR    WATCHING, 1     ; 1: we asked to watch (HELLO's flag)
+        CVAR    ASKED, 1        ; PLAY or WATCH asked for this room
 FL_TEST EQU     01H             ; FLAGS: an offline test scene: the link is quiet
 FL_MUTE EQU     02H
 
@@ -212,6 +214,7 @@ STKLOW  EQU     09C0H           ; the stack grows down from $09FF to here
         RGN     FBUF, MAX_FRAME+4 ; a frame being decoded
         RGN     CR_URL, 66      ; the socket's spec, "N:TCP://host:port/"
         RGN     CATIDX, 10      ; the catalog's lists (cat.inc)
+        RGN     TXT, 2*TXTW     ; the server's words: the commentary, who watches
         RAEND   0B000H, CRAM1E
 CRAM1   EQU     0A400H
 

@@ -163,8 +163,16 @@ tpna:   LDI     M_NOANS                 ; (no room to forget)
         FJMP    tfail
 
 ; ---- in a room (src/main.c play_room) --------------------------------------------
-        RFIT    46
-room:   FCALL   ak_save_room
+        RFIT    72
+room:   GETV    ASKED                   ; PLAY or WATCH: once (a link that
+        BNZ     rmm0                    ;  dropped comes back as it was)
+        FCALL   sock_close
+        FCALL   ask_play
+        BNZ     rma1
+        FCALL   ak_clear_room           ; back
+        FJMP    top
+rma1:   SETV    ASKED, 1
+rmm0:   FCALL   ak_save_room
         SETV    MSGID, M_JOIN
         FCALL   msg_show
         GETV    NLINK
@@ -180,7 +188,7 @@ room2:  SETV    SHOWS, SH_NONE          ; (the test scenes come in here)
 
 ; a pass in a room: the frame, the keys, the link's step; the screen the
 ; state's phase wants, picked only at a commit; the screen's pass.
-        RFIT    220
+        RFIT    223
 mainlp: FCALL   frame
         FCALL   in_poll
         GETV    KNEW                    ; the presses this pass has
@@ -249,9 +257,20 @@ ml6:    GETV    NEVT                    ; the same: the new state on it
         BZ      ml7
         LDI     2
         FCALL   scr_call
-ml7:    LDI     4                       ; and its pass
+ml7:    FCALL   ml_text
+        LDI     4                       ; and its pass
         FCALL   scr_call
 mlend:  FJMP    ml_end
+
+; ml_text: words came: the screen's place for them.
+        RFIT    14
+ml_text:
+        GETV    NEVT
+        ANI     EV_TEXT
+        BZ      mtx9
+        LDI     6
+        FJMP    scr_call
+mtx9:   FRET
 
         RFIT    36
 ml_end: GETV    SEGRDY                  ; a shot with no hole on the screen
@@ -282,21 +301,18 @@ esc0:   LDI     0
 esc1:   LDI     1
         FRET
 
-; scr_call: entry D (0 enter, 2 state, 4 pass) of the screen SHOWS.
+; scr_call: entry D (0 enter, 2 state, 4 pass, 6 words) of the screen SHOWS.
         RFIT    53
 scr_call:
         STR     R2
         GETV    SHOWS
         SHL
-        ADD
-        STR     R2
-        GETV    SHOWS
         SHL
         SHL
         ADD
-        ADI     LO(SCRTAB-6)            ; 6 (SHOWS - 1) + D
+        ADI     LO(SCRTAB-8)            ; 8 (SHOWS - 1) + D
         PLO     R8
-        LDI     HI(SCRTAB-6)
+        LDI     HI(SCRTAB-8)
         ADCI    0
         PHI     R8
         LDA     R8
@@ -306,11 +322,11 @@ scr_call:
         ICALL
         FRET
 
-; by phase: the screen; by screen: its enter, state, pass
+; by phase: the screen; by screen: its enter, state, pass, words
 SCRFOR: DB      SH_WAIT, SH_HOLE, SH_CARD, SH_CARD
-SCRTAB: DW      wt_enter, wt_state, wt_pass
-        DW      pl_enter, pl_state, pl_pass
-        DW      card_enter, card_draw, card_pass
+SCRTAB: DW      wt_enter, wt_state, wt_pass, wt_text
+        DW      pl_enter, pl_state, pl_pass, pl_text
+        DW      card_enter, card_draw, card_pass, card_text
 
 ; ---- leaving and failing --------------------------------------------------------
 ; the server said no (the room forgotten)

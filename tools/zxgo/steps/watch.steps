@@ -1,6 +1,9 @@
 ; into a full room (EXTRA: eight golfbots): we watch
 model 48k
 boot
+wait "GOING INTO" 60
+sleep 0.5
+key SPACE
 until net_heard 1 90
 sleep 3
 shot watch0

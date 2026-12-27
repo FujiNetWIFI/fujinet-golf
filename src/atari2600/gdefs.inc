@@ -280,6 +280,8 @@ SN_WAIT EQU     5               ; the waiting room
 SN_SET  EQU     6               ; its settings
 SN_CARD EQU     7               ; the scorecard
 SN_MSG  EQU     8               ; a message (MSEL: which)
+SN_ASK  EQU     9               ; going into a room: PLAY or WATCH (MSEL)
+ASKR    EQU     9               ;   its first choice's row
 SN_HOLE EQU     $10             ; the picture
 SN_BYE  EQU     $11             ; (no screen: RESET was pressed, the room is being left)
 SNROWS  EQU     14              ; a screen of words: the 36-column kernel's rows
@@ -339,6 +341,11 @@ HEAD    EQU     $1A00           ; 43: the STATE's first bytes (to O_COURSE's sec
 HEADLEN EQU     43
 NWIN    EQU     $1A2B           ; 8: a seat's name read back (the words' own: the
                                 ;   script's ops go through WIN meanwhile)
+TALKF   EQU     $1A33           ; the commentary: bit 0 it has words, bit 7 new
+WATF    EQU     $1A34           ; 1: who is watching has changed
+WCH     EQU     $1A35           ; 1: we are to watch (the HELLO's flag): the one
+                                ;   byte a start over after a lost link keeps
+OWNHI   EQU     2               ; their page, as a blit's destination
 OWNOFF  EQU     FNTEXT          ; (a plane address less this is a blit's destination)
 
 LW_NONE EQU     0               ; the course list: nothing asked
@@ -346,9 +353,16 @@ LW_FIND EQU     1               ;   looking for the room's course's index
 LW_STEP EQU     2               ;   the course at LIDX is to be the room's
 
 ; path buffers
-PB_NAMES EQU    FP_SEL0         ; the seats' names
+PB_TALK EQU     FP_SEL0         ; the commentary (row 0 of the server's words)
 PB_SCRIPT EQU   FP_SEL1         ; the segment being played
-PB_STAGE EQU    FP_SEL2         ; a row on its way into the planes
+PB_STAGE EQU    FP_SEL2         ; who is watching (TEXTW letters), the seats' names
+                                ;   after it (NAMEBASE), then a row on its way
+                                ;   into the planes
+TEXTW   EQU     36              ; a row of the server's words, as we keep it
+TEXTN   EQU     TEXTW-1         ;   and its letters (who is watching keeps a
+                                ;   blank column before it)
+NAMEBASE EQU    TEXTW+1         ; (a '/' between: FP_POP takes the names off
+                                ;   in one op, back to it)
 PB_BANDS EQU    FP_SEL3         ; the scene's band table
 PB_HOST EQU     FP_SEL3         ; (the server's host, until the socket opens)
 

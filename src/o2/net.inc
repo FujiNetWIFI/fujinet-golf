@@ -25,18 +25,24 @@ CREDIT_AT  equ 48               ; bytes taken that are told
 NSTAT_EVERY equ 30              ; frames between STATUS checks
 NTIMEOUT   equ 240              ; frames a transaction may be out
 RD_MAX     equ 192              ; the most a READ asks for (the window: 208)
-HELLO_RAW  equ 1+HELLO_LEN      ; HELLO's bytes before the sums
+HELLO_RAW  equ 1+HELLO_LEN_TXT      ; HELLO's bytes before the sums
 
     PAGE_HEAD
     db e_step&0FFh              ; N_STEP: a frame's step (NEVT: EV_LOST or 0)
     db e_init&0FFh              ; N_INIT: the socket has just opened
     db e_hello&0FFh             ; N_HELLO: sit down at ROOM as MYNAME
+    db e_text&0FFh              ; N_TEXT: (dec.inc's)
+    db e_tend&0FFh              ; N_TEND: (dec.inc's)
 e_step:
     jmp n_step
 e_init:
     jmp n_init
 e_hello:
     jmp n_hello
+e_text:
+    jmp n_text
+e_tend:
+    jmp n_tend
 
 ; n_init: a fresh link: the counters, the decoder, nothing out or owed.
 ; Clobbers A, r0, r2.
@@ -72,6 +78,16 @@ n_hello:
 nh_l:
     movx @r0,a
     djnz r6,nh_l
+    mov r2,#TALK>>8             ; the words are forgotten
+    mov a,#TALK&0FFh
+    FCALL poke_at
+    clr a
+    FCALL poke_b
+    mov r2,#WATCH>>8
+    mov a,#WATCH&0FFh
+    FCALL poke_at
+    clr a
+    FCALL poke_b
     mov a,#NL_LINK|NL_JOINED
     xset NLINK
     clr a
@@ -312,7 +328,7 @@ bitm:   db 1, 2, 4, 8, 10h, 20h, 40h, 80h
 ; The frames, in the order they are sent: the raw length + 2 (type, payload,
 ; 2 sums; COBS's 1; the 0); the type; what the payload is made of.
 NFRAMES equ 12
-flen:   db HELLO_LEN+5, 4+5, 8+5, 3+5, 4+5, 3+5, 4+5, 2+5, 5, 1+5, 2+5, 5
+flen:   db HELLO_LEN_TXT+5, 4+5, 8+5, 3+5, 4+5, 3+5, 4+5, 2+5, 5, 1+5, 2+5, 5
 ftype:  db SC_HELLO, SC_ACT, SC_ACT, SC_ACT, SC_ACT, SC_DONE, SC_RESYNC, SC_CREDIT, SC_PING, SC_ROOMS, SC_COURSES, SC_BYE
 fdsc:   db 0, d_act&0FFh, d_swing&0FFh, d_club&0FFh, d_aim&0FFh, d_done&0FFh, d_resync&0FFh, d_credit&0FFh, d_none&0FFh, d_rooms&0FFh, d_crs&0FFh, d_none&0FFh
 ; A byte of the payload: a variable's address; D_K + a number; D_SEQ, the
@@ -454,6 +470,16 @@ fb_get:
     ret
 fg_h:                           ; HELLO: its type, version and flags,
     mov a,r1
+    xrl a,#2
+    jnz fg_h1
+    xget KHAVE                  ; (WATCH)
+    anl a,#KH_WATCH
+    jz fg_hx
+    mov a,#HELLO_WATCH
+fg_hx:
+    ret
+fg_h1:
+    mov a,r1
     add a,#100h-3
     jc fg_1
     mov a,r1
@@ -490,8 +516,9 @@ fg_3:
     mov r0,a
     movx a,@r0
     ret
-hhead:  db SC_HELLO, PROTO_VERSION, 0
+hhead:  db SC_HELLO, PROTO_VERSION
     include "ghello.inc"
+    db 0, 0, TEXT_MIN           ; no second colour; a row of 16 letters
 
 ; cobs_out: the frame's r2 bytes as COBS into the TX stream, then a 0: each
 ; run up to a zero (or the end) is its length + 1, then its bytes.
@@ -730,6 +757,108 @@ se_x:
 
     if $ > 0E00h
     error "net.inc: page $D has run out"
+    endif
+
+; ===========================================================================
+    org 0E00h
+; The decoder's, for a CS_TEXT frame: it jumps here from as deep as it is and
+; is jumped back to (far_go keeps the stack): r2-r6 are its own.
+;
+; n_text: the byte in DTMP. A row's number (0, 1): that row is emptied; of
+; who is watching the "WATCHING: " goes by. A letter: the first that is kept;
+; the rest run in after it.
+n_text:
+    mov r0,#DTMP
+    mov a,@r0
+    mov r7,a
+    mov r0,#DSAVE
+    mov a,r2
+    mov @r0,a
+    mov a,r7
+    add a,#100h-2
+    jc nx_letter
+    mov r0,#DNUM
+    mov a,r7
+    mov @r0,a
+    jz nx_talk
+    mov r0,#RUNN
+    mov @r0,#10                 ; (not kept)
+    inc r0
+    mov @r0,#0
+    mov r2,#WATCH>>8
+    mov a,#WATCH&0FFh
+    jmp nx_empty
+nx_talk:
+    mov r2,#TALK>>8
+    mov a,#TALK&0FFh
+nx_empty:
+    FCALL poke_at
+    clr a
+    FCALL poke_b
+    jmp nx_back
+nx_letter:
+    mov r0,#DST
+    mov @r0,#DEC_DROP
+    mov r0,#DNUM
+    mov a,@r0
+    mov r0,#RUNN
+    jnz nx_watch
+    mov @r0,#TEXT_MIN-1
+    mov r2,#TALK>>8
+    mov a,#TALK&0FFh
+    jmp nx_run
+nx_watch:
+    mov @r0,#WATCH_LEN-1
+    mov r2,#WATCH>>8
+    mov a,#WATCH&0FFh
+nx_run:
+    inc r0                      ; (RUNP)
+    mov r1,a
+    mov a,r2
+    mov @r0,a
+    inc r0                      ; (RUNL)
+    mov a,r1
+    inc a
+    mov @r0,a
+    mov a,r1
+    FCALL poke_at
+    mov a,r7
+    FCALL poke_b
+nx_back:
+    mov r0,#DSAVE
+    mov a,@r0
+    mov r2,a
+    GOTO PG_DEC,D_BACK
+
+; n_tend: the row is whole: a NUL where its letters ended, if that is short of
+; its room, and it has changed something to show, as a message does.
+n_tend:
+    xorb STCH,HD_MSG
+    mov r0,#RUNN
+    mov a,@r0
+    jz nd_x
+    inc r0                      ; (RUNP)
+    mov a,@r0
+    jz nd_x                     ; (nothing of it was kept)
+    mov r1,a
+    mov r0,#DSAVE
+    mov a,r2
+    mov @r0,a
+    mov a,r1
+    mov r2,a
+    mov r0,#RUNL
+    mov a,@r0
+    FCALL poke_at
+    clr a
+    FCALL poke_b
+    mov r0,#DSAVE
+    mov a,@r0
+    mov r2,a
+nd_x:
+    GOTO PG_DEC,D_TEND
+
+    if $ > 0F00h
+    error "net.inc: page $E has run out"
     endif
 
     PAGE_TAIL

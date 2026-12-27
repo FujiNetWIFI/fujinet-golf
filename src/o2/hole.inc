@@ -318,13 +318,17 @@ h_state:
     mov a,r1
     jb2 hs_msg                  ; HD_MSG
     jmp hs_turn
-hs_msg:
+hs_msg:                         ; (or the commentary: n_tend says HD_MSG too)
+    xorb HUDD,HD_ROW1
     mov a,#O_MSG
     call state
+    jnz hs_show
+    mov a,#(TALK-VHDR)
+    call hdr
     jz hs_turn
+hs_show:
     mov a,#MSGSHOW
     xset MSGT
-    xorb HUDD,HD_ROW1
 hs_turn:
     mov a,#O_SUBJECT            ; the turn: seat, stroke, hole
     call state

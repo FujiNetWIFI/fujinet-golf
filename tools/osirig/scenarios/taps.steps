@@ -1,6 +1,10 @@
 ; Taps (DEVSET holes=3,bots=0,clock=0): six quick ones on the club, each
 ; must count (club 6); the view turned, and how soon the next is up.
-wait "GOLF ROOM" 90
+wait "GOING INTO" 90
+sleep 1
+shot @/ask.ppm
+key SPACE 0.2
+wait "GOLF ROOM" 30
 sleep 2
 key SPACE 0.2
 wait "PAR" 60

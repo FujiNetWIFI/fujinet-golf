@@ -1,0 +1,18 @@
+# a guest in the waiting room (EXTRA="build/golfbot -wait 90 127.0.0.1:9914
+# dev1 BOB"): PLAY, then stand and sit with right and left
+wait 900
+btn 0 1
+wait 8
+btn 0 0
+wait 400
+snap g1-guest
+peek @st 3
+key 21
+wait 150
+snap g2-watching
+peek @st 3
+key 8
+wait 150
+snap g3-back
+peek @st 3
+peek @net_resyncs 1

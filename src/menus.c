@@ -13,12 +13,35 @@
 #pragma code-name (push, "CODE")
 #endif
 static uint8_t prev_dir;
+#if defined(__OSIC1P__) && OSI_LAYOUT == 48
+#define ASK_ROW 5               /* ask_play's rows: all in the 12 */
+#else
+#define ASK_ROW 9               /* ask_play's rows */
+#endif
+
+#ifdef TAPS
+static uint8_t taps;
+
+/* between the rows of a screen being drawn: a tap of the stick, the button
+ * or a key meanwhile is for the next tick() */
+void tap(void)
+{
+    uint8_t dir = inp_dir;
+    input_poll();
+    taps |= inp_dir;
+    inp_dir = dir;
+}
+#endif
 
 void tick(void)
 {
     frame_wait();
     input_poll();
     input_take();
+#ifdef TAPS
+    inp_dir |= taps;
+    taps = 0;
+#endif
 }
 
 uint8_t pressed(uint8_t bit)
@@ -55,6 +78,19 @@ char *numstr(char *out, uint16_t v)
         v /= 10;
     } while (v);
     return add(out, q);
+}
+
+char *addnum(char *p, const char *s, uint16_t v)
+{
+    return numstr(add(p, s), v);
+}
+
+char *pad(char *p, char *end)
+{
+    while (p < end)
+        *p++ = ' ';
+    *p = 0;
+    return p;
 }
 
 #ifdef SCR_WIDE
@@ -393,6 +429,58 @@ uint8_t room_list(void)
         snd_cue(UI_TICK, 0);
     }
 }
+
+#ifdef __APPLE2__                       /* (below the picture's page: golf.cfg) */
+#pragma code-name (push, "LOWCODE")
+#pragma rodata-name (push, "LOWDATA")
+#endif
+/* Going into a room: to play, or to watch? The stick picks, FIRE takes. */
+uint8_t ask_play(void)
+{
+    uint8_t i;
+    scr_begin();
+#ifdef __OSIC1P__                       /* (whole lines; with no colour only a '>' shows the pick) */
+    wide(ASK_ROW - 4, PAL_TITLE, "GOING INTO");
+    wide(ASK_ROW - 2, PAL_HEAD, srv_table);
+    wide(ASK_ROW + 4, PAL_TEXT, TXT_STICK ", THEN " TXT_FIRE);
+    wide(ASK_ROW + 6, PAL_TEXT, TXT_ESC ": BACK");
+#else
+    scr_row(ASK_ROW - 4, PAL_TITLE);
+    centre(ASK_ROW - 4, "GOING INTO");
+    centre(ASK_ROW - 2, srv_table);
+    centre(ASK_ROW + 5, TXT_STICK ", THEN " TXT_FIRE);
+    centre(ASK_ROW + 7, TXT_ESC ": BACK");
+#endif
+    scr_show();
+    for (;;) {                          /* (a row's words after its colours: some screens need it) */
+#ifdef __OSIC1P__
+        wide(ASK_ROW, watching ? PAL_TEXT : PAL_HILITE, watching ? "  PLAY  " : "> PLAY  ");
+        wide(ASK_ROW + 2, watching ? PAL_HILITE : PAL_TEXT, watching ? "> WATCH " : "  WATCH ");
+#else
+        scr_row(ASK_ROW, watching ? PAL_TEXT : PAL_HILITE);
+        centre(ASK_ROW, "PLAY");
+        scr_row(ASK_ROW + 2, watching ? PAL_HILITE : PAL_TEXT);
+        centre(ASK_ROW + 2, "WATCH");
+#endif
+        do {
+            tick();
+            if (ev_key == KEY_ESC)
+                return 0;
+            if (ev_btn || ev_key == KEY_RETURN) {
+                snd_cue(UI_GO, 0);
+                return 1;
+            }
+            i = pressed(IN_DOWN) || pressed(IN_RIGHT) ? 1 : pressed(IN_UP) || pressed(IN_LEFT) ? 0 : watching;
+            tick_dir();
+        } while (i == watching);
+        watching = i;
+        snd_cue(UI_TICK, 0);
+    }
+}
+#ifdef __APPLE2__
+#pragma rodata-name (pop)
+#pragma code-name (pop)
+#endif
 #ifdef __OSIC1P__
 #pragma rodata-name (pop)
 #pragma code-name (pop)

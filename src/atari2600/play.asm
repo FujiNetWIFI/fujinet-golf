@@ -316,7 +316,10 @@ MENU:   lda     MSCR
         lda     #SN_ROOMS
 MN0:    jmp     GOSCR
 MN9:    rts
-MN1:    cmp     #SN_NAME
+MN1:    cmp     #SN_ASK
+        bne     MN1A
+        jmp     ASK
+MN1A:   cmp     #SN_NAME
         bne     MN2
         lda     MSEL            ; the keyboard is done: keep the name, then
         cmp     #KDONE          ;   the rooms
@@ -364,13 +367,18 @@ MN5:    cmp     #SN_WAIT
         beq     MN5A
         lda     #SN_SET
         jmp     GOSCR
-MN5A:   jmp     START
+MN5A:   lda     PT              ; sideways: play or watch
+        and     #IN_LEFT|IN_RIGHT
+        beq     MN5B
+        jmp     CHANGE
+MN5B:   jmp     START
 MN6:    cmp     #SN_SET
         bne     MN7
         jmp     SETTINGS
 MN7:    cmp     #SN_CARD
-        bne     MN9
+        bne     MN8
         jmp     CARD
+MN8:    rts
 
 ; START -- the host's button: the round begins
 START:  lda     PT
@@ -462,8 +470,78 @@ RMJOIN: lda     ROOMP           ; sit down, once the id is here and the link
         lda     LREQ
         ora     RLEFT
         bne     RM9
+        lda     #SN_ASK
+        jmp     GOSCR
+
+; ASK -- going into a room: PLAY (first) or WATCH. The stick picks, the
+; button goes in; SELECT: back to the rooms.
+ASK:    lda     PT
+        and     #IN_SELECT
+        beq     AK1
+        lda     #(ROOMP-OWNOFF)&$FF ; (the id is this room's: none until the
+        sta     CBD             ;   list's cursor gives it one)
+        lda     #0
+        sta     CBD+1
+        tax
+        ldy     #FB_POKE
+        jsr     FBLIT
+        lda     #SN_ROOMS
+        jmp     GOSCR
+AK1:    ldx     MSEL
+        lda     PT
+        and     #IN_UP|IN_LEFT
+        beq     AK2
+        ldx     #0
+AK2:    lda     PT
+        and     #IN_DOWN|IN_RIGHT
+        beq     AK3
+        ldx     #1
+AK3:    cpx     MSEL
+        beq     AK4
+        stx     MSEL
+        lda     #SFX_TICK
+        sta     SNDE
+AK4:    lda     PT
+        and     #IN_FIRE
+        beq     AK9
+        lda     MSEL
+        jsr     POKWCH
+        lda     #SFX_GO
+        sta     SNDE
+        lda     ROOMN           ; a room picked from the list is remembered;
+        beq     AK5             ;   the lobby's own is in its key already
         lda     #SV_ROOM
         jmp     SAVEGO
+AK5:    lda     LFLAGS
+        ora     #LF_HELLO
+        sta     LFLAGS
+        lda     #SN_CONN
+        jmp     GOSCR
+AK9:    rts
+; CHANGE -- stand up and watch, or sit down. The next STATE says if there
+; was a seat; the choice is kept for a HELLO after a lost link.
+CHANGE: lda     LACT
+        bne     AK9
+        ldx     #ACT_SIT
+        lda     MYSEAT
+        cmp     #$FF
+        beq     CH1
+        ldx     #ACT_LEAVE
+CH1:    stx     LACT
+        lda     #SFX_TICK
+        sta     SNDE
+        lda     #0
+        cpx     #ACT_LEAVE
+        bne     POKWCH
+        lda     #1
+; POKWCH -- the choice (A: 1 watch)
+POKWCH: ldy     #(WCH-OWNOFF)&$FF
+        sty     CBD
+        ldy     #OWNHI
+        sty     CBD+1
+        ldx     #0
+        ldy     #FB_POKE
+        jmp     FBLIT
 
 ; MESSAGE -- the link dropped: two seconds, then the room again. Anything
 ; else: the button starts over.
@@ -615,7 +693,11 @@ POKEA:  sty     CBD
 ; CARD -- the scorecard. Over the hole (SELECT there): SELECT or the button
 ; goes back. Between holes: the button says we have seen it. The stick
 ; turns to the other nine.
-CARD:   lda     PT
+CARD:   lda     PT              ; up or down: play or watch
+        and     #IN_UP|IN_DOWN
+        beq     CD0
+        jmp     CHANGE
+CD0:    lda     PT
         and     #IN_LEFT|IN_RIGHT
         beq     CD1
         lda     HEAD+O_ROUND_OF

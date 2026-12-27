@@ -46,6 +46,8 @@ EV_ERROR EQU 2
 EV_LOST  EQU 4
 EV_NOANS EQU 8                  ;   no state in JOIN_WAIT jiffies
 EV_SCRIPT EQU 10H               ;   a segment is whole in SCRIPT (SEGRDY)
+EV_TEXT  EQU 20H                ;   a row of the server's words (TALK, WATCHT)
+TALKTM   EQU 240                ; jiffies the commentary has the row
 TX_HELLO EQU 01H                ; TXF: what the next WRITE carries
 TX_ACT   EQU 02H
 TX_DONE  EQU 04H
@@ -86,7 +88,10 @@ NH1:    CLR
         BNZ NH1
         DS 1
         BNZ NH1
-        CLR
+        CLR                     ; (the words are sent again)
+        STB TALK
+        STB WATCHT
+        STB TALKJ
         LR 0,A
         PI VBEGIN
         LDB NLINK
@@ -549,7 +554,7 @@ ACQ4:   LDB TXF
 
 ; the frames, by TXF bit: raw length + 2 (type, payload, 2 sums; COBS's 1;
 ; the 0), and the type; an action's args are more, and the courses' first
-FLEN:   DB 1+HELLO_LEN+4, 1+2+4, 1+3+4, 1+2+4, 1+0+4, 1+3+4, 1+0+4, 1+0+4
+FLEN:   DB 1+HELLO_LEN_TXT+4, 1+2+4, 1+3+4, 1+2+4, 1+0+4, 1+3+4, 1+0+4, 1+0+4
 FTYPES: DB SC_HELLO, SC_ACT, SC_DONE, SC_CREDIT, SC_PING, SC_RESYNC, SC_ROOMS, SC_BYE
 SLBIT:  DB 1, 2, 4, 8, 10H, 20H, 40H, 80H
 
@@ -581,7 +586,10 @@ BRESYJ: JMP BRESY
 BLISTJ: JMP BLIST
 BHELLO: LI PROTO_VERSION        ; version, flags, the room's id, our name,
         ST                      ;  our shape
-        CLR
+        XDC
+        DCI WATCHF              ; (the flags: 1 watching)
+        LM
+        XDC
         ST
         XDC
         DCI SRVTBL
@@ -718,8 +726,9 @@ BS3:    LR 1,A
 ; card family's word, the script buffer (LE), capabilities, platform
 HELLO1: DB FW, 0, FH, PAR, 60, FAM_FREE, 0, 0, 0, 0, 0
         DB SCRIPT_BUF&0FFH, SCRIPT_BUF>>8, CAP_EXACT, PLAT_CHANNELF
+        DB 0, 0, TCOLS          ; (33, 34; the letters in our row of words)
 HELLO1N EQU $-HELLO1
-        IF H_W+HELLO1N <> HELLO_LEN
+        IF H_W+HELLO1N <> HELLO_LEN_TXT
         ERROR "HELLO's length"
         ENDIF
 
@@ -1115,6 +1124,8 @@ FTAB:   DB CS_PATCH
         DW FCOURSE
         DB CS_ERROR
         DW FERROR
+        DB CS_TEXT
+        DW FTEXT
         DB 0
 
 ; NRESYN -- something was lost: everything again, whole (NTICK sends the R).
@@ -1160,6 +1171,49 @@ FERROR: LDB FBUF+1
         LIS EV_ERROR
         LR 0,A
         JMP NEVOR
+
+; FTEXT -- a row of words (row, letters), whole, new; none: cleared.
+FTEXT:  ENTER
+        LDB NLINK
+        NI NL_JOINED
+        BZ FTXX
+        LDB FBN
+        CI 1
+        BC FTXX                 ; (no row)
+        AI -2
+        CI TCOLS
+        BC FTX1
+        LI TCOLS
+FTX1:   LR 7,A
+        LDB FBUF+1
+        CI 1
+        BNC FTXX                ; (not a row of ours)
+        LR 6,A
+        NI 0FFH
+        BNZ FTX2
+        LR A,7                  ; the commentary: its time begins
+        NI 0FFH
+        BZ FTX1A
+        LI TALKTM
+FTX1A:  STB TALKJ
+FTX2:   DCI FBUF+2
+        XDC
+        LR A,6
+        NI 0FFH
+        DCI TALK                ; (DCI keeps the flags)
+        BZ FTX3
+        DCI WATCHT
+FTX3:   LR A,7
+        NI 0FFH
+        BZ FTX4
+        PI CPY
+FTX4:   CLR
+        ST
+        LIS 2                   ; EV_TEXT (32)
+        SL 4
+        LR 0,A
+        PI NEVOR
+FTXX:   LEAVE
 
 ; FCOMMIT -- the state being built is whole: it is the state.
 FCOMMIT: ENTER

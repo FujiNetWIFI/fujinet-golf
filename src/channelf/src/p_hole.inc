@@ -22,6 +22,7 @@ W_POWER EQU 2
 W_MSG   EQU 3
 W_MINE  EQU 4
 W_OTHER EQU 5
+W_TALK  EQU 6
 
 BAR_SPD EQU 180H                ; the gauge's rows a jiffy, 8.8 (view.h's BAR_SPEED)
 SNAPLT  EQU 8                   ; this late (or early) is the whole mistake, jiffies
@@ -162,7 +163,11 @@ ASV1:   STB AARGS
 ; HSTATE -- the state as it is now on the screen (play_state).
 ; ---------------------------------------------------------------------------
 HSTATE: ENTER
-        LDB ST+O_SUBJECT        ; a turn is a seat's stroke on a hole
+        LDB MYSEAT              ; up from our seat: our aim again if we sit
+        CI NO_SEAT              ;  back for the same stroke
+        BNZ HST0
+        STB SHOTKY
+HST0:   LDB ST+O_SUBJECT        ; a turn is a seat's stroke on a hole
         SL 4
         LR 1,A
         LDB ST+O_STROKE
@@ -536,10 +541,36 @@ WRD2:   PI CLUBW
         LIS W_POWER
         LR 0,A
         JMP WRDBLK
-WRD3:   LDB MSGJ                ; what was just done
+WRD3:   LDB MODE                ; aiming: our own row, and words or no,
+        CI P_AIM
+        BNZ WRD3A
+        LDB TALK
+        NI 0FFH
+        BNZ WRD6
+        LDB MSGJ
+        NI 0FFH
+        BZ WRD6
+        BR WRD3M
+WRD3A:  LDB TALK                ; else the commentary, its time; with nobody's
+        NI 0FFH                 ;  shot it stays
+        BZ WRD3B
+        LDB TALKJ
+        NI 0FFH
+        BNZ WRD3T
+        LDB ST+O_SUBJECT
+        CI NO_SEAT
+        BNZ WRD4                ; (in place of the result too)
+WRD3T:  DCI TALK
+        PI CENTRE
+        PI LNEW
+        PI PUTQ
+        LIS W_TALK
+        LR 0,A
+        JMP WRDBLK
+WRD3B:  LDB MSGJ                ; no words: what was just done
         NI 0FFH
         BZ WRD4
-        PI MSGW
+WRD3M:  PI MSGW
         LDR 1, ST+O_MSG_SEAT
         LIS W_MSG
         LR 0,A
@@ -853,7 +884,23 @@ HTK4:   LDB VHDR+SN_KIND
         CLR
 HTK5:   STB WANTMP
         PI WORDS
-HTK6:   LDB MSGJ                ; a message's time
+HTK6:   LDB TALKJ               ; the commentary's time
+        NI 0FFH
+        BZ HTK6M
+        LR 1,A
+        LDB DT
+        COM
+        INC
+        AS 1
+        BC HTK6T
+        CLR
+HTK6T:  LR 1,A
+        STB TALKJ
+        LR A,1
+        NI 0FFH
+        BNZ HTK6M
+        PI WORDS
+HTK6M:  LDB MSGJ                ; a message's time
         NI 0FFH
         BZ HTK8
         LR 1,A

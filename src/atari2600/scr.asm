@@ -315,6 +315,7 @@ SU6:    lda     KINK
         rts
 SU8:    lda     #$FF            ; nothing drawn yet: the screen's own rows
         sta     MSHOW           ;   are all due
+        sta     HB              ; (PLAY or WATCH: the row with the '>')
         lda     MSCR            ; the title: its tune, both voices from their
         cmp     #SN_TITLE       ;   first notes
         bne     SU8T
@@ -472,7 +473,10 @@ SVBL:   lda     #SBMINV
         beq     RVBL
         cmp     #SN_CONN
         beq     CVBL
-        cmp     #SN_MSG
+        cmp     #SN_ASK
+        bne     SV8
+        jmp     AVBL
+SV8:    cmp     #SN_MSG
         bne     SV9
         jmp     MVBL
 SV9:    rts
@@ -575,6 +579,32 @@ MV4:    lda     #C_TEXT
         inx
 MV5:    stx     MSHOW
 MV9:    rts
+
+; AVBL -- PLAY or WATCH: '>' on the choice (HB: the one it is on, $FF
+; none), then the room's id as when joining.
+AVBL:   lda     MSEL
+        cmp     HB
+        bne     AV1
+        jmp     CVBL
+AV1:    eor     #1
+        clc
+        adc     #ASKR
+        tax
+        ldy     #0
+        lda     #' '
+        jsr     SCELL
+        bcs     AV9
+        lda     MSEL
+        clc
+        adc     #ASKR
+        tax
+        ldy     #0
+        lda     #'>'
+        jsr     SCELL
+        bcs     AV9
+        lda     MSEL
+        sta     HB
+AV9:    rts
 
         INCLUDE "blit.inc"
 

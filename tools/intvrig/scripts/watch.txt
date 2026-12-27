@@ -1,0 +1,81 @@
+# Playing and watching (NAME=INTV, the room's lobby key; EXTRA: golfbot,
+# which takes the first seat, waits forty seconds and starts): into the
+# room to watch; seated and up again in the waiting room; the round
+# watched, sat down to in the middle from the scorecard, played, stood up
+# from and sat down to again; the commentary in the row of words. Every
+# scene shown is held to what the server sent.
+watch
+until GOING INTO 900
+wait 30
+snap 01-question
+disc S
+wait 10
+snap 02-question-watch
+btn T
+untilvar shown 1 900
+wait 60
+snap 03-waiting-watching
+vars my_seat watching wt_host wt_cur
+disc S 30
+wait 30
+snap 03b-waiting-settings-scrolled
+disc N 30
+wait 30
+disc E
+wait 90
+snap 04-waiting-playing
+vars my_seat watching wt_host wt_cur
+disc W
+wait 90
+snap 05-waiting-watching-again
+vars my_seat watching net_resyncs
+untilvar shown 2 30000
+untilvar view_whole 1 900
+wait 30
+snap 06-play-watching
+film 07-talk 90 12
+untilvar playing 0 1500
+btn R
+wait 30
+snap 08-card-watching
+vars my_seat card_up
+disc N
+wait 90
+snap 09-card-sat-down
+vars my_seat watching card_up
+btn R
+wait 60
+snap 10-play-seated
+setvar play_auto 2
+film 11-play 90 20
+setvar play_auto 0
+untilvar plmode 1 12000
+wait 60
+snap 12-our-aim
+btn T
+wait 40
+snap 13-gauge
+wait 300
+setvar play_auto 2
+untilvar playing 1 3000
+untilvar playing 0 3000
+wait 30
+snap 14-after-our-shot
+setvar play_auto 0
+untilvar playing 0 1500
+btn R
+wait 30
+snap 15-card-playing
+disc S
+wait 90
+snap 16-card-watching-again
+vars my_seat watching plmode card_up
+btn R
+wait 60
+film 17-watch 90 8
+setvar play_auto 2
+untilvar shown 3 30000
+wait 90
+snap 18-card-end-of-hole
+vars my_seat net_resyncs shown st_whole
+stack

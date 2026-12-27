@@ -1,5 +1,10 @@
 # the ColecoVision live: the lobby's keys are seeded, so the cartridge joins
 # dev1 and shows the waiting room
+# (FIRE first: PLAY, on the question asked going into a room)
+wait 300
+joy 0x3F 0x7F
+wait 8
+joy 0x7F 0x7F
 until nlink 7 3000
 wait 240
 shot 01-wait.ppm

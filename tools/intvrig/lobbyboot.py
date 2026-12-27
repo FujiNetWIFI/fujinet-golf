@@ -139,7 +139,7 @@ def main():
     emu.in_lobby = False
     emu.use(rom[:-4] + ".sym")
     emu.watch = intvsim.Watch(os.environ["TAPDIR"], out)
-    steps = ["untilvar shown 1 2400", "wait 60", "snap 01-waiting-from-the-lobby", "vars kb_on net_resyncs my_seat",
+    steps = ["until GOING INTO 2400", "btn T", "untilvar shown 1 2400", "wait 60", "snap 01-waiting-from-the-lobby", "vars kb_on net_resyncs my_seat",
              "setvar play_auto 2", "btn T", "untilvar shown 2 2400", "untilvar view_whole 1 1200", "wait 60",
              "snap 02-tee", "untilvar shown 3 12000", "wait 60", "snap 03-card", "vars net_resyncs shown st_whole"]
     emu.run(1)

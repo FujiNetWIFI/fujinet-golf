@@ -27,6 +27,8 @@ mn_loop:
         ld      a,(srvtbl)
         or      a
         jr      nz,mn_room
+        xor     a
+        ld      (roomask),a
         call    room_list
         push    af
         call    nclose
@@ -39,9 +41,17 @@ mn_save:
         call    saveroom
         jr      mn_loop
 mn_room:
-        call    play_room
+        ld      a,(roomask)             ; (once: a link that dropped comes back as it was)
+        or      a
+        jr      nz,mn_in
+        call    ask_play
+        or      a
+        jr      z,mn_back
+        ld      (roomask),a
+mn_in:  call    play_room
         or      a
         jr      nz,mn_loop              ; (the link dropped: the room again)
+mn_back:
         call    clrroom
         jr      mn_loop
 
@@ -224,7 +234,20 @@ pr_frame:
         ld      a,(shown)
         cp      S_PLAY
         call    z,play_script
-pr_f0:  ld      a,(shown)
+pr_f0:  ld      a,(nevt)                ; new words of the server's
+        and     EV_TEXT
+        jr      z,pr_f9
+        ld      a,(shown)
+        cp      S_WAIT
+        jr      nz,pr_t1
+        call    wait_text
+        jr      pr_f9
+pr_t1:  cp      S_PLAY
+        jr      nz,pr_t2
+        call    play_text
+        jr      pr_f9
+pr_t2:  call    card_text
+pr_f9:  ld      a,(shown)
         cp      S_WAIT
         jr      nz,pr_f1
         call    wait_frame

@@ -95,7 +95,7 @@ FLN1:   COMI,R3 6
         RETC,UN
 FLN2:   LODA,R0 FLEN,R3
         RETC,UN
-FLEN:   DB      1+HELLO_LEN+2+2,1+2+2+2,1+3+2+2,1+2+2+2,1+0+2+2,1+3+2+2,1+0+2+2,1+0+2+2
+FLEN:   DB      1+HELLO_LEN_TXT+2+2,1+2+2+2,1+3+2+2,1+2+2+2,1+0+2+2,1+3+2+2,1+0+2+2,1+0+2+2
 FTYPES: DB      SC_HELLO,SC_ACT,SC_DONE,SC_CREDIT,SC_PING,SC_RESYNC,SC_ROOMS,SC_BYE
 BITS:   DB      1,2,4,8,$10,$20,$40,$80
 
@@ -167,13 +167,13 @@ GB1A:   RETC,UN
 GB1B:   LODI,R0 SC_COURSES
         RETC,UN
 GB2:    COMI,R0 1
-        BCTR,LT GBHEL
+        BCTA,LT GBHEL
         BCFR,EQ GB3
         LODA,R0 *ACTPH,R3       ; ACT: seq, act, its args
         RETC,UN
 GB3:    COMI,R0 3
-        BCTR,LT GBDONE
-        BCFR,EQ GBRESY
+        BCTA,LT GBDONE
+        BCFA,EQ GBRESY
         COMI,R3 2               ; a credit: what we've taken, quiet or not
         BCTR,EQ GBC1
         LODA,R0 TAKEN
@@ -193,9 +193,16 @@ GBHEL:  COMI,R3 1               ; HELLO: version, flags, the room's id, our
         BCFR,EQ GBH1            ;  name, our shape
         LODI,R0 PROTO_VERSION
         RETC,UN
-GBH1:   EORZ    R0
-        COMI,R3 2
-        RETC,EQ
+GBH1:   COMI,R3 2               ; (flags)
+        BCFR,EQ GBH1B
+        LODA,R0 JOINAS
+        COMI,R0 2
+        BCTR,EQ GBH1A
+        EORZ    R0
+        RETC,UN
+GBH1A:  LODI,R0 HELLO_WATCH
+        RETC,UN
+GBH1B:  EORZ    R0
         COMI,R3 3+ROOM_LEN
         BCFR,LT GBH2
         LODA,R0 SRVTBL-3,R3
@@ -225,13 +232,14 @@ GBR4:   LODI,R0 CATLEN&$FF
 GBLIST: LODA,R0 CRSAT-1,R3      ; the courses: from which on
         RETC,UN
 
-; our shape (HELLO bytes 18-32): width (LE), height, aspect, Hz (the cart's
+; our shape (HELLO bytes 18-35): width (LE), height, aspect, Hz (the cart's
 ; tick is 60 on a PAL console too), the family and its three numbers, the
 ; card family's word, the script buffer (LE), capabilities, platform
 HELLO1: DB      FIELD_W,0,FIELD_H,PAR,60,FAM_FREE,0,0,0,0,0
         DB      SCRIPT_BUF,0,CAP_EXACT|CAP_PLAIN,PLAT_ARCADIA
+        DB      0,0,TEXT_W      ; (bytes 33-35: the last, our row of words)
 HELLO1N EQU     $-HELLO1
-        IF      1+2+ROOM_LEN+NAME_LEN+HELLO1N <> 1+HELLO_LEN
+        IF      1+2+ROOM_LEN+NAME_LEN+HELLO1N <> 1+HELLO_LEN_TXT
         ERROR   "HELLO's length"
         ENDIF
 

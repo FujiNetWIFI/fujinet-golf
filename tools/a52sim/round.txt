@@ -1,5 +1,7 @@
 # the 5200 live: join dev1 (the lobby's keys are seeded), a whole three-hole
 # round with the rig hook playing the 5200's shots
+wait 300
+press             # PLAY, at the question
 until net_heard 1 3000
 wait 180
 snap 01-wait

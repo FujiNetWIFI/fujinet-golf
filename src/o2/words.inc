@@ -293,7 +293,29 @@ w_row1:
     jc w1_power
     xget MSGT
     jz w1_nomsg
+    mov a,#TALK&0FFh            ; the commentary has the result's place,
+    FCALL vh_get                ; unless the row is ours
+    jnz w1_said
     jmp w1_msg
+w1_said:
+    xget PMODE
+    jnz w1_ours
+    mov a,#I_WHITE
+    xset INKS
+    mov r1,#LINEBUF
+    mov r5,#INK0
+    mov r2,#TALK&0FFh
+    mov r3,#TEXT_MIN
+w1_talk:
+    mov a,r2
+    FCALL vh_get
+    jz w1_said_
+    call letter
+    call put
+    inc r2
+    djnz r3,w1_talk
+w1_said_:
+    jmp w1_mid
 w1_nomsg:
     xget PMODE
     jnz w1_ours

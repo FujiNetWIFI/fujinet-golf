@@ -2,6 +2,8 @@
 # FujiNet as it was (its link up, in netstream), finds its room in the
 # lobby's key, gets its seat back, and the round goes on to the scorecard.
 watch
+until GOING INTO 900
+btn T
 untilvar shown 1 1500
 setvar play_auto 2
 btn T
@@ -11,6 +13,8 @@ wait 300
 snap 01-before
 vars my_seat net_resyncs
 reset
+until GOING INTO 900
+btn T
 wait 30
 untilvar shown 2 3000
 untilvar view_whole 1 900

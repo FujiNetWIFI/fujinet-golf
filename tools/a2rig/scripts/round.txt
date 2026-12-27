@@ -3,6 +3,11 @@
 # played by the rig hook (the scorecards passed by a button): every screen
 # on the way
 wait 900
+snap 00-ask
+btn 0 1
+wait 8
+btn 0 0
+wait 300
 snap 01-wait
 btn 0 1
 wait 8
