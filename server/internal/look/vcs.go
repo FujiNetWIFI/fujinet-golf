@@ -154,19 +154,20 @@ func GaugePose(rows int) int {
 // VcsLocal is what an Atari 2600 client has of its own beside the STATE
 // and the scene: where its own shot has got to.
 type VcsLocal struct {
-	Mode    int  // 0 not ours, 1 aiming, 2 the gauge rising, 3 the mark falling, 4 the swing sent
-	Aim     int  // the aim mark, colour clocks
-	Club    int  // the club in hand
-	Rows    int  // the gauge's rows up
-	Late    int  // falling: sixtieths past the line (before it: negative)
-	Level   int  // the power, per cent
-	Message bool // the last message still shows
-	Playing bool // a script plays...
-	Swung   bool // ...or has, in this scene: the ball and the golfer are as it left them
-	Pose    int  // (Playing or Swung) the golfer's pose; -1: none
-	BallX   int  // (Playing or Swung) the ball: its left colour clock,
-	BallY   int  //   its row (-1: hidden),
-	BallW   int  //   its width in colour clocks
+	Mode    int    // 0 not ours, 1 aiming, 2 the gauge rising, 3 the mark falling, 4 the swing sent
+	Aim     int    // the aim mark, colour clocks
+	Club    int    // the club in hand
+	Rows    int    // the gauge's rows up
+	Late    int    // falling: sixtieths past the line (before it: negative)
+	Level   int    // the power, per cent
+	Message bool   // the last message (or new words) still shows
+	Talk    string // the server's commentary (row 0 of its words)
+	Playing bool   // a script plays...
+	Swung   bool   // ...or has, in this scene: the ball and the golfer are as it left them
+	Pose    int    // (Playing or Swung) the golfer's pose; -1: none
+	BallX   int    // (Playing or Swung) the ball: its left colour clock,
+	BallY   int    //   its row (-1: hidden),
+	BallW   int    //   its width in colour clocks
 }
 
 // MarkHeight is the falling mark's height above the line (under it:
@@ -219,7 +220,9 @@ func VcsLive(sc *view.Scene, state []byte, names [proto.Seats]string, cat []byte
 		scr.WordsMap()
 	case loc.Mode >= 2:
 		scr.WordsPower(clubText, loc.Level)
-	case loc.Message && msg != 0 && msg < len(msgs) && msgSeat < proto.Seats:
+	case loc.Talk != "" && loc.Mode != 1 && (loc.Message || subject >= proto.Seats):
+		scr.Talk(loc.Talk)
+	case loc.Talk == "" && loc.Message && msg != 0 && msg < len(msgs) && msgSeat < proto.Seats:
 		yards := 0
 		if msg < proto.MsgGimme {
 			yards = get16(proto.OMsgVal)

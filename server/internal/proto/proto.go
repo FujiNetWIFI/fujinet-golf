@@ -23,6 +23,9 @@ const (
 	RoomRec     = 24
 	HelloLen    = 33
 	HelloLenPal = 35 // a FamPal client's HELLO: two more bytes
+	HelloLenTxt = 36 // the HELLO of a client that shows the commentary: one more
+	TextMin     = 16 // the fewest letters a row of commentary may have
+	TextMax     = 48
 	CourseName  = 16
 	AuthorLen   = 8
 )
@@ -39,7 +42,9 @@ const (
 //	29-30 buffer for a script segment (bytes, LE)
 //	31 capability flags (Cap*)  32 platform id (Plat*)
 //	33-34 FamPal only: the classes the second palette half can show
-//	      (a FamCard client's papers; a FamSplit client's most writes)
+//	      (a FamCard client's papers; a FamSplit client's most writes);
+//	      0 for the others, when they send byte 35
+//	35 the letters in a row of commentary, TextMin to TextMax (0: none)
 const (
 	HFlags  = 1
 	HRoom   = 2
@@ -57,6 +62,7 @@ const (
 	HCaps   = 31
 	HPlat   = 32
 	HFg2    = 33 // FamPal only: two more bytes (HelloLenPal in all)
+	HText   = 35 // the commentary's row (HelloLenTxt in all)
 )
 
 // HELLO flags.
@@ -336,6 +342,14 @@ const (
 	CSScene   = 'V' // sv, flags (V*), off16, bytes
 	CSScript  = 'S' // sid, seg, flags (S*), off16, bytes
 	CSCourse  = 'L' // index16, count16, course record (count 0: none)
+	CSText    = 'W' // line (Text*), letters: a row of words, whole (no letters: none)
+)
+
+// The rows of words (CS_TEXT), sent to clients whose HELLO has HText.
+const (
+	TextTalk  = iota // the commentary
+	TextWatch        // who is watching
+	NTexts
 )
 
 // SC_CREDIT's second byte, if it has one.
@@ -366,6 +380,7 @@ const (
 	ActStart             // the host starts the round
 	ActDone              // seen the scorecard
 	ActLeave             // give up the seat, keep watching
+	ActSit               // a spectator takes a seat (their own again, if they had one)
 )
 
 // Phases.

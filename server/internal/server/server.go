@@ -4,6 +4,7 @@ package server
 
 import (
 	"log"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -47,6 +48,7 @@ type Room struct {
 	conns map[*conn]struct{}
 	info  RoomInfo
 	cache map[string]*scene // scenes by client shape and view
+	ids   int               // spectators' ids given out
 }
 
 // roomDefs: the public rooms. Each starts with its own settings; a host
@@ -185,12 +187,14 @@ func (r *Room) join(c *conn) {
 	defer r.mu.Unlock()
 	r.syncLocked()
 	r.conns[c] = struct{}{}
-	c.seat = -1
+	r.ids++
+	c.id, c.seat, c.full = proto.Seats+r.ids, -1, false
 	if !c.watch {
 		c.seat = r.g.Join(c.name)
-		if c.seat < 0 {
-			c.watch = true // the room is full: watch
-		}
+		c.full = c.seat < 0 // then watch
+	}
+	if c.seat < 0 {
+		r.g.Watch(c.id, c.name)
 	}
 	log.Printf("room %s: %s in seat %d (%s)", r.ID, c.name, c.seat, c.caps.Key())
 }
@@ -200,6 +204,7 @@ func (r *Room) part(c *conn) {
 	defer r.mu.Unlock()
 	delete(r.conns, c)
 	if c.seat < 0 {
+		r.g.Unwatch(c.id)
 		return
 	}
 	for o := range r.conns {
@@ -208,6 +213,24 @@ func (r *Room) part(c *conn) {
 		}
 	}
 	r.g.SetConn(c.seat, false)
+}
+
+// watching lists the room's spectators, in the order they came.
+func (r *Room) watching() []string {
+	var in []*conn
+	for c := range r.conns {
+		if c.seat < 0 {
+			in = append(in, c)
+		}
+	}
+	sort.Slice(in, func(a, b int) bool { return in[a].id < in[b].id })
+	var names []string
+	for _, c := range in {
+		if c.name != "" {
+			names = append(names, c.name)
+		}
+	}
+	return game.SayWatching(names, len(in))
 }
 
 // record is a CS_ROOM record: id, name, people, seats, phase, hole.

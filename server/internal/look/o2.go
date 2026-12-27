@@ -144,21 +144,22 @@ func O2Whole(h *course.Hole, holeNum int, sc *view.Scene, ball course.Pt, opt ma
 // O2Local is what an Odyssey 2 client has of its own beside the STATE and
 // the scene: where its own shot has got to, and the ball in flight.
 type O2Local struct {
-	Mode    int  // 0 not ours, 1 aiming, 2 the gauge rising, 3 the mark falling, 4 the swing sent
-	Aim     int  // the aim mark, quarter pixels
-	Club    int  // the club in hand
-	Rows    int  // the gauge's rows up,
-	Mark    int  // ...and its mark's, Mode 2
-	Late    int  // Mode 3, 4: sixtieths past the line (before it: negative)
-	Level   int  // the power, per cent
-	Gauge   bool // the gauge is up
-	Message bool // the last message still shows
-	Flown   bool // a script plays or has, in this scene: the ball is where it put it
-	Pose    int  // the golfer's
-	X, Y    int  // Flown: the ball,
-	ShadowY int  // ...its shadow's row (-1: none),
-	Size    int  // ...its size (0: hidden)
-	Used    bool // our seat is taken: on the map our ball is at MapX, MapY
+	Mode    int    // 0 not ours, 1 aiming, 2 the gauge rising, 3 the mark falling, 4 the swing sent
+	Aim     int    // the aim mark, quarter pixels
+	Club    int    // the club in hand
+	Rows    int    // the gauge's rows up,
+	Mark    int    // ...and its mark's, Mode 2
+	Late    int    // Mode 3, 4: sixtieths past the line (before it: negative)
+	Level   int    // the power, per cent
+	Gauge   bool   // the gauge is up
+	Message bool   // the last message still shows
+	Talk    string // ...and the commentary, which has its place
+	Flown   bool   // a script plays or has, in this scene: the ball is where it put it
+	Pose    int    // the golfer's
+	X, Y    int    // Flown: the ball,
+	ShadowY int    // ...its shadow's row (-1: none),
+	Size    int    // ...its size (0: hidden)
+	Used    bool   // our seat is taken: on the map our ball is at MapX, MapY
 	MapX    int
 	MapY    int
 }
@@ -196,12 +197,18 @@ func O2Live(sc *view.Scene, state []byte, names [proto.Seats]string, loc O2Local
 	}
 	lie := min(get(proto.OLie), proto.NLies-1)
 	onMap := sc != nil && sc.Kind == proto.SkMap
+	if loc.Talk != "" && loc.Mode != 0 {
+		loc.Message = false // our own shot's row wins it
+	}
 	switch {
 	case onMap:
 		scr.Text(1, 0, o2.White, "THE HOLE")
 		scr.Text(1, 12, o2.White, strconv.Itoa(get16(proto.OYards))+"Y")
 	case loc.Mode >= 2:
 		scr.Power(sim.Clubs[club].Name, carry, putter, loc.Level)
+	case loc.Message && loc.Talk != "":
+		scr.Clear(1)
+		scr.Text(1, (16-len(loc.Talk))/2, o2.White, loc.Talk)
 	case loc.Message:
 		scr.Message(get(proto.OMsgSeat)&7, get(proto.OMsg), get16(proto.OMsgVal))
 	case loc.Mode == 1:

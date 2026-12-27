@@ -149,12 +149,19 @@ func (rc *rec) model() (scr *chf.Screen, why string) {
 		reach, putter = state(proto.OPuttFt), true
 	}
 	dist, feet := state(proto.ODist)|state(proto.ODist+1)<<8, state(proto.OUnit) != 0
+	talk := ""
+	for i := 0; i < 24 && rc.byte("TALK", i) != 0; i++ {
+		talk += string(rune(rc.byte("TALK", i)))
+	}
 	switch {
 	case placed && kind == proto.SkMap:
 		scr.WordsMap()
 	case mode == modeUp || mode == modeDown:
 		scr.WordsPower(sim.Clubs[club].Name, reach, putter, rc.byte("POWER", 0))
-	case rc.byte("MSGJ", 0) != 0:
+	case talk != "" && mode != modeAim && (rc.byte("TALKJ", 0) != 0 || subject == proto.NoSeat):
+		scr.WordsNone()
+		scr.Text(chf.WordsTop, (chf.Cols-len(talk))/2, chf.Blue, talk)
+	case talk == "" && rc.byte("MSGJ", 0) != 0:
 		num, yards := state(proto.OMsg), 0
 		if num < proto.MsgGimme {
 			yards = state(proto.OMsgVal) | state(proto.OMsgVal+1)<<8
@@ -190,7 +197,7 @@ func main() {
 	if len(data) == 0 || len(data)%size != 0 {
 		log.Fatalf("%s: %d bytes are no whole number of screens (%d each)", flag.Arg(1), len(data), size)
 	}
-	held, other, part, bad := 0, 0, 0, 0
+	held, other, part, bad, talked := 0, 0, 0, 0, 0
 	seen := map[string]int{}
 	for num := 0; num < len(data)/size; num++ {
 		one := data[num*size:][:size]
@@ -218,6 +225,9 @@ func main() {
 			rc.byte("MODE", 0), rc.byte("PLAYNG", 0), rc.byte("WORDSW", 0), rc.byte("POSED", 0),
 			rc.byte("BALLSZ", 0), rc.byte("AIMON", 0), rc.byte("GAUGON", 0))
 		seen[text]++
+		if rc.byte("WORDSW", 0) == 6 {
+			talked++
+		}
 		if differ > 0 || why != "" {
 			bad++
 			if bad <= 20 {
@@ -229,6 +239,7 @@ func main() {
 	}
 	fmt.Printf("chfcheck: %d screens of a hole held to the model, %d wrong; %d of a picture on its way, %d of words; %d different states\n",
 		held, bad, part, other, len(seen))
+	fmt.Printf("chfcheck: %d of them with the commentary\n", talked)
 	if bad > 0 || held == 0 {
 		os.Exit(1)
 	}

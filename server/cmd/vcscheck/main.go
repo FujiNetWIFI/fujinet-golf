@@ -253,6 +253,13 @@ func main() {
 			loc.BallW = 1 << (cell("DOTW") >> 4 & 3)
 		}
 	}
+	if planes[0x233]&1 != 0 && os.Getenv("TALK") != "" { // TALKF: the commentary has words
+		talk, err := os.ReadFile(filepath.Join(*tap, os.Getenv("TALK")))
+		if err != nil {
+			log.Fatal(err)
+		}
+		loc.Talk = string(talk)
+	}
 	var names [proto.Seats]string
 	for seat := range names {
 		rec := state[proto.OSeats+seat*proto.SeatRec:]

@@ -85,6 +85,11 @@ func (str *stream) feed(data []byte) {
 					str.keep("catalog.bin", str.catalog)
 				}
 			}
+		case proto.CSText:
+			if len(body) >= 1 && body[0] == 0 {
+				talks++
+				str.keep(fmt.Sprintf("talk-%03d.txt", talks), body[1:])
+			}
 		case proto.CSScene:
 			if len(body) < 4 {
 				continue
@@ -154,6 +159,8 @@ func serve(client net.Conn, server, out string) {
 		}
 	}
 }
+
+var talks int
 
 func main() {
 	listen := flag.String("listen", "127.0.0.1:9916", "where the client's FujiNet connects")

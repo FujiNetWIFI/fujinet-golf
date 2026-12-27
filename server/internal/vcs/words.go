@@ -199,6 +199,12 @@ func (scr *Screen) WordsMessage(seat int, text string, yards int) {
 	scr.Text(RowWords, max(0, (WordCols-len(text))/2), text)
 }
 
+// Talk writes the server's commentary: yellow on black, from column 0.
+func (scr *Screen) Talk(line string) {
+	scr.clear(RowWords, 0x1E, Black)
+	scr.Text(RowWords, 0, line)
+}
+
 // WordsMap writes it under the map.
 func (scr *Screen) WordsMap() {
 	scr.clear(RowWords, White, Black)

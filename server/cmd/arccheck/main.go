@@ -140,6 +140,21 @@ func atRest(rc *rec, sc *view.Scene) bool {
 		rc.at(0x18F6) == downAt-(sc.BallY*4+4-arcadia.BallShape[2][1])
 }
 
+// The client's colon is drawn where the green's fall goes.
+func colon(scr *arcadia.Screen) {
+	scr.Own[arcadia.FallGlyph-0x3C] = [8]uint8{0, 0, 0x18, 0x18, 0, 0x18, 0x18, 0}
+}
+
+// words is a row of the commentary: Text, and its colons.
+func words(scr *arcadia.Screen, text string, row int) {
+	scr.Text(row, text)
+	for col := 0; col < len(text) && col < arcadia.WordCols; col++ {
+		if text[col] == ':' {
+			scr.Cells[row*arcadia.Cols+1+col] = arcadia.OnCyan | arcadia.FallGlyph
+		}
+	}
+}
+
 // want is the screen the model makes of a record. played: a shot has been
 // played on this scene, so its ball lies where the flight left it.
 func want(rc *rec, sc *view.Scene, played bool) (scr *arcadia.Screen, markKnown bool) {
@@ -233,6 +248,12 @@ func want(rc *rec, sc *view.Scene, played bool) (scr *arcadia.Screen, markKnown 
 	stick := sim.Clubs[club]
 	dist, feet, lie := rc.state16(proto.ODist), rc.state(proto.OUnit) != 0, rc.state(proto.OLie)
 	leaving, bar := rc.byte("LEAVEJ", 0) != 0, mode == modeUp || mode == modeDown
+	// the commentary, in the last shot's place but not in our shot's
+	talk := strings.TrimRight(string(rc.stretch("TALK", proto.TextMin+1)), "\x00")
+	if at := strings.IndexByte(talk, 0); at >= 0 {
+		talk = talk[:at]
+	}
+	said := rc.byte("MSGJ", 0) != 0 && talk != "" && mode != modeAim
 	switch {
 	case sc.Kind == proto.SkMap:
 		header()
@@ -243,7 +264,19 @@ func want(rc *rec, sc *view.Scene, played bool) (scr *arcadia.Screen, markKnown 
 	case bar:
 		header()
 		scr.WordsPower(stick.Name, rc.byte("POWER", 0))
-	case rc.byte("MSGJ", 0) != 0:
+	case said && len(talk) > arcadia.WordCols:
+		cut := strings.LastIndexByte(talk[:arcadia.WordCols+1], ' ')
+		if cut <= 0 {
+			cut = arcadia.WordCols
+		}
+		colon(scr)
+		words(scr, talk[:cut], arcadia.HeadRow)
+		words(scr, talk[min(cut+1, len(talk)):], arcadia.WordRow)
+	case said:
+		header()
+		colon(scr)
+		words(scr, talk, arcadia.WordRow)
+	case rc.byte("MSGJ", 0) != 0 && talk == "":
 		msg, yards := rc.state(proto.OMsg), 0
 		if msg < proto.MsgGimme {
 			yards = rc.state16(proto.OMsgVal)

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"testing"
@@ -384,61 +385,81 @@ func TestFuzz(t *testing.T) {
 	l := lib(t)
 	old := []int{BotThink, BotPace}
 	BotThink, BotPace = 3, 6
-	defer func() { BotThink, BotPace = old[0], old[1] }()
+	t.Cleanup(func() { BotThink, BotPace = old[0], old[1] }) // (after the seeds, which run side by side)
 	rounds := 12
 	if testing.Short() {
 		rounds = 3
 	}
 	for seed := uint64(1); seed <= uint64(rounds); seed++ {
-		r := rand.New(rand.NewPCG(seed, 7))
-		set := Defaults()
-		for i := range set {
-			set[i] = r.IntN(len(settings[i].choices))
-		}
-		set[proto.SetHoles] = proto.HolesThree
-		set[proto.SetClock] = 1 + r.IntN(4)
-		g := New(seed, set, l)
-		people := 1 + r.IntN(4)
-		for i := 0; i < people; i++ {
-			g.Join(string(rune('A' + i)))
-		}
-		g.SetCourse(g.Host, 1+r.IntN(2))
-		g.Start(g.Host)
-		run(t, g, 400000, func() bool {
-			if g.Phase == proto.PhOver {
-				return true
-			}
-			seat := r.IntN(proto.Seats)
-			switch r.IntN(40) {
-			case 0:
-				g.Swing(seat, r.IntN(len(sim.Clubs)), r.Float64()*7-3.5, r.IntN(140)-10, r.IntN(240)-120)
-			case 1:
-				g.SetClub(seat, r.IntN(20)-3)
-			case 2:
-				g.TurnView(seat, r.IntN(3)-1, project.Turn)
-			case 3:
-				g.SetAim(seat, r.Float64()*7)
-			case 4:
-				if r.IntN(30) == 0 {
-					g.SetConn(seat, r.IntN(2) == 0)
-				}
-			case 5:
-				if r.IntN(60) == 0 {
-					g.Leave(seat)
-				}
-			case 6:
-				if r.IntN(40) == 0 {
-					g.Join(string(rune('A' + r.IntN(10))))
-				}
-			case 7:
-				g.Played(seat, byte(r.IntN(256)))
-			case 8:
-				g.State(Viewer{Seat: seat})
-			}
-			return g.Phase == proto.PhWait // (everyone left)
-		})
+		t.Run(fmt.Sprint(seed), func(t *testing.T) { t.Parallel(); fuzz(t, l, seed) })
+	}
+}
+
+func fuzz(t *testing.T, l memLib, seed uint64) {
+	r := rand.New(rand.NewPCG(seed, 7))
+	set := Defaults()
+	for i := range set {
+		set[i] = r.IntN(len(settings[i].choices))
+	}
+	set[proto.SetHoles] = proto.HolesThree
+	set[proto.SetClock] = 1 + r.IntN(4)
+	g := New(seed, set, l)
+	people := 1 + r.IntN(4)
+	for i := 0; i < people; i++ {
+		g.Join(string(rune('A' + i)))
+	}
+	g.SetCourse(g.Host, 1+r.IntN(2))
+	g.Start(g.Host)
+	run(t, g, 400000, func() bool {
 		if g.Phase == proto.PhOver {
-			checkCards(t, g)
+			return true
 		}
+		seat := r.IntN(proto.Seats)
+		switch r.IntN(40) {
+		case 0:
+			g.Swing(seat, r.IntN(len(sim.Clubs)), r.Float64()*7-3.5, r.IntN(140)-10, r.IntN(240)-120)
+		case 1:
+			g.SetClub(seat, r.IntN(20)-3)
+		case 2:
+			g.TurnView(seat, r.IntN(3)-1, project.Turn)
+		case 3:
+			g.SetAim(seat, r.Float64()*7)
+		case 4:
+			if r.IntN(30) == 0 {
+				g.SetConn(seat, r.IntN(2) == 0)
+			}
+		case 5:
+			if r.IntN(60) == 0 {
+				g.Leave(seat)
+			}
+		case 6:
+			if r.IntN(40) == 0 {
+				g.Join(string(rune('A' + r.IntN(10))))
+			}
+		case 9: // people get up and watch, and sit down again
+			if id := proto.Seats + 1 + seat; r.IntN(12) != 0 {
+			} else if g.watch[id] {
+				if r.IntN(4) == 0 {
+					g.Unwatch(id)
+				} else {
+					g.Sit(id, string(rune('A'+seat)))
+				}
+			} else if s := &g.Seats[seat]; s.Used && s.Human && s.Conn {
+				g.Stand(seat, id)
+			} else {
+				g.Watch(id, string(rune('A'+seat)))
+			}
+		case 10:
+			g.Subject(-1)
+			g.Talk(seat, proto.TextMin+r.IntN(30))
+		case 7:
+			g.Played(seat, byte(r.IntN(256)))
+		case 8:
+			g.State(Viewer{Seat: seat})
+		}
+		return g.Phase == proto.PhWait // (everyone left)
+	})
+	if g.Phase == proto.PhOver {
+		checkCards(t, g)
 	}
 }

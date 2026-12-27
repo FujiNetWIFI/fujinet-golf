@@ -23,6 +23,7 @@ type Caps struct {
 	Buf        int // a script segment, bytes
 	Flags      int
 	Plat       int
+	Text       int // letters in its row of commentary (0: it shows none)
 }
 
 // Paper is the classes that may be a card's background, when only some may
@@ -59,6 +60,9 @@ func (c Caps) Cards() int { return c.P3 }
 
 // HelloLen is how long this client's HELLO is.
 func (c Caps) HelloLen() int {
+	if c.Text != 0 {
+		return proto.HelloLenTxt
+	}
 	if c.Family == proto.FamPal || (c.Family == proto.FamCard && c.Fg2 != 0) || (c.Family == proto.FamSplit && c.Fg2 != 0) {
 		return proto.HelloLenPal
 	}
@@ -68,6 +72,9 @@ func (c Caps) HelloLen() int {
 // Hello is the caps as HELLO bytes 18-32 (the fixed part of a HELLO after
 // the room and the name), and a FamPal client's two more where p has room.
 func (c Caps) Hello(p []byte) {
+	if len(p) >= proto.HelloLenTxt {
+		p[proto.HText] = byte(c.Text)
+	}
 	if len(p) >= proto.HelloLenPal {
 		p[proto.HFg2], p[proto.HFg2+1] = byte(c.Fg2), byte(c.Fg2>>8)
 	}
@@ -104,6 +111,9 @@ func ParseHello(p []byte) (Caps, error) {
 	}
 	if len(p) >= proto.HelloLenPal {
 		c.Fg2 = int(p[proto.HFg2]) | int(p[proto.HFg2+1])<<8
+	}
+	if len(p) >= proto.HelloLenTxt && p[proto.HText] >= proto.TextMin {
+		c.Text = min(int(p[proto.HText]), proto.TextMax)
 	}
 	return c, c.Check()
 }

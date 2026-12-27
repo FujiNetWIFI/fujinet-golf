@@ -83,7 +83,10 @@ type conn struct {
 	mu      sync.Mutex
 	room    *Room
 	name    string
-	watch   bool
+	watch   bool                 // it said it only watches
+	full    bool                 // it would have played, but there was no seat
+	id      int                  // who it is to the game when it has no seat
+	text    [proto.NTexts]string // its rows of words, as sent
 	caps    project.Caps
 	seat    int
 	last    []byte // the STATE the client has once q is out
@@ -125,13 +128,13 @@ func (s *Server) handle(nc net.Conn) {
 	c.reader()
 	close(c.done)
 	c.mu.Lock()
-	r := c.room
+	r, total := c.room, c.total
 	c.mu.Unlock()
 	if r != nil {
 		r.part(c)
 	}
 	if secs := time.Since(c.t0).Seconds(); secs > 0 {
-		log.Printf("stream %s: closed, %d bytes out (%.0f B/s)", nc.RemoteAddr(), c.total, float64(c.total)/secs)
+		log.Printf("stream %s: closed, %d bytes out (%.0f B/s)", nc.RemoteAddr(), total, float64(total)/secs)
 	}
 }
 
@@ -221,6 +224,7 @@ func (c *conn) frame(typ byte, p []byte) bool {
 		r := s.Room(cstr(p[proto.HRoom : proto.HRoom+proto.RoomLen]))
 		c.mu.Lock()
 		c.last, c.q, c.acked, c.ack = nil, nil, false, false // (before an error is queued: it would go too)
+		c.text = [proto.NTexts]string{}
 		c.catSent, c.sv, c.sc, c.scKey, c.wantMap = 0, 0, nil, "", false
 		c.sid, c.segs, c.seg, c.segSent, c.played = 0, nil, 0, false, 0
 		switch {
@@ -303,6 +307,7 @@ func (c *conn) frame(typ byte, p []byte) bool {
 		c.resyncs++
 		log.Printf("stream %s: resync %d (the client lost a frame)", c.nc.RemoteAddr(), c.resyncs)
 		c.last, c.q = nil, nil
+		c.text = [proto.NTexts]string{"?", "?"} // (nothing the server says: both go again)
 		if c.caps.Exact() {
 			c.taken = p[0] // (what is still on its way stays in flight)
 		} else {
@@ -335,10 +340,10 @@ func (c *conn) frame(typ byte, p []byte) bool {
 		if r := c.roomOf(); r != nil {
 			r.mu.Lock()
 			if c.seat >= 0 {
-				r.g.Leave(c.seat)
+				r.g.Stand(c.seat, c.id) // (its going takes the spectator away)
 			}
 			c.mu.Lock()
-			c.seat, c.watch = -1, true
+			c.seat = -1
 			c.mu.Unlock()
 			r.mu.Unlock()
 		}
@@ -412,8 +417,14 @@ func (c *conn) act(r *Room, act int, a []byte) {
 		g.Done(c.seat)
 	case proto.ActLeave:
 		if c.seat >= 0 {
-			g.Leave(c.seat)
-			c.seat, c.watch = -1, true
+			g.Stand(c.seat, c.id)
+			c.seat = -1
+		}
+		c.full = false
+	case proto.ActSit:
+		if c.seat < 0 {
+			c.seat = g.Sit(c.id, c.name)
+			c.full = c.seat < 0
 		}
 	}
 }
@@ -451,7 +462,11 @@ func (c *conn) done3(sid byte, seg int, taken byte) {
 	}
 	c.played = sid
 	r.syncLocked()
-	r.g.Played(c.seat, sid)
+	if c.seat >= 0 {
+		r.g.Played(c.seat, sid)
+	} else {
+		r.g.Played(c.id, sid)
+	}
 }
 
 func (c *conn) writer() {
@@ -610,6 +625,23 @@ func (c *conn) build(r *Room) {
 				c.queue('x', proto.CSScript, p)
 			}
 			c.segSent = true
+		}
+	}
+
+	// the words last: they never hold the picture or the shot up. (The
+	// queue was empty, so none of these is behind an older one.)
+	if c.caps.Text > 0 {
+		var text [proto.NTexts]string
+		text[proto.TextTalk] = g.Talk(c.seat, c.caps.Text)
+		text[proto.TextWatch] = game.Fit(r.watching(), c.caps.Text)
+		if c.full {
+			text[proto.TextWatch] = "THE ROOM IS FULL"
+		}
+		for i, now := range text {
+			if now != c.text[i] {
+				c.queue(0, proto.CSText, append([]byte{byte(i)}, now...))
+				c.text[i] = now
+			}
 		}
 	}
 }

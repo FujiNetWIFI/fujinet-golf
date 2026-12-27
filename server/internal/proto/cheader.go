@@ -21,12 +21,12 @@ func CHeader(w io.Writer) {
 		"PROTO_VERSION", Version, "MAX_FRAME", MaxFrame, "MAX_PAYLOAD", MaxPayload, "WINDOW", Window,
 		"GOLF_PORT", Port, "GOLF_APPKEY", AppKey, "NAME_LEN", NameLen, "ROOM_LEN", RoomLen, "SEATS", Seats,
 		"NO_SEAT", NoSeat, "MAX_HOLES", MaxHoles, "ROOM_REC", RoomRec, "HELLO_LEN", HelloLen,
-		"HELLO_LEN_PAL", HelloLenPal,
+		"HELLO_LEN_PAL", HelloLenPal, "HELLO_LEN_TXT", HelloLenTxt, "TEXT_MIN", TextMin, "TEXT_MAX", TextMax,
 		"COURSE_NAME", CourseName, "AUTHOR_LEN", AuthorLen, "COURSE_REC", CourseRec)
 	group("HELLO",
 		"H_FLAGS", HFlags, "H_ROOM", HRoom, "H_NAME", HName, "H_W", HW, "H_H", HH, "H_PAR", HPar, "H_HZ", HHz,
 		"H_FAMILY", HFamily, "H_P1", HP1, "H_P2", HP2, "H_P3", HP3, "H_FG", HFg, "H_BUF", HBuf, "H_CAPS", HCaps,
-		"H_PLAT", HPlat, "H_FG2", HFg2, "HELLO_WATCH", HelloWatch)
+		"H_PLAT", HPlat, "H_FG2", HFg2, "H_TEXT", HText, "HELLO_WATCH", HelloWatch)
 	group("display families", "FAM_FREE", FamFree, "FAM_LINE", FamLine, "FAM_CELL", FamCell, "FAM_CARD", FamCard,
 		"FAM_PAL", FamPal, "FAM_SPLIT", FamSplit, "FAM_VDC", FamVdc, "FAM_TILE", FamTile)
 	group("a split family's inks", "SPLIT_WHITE", InkWhite, "SPLIT_FLAG", InkFlag, "SPLIT_GOLFER", InkGolfer,
@@ -61,11 +61,13 @@ func CHeader(w io.Writer) {
 		"RESYNC_STATE", ResyncState)
 	group("server -> client",
 		"CS_PATCH", CSPatch, "CS_COMMIT", CSCommit, "CS_ROOM", CSRoom, "CS_ERROR", CSError, "CS_CATALOG", CSCatalog,
-		"CS_SCENE", CSScene, "CS_SCRIPT", CSScript, "CS_COURSE", CSCourse)
+		"CS_SCENE", CSScene, "CS_SCRIPT", CSScript, "CS_COURSE", CSCourse, "CS_TEXT", CSText)
+	group("rows of words", "TEXT_TALK", TextTalk, "TEXT_WATCH", TextWatch, "N_TEXTS", NTexts)
 	group("errors", "ERR_NO_ROOM", ErrNoRoom, "ERR_VERSION", ErrVersion, "ERR_FULL", ErrFull, "ERR_CAPS", ErrCaps)
 	group("actions",
 		"ACT_AIM", ActAim, "ACT_CLUB", ActClub, "ACT_TURN", ActTurn, "ACT_SWING", ActSwing, "ACT_VIEW", ActView,
-		"ACT_SET", ActSet, "ACT_COURSE", ActCourse, "ACT_START", ActStart, "ACT_DONE", ActDone, "ACT_LEAVE", ActLeave)
+		"ACT_SET", ActSet, "ACT_COURSE", ActCourse, "ACT_START", ActStart, "ACT_DONE", ActDone, "ACT_LEAVE", ActLeave,
+		"ACT_SIT", ActSit)
 	group("phases", "PH_WAIT", PhWait, "PH_PLAY", PhPlay, "PH_CARD", PhCard, "PH_OVER", PhOver)
 	group("what a seat is doing", "SS_WAIT", SsWait, "SS_AIM", SsAim, "SS_FLY", SsFly, "SS_IN", SsIn)
 	group("seat flags", "SF_USED", SfUsed, "SF_HUMAN", SfHuman, "SF_CONN", SfConn, "SF_AWAY", SfAway, "SF_IN", SfIn)

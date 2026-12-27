@@ -159,6 +159,31 @@ func torn(shot []byte, row, col int) bool {
 	return false
 }
 
+// goingDark is a picture whose screen went off as the beam came down it (the
+// scorecard opens): right to a line, black from there to the bottom.
+func goingDark(shot []byte, tries [][]byte, backs []back) bool {
+	end := sms.High * sms.Wide
+	for end > 0 && shot[end-1] == 0 {
+		end--
+	}
+	cut := (end + sms.Wide - 1) / sms.Wide
+	if cut <= sms.PicY || cut >= sms.PicY+sms.PicH {
+		return false
+	}
+	for _, mem := range tries {
+		for _, bak := range backs {
+			want, good := screen(bak.pix, mem), true
+			for idx := sms.PicY * sms.Wide; idx < cut*sms.Wide && good; idx++ {
+				good = shot[idx] == want[idx/sms.Wide][idx%sms.Wide]
+			}
+			if good {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func main() {
 	text := flag.String("text", "", "write the words, each time they change")
 	list := flag.Bool("list", false, "say which scene shows from which record on")
@@ -238,6 +263,8 @@ func main() {
 				before = bestName
 			}
 			switch {
+			case best > 0 && goingDark(shot, tries, backs):
+				between++
 			case best > 0 && changing(shot, backs, before):
 				between++
 			case best > 0:

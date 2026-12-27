@@ -70,6 +70,9 @@ type Seat struct {
 	Msg     int
 	MsgVal  int
 	MsgN    int
+	MsgAt   int64    // when it was said
+	Said    []string // the commentary's words for it
+	Left    bool     // its player gave it up (a bot holds the card for them)
 }
 
 // Shot is a stroke in the air: it is over when everyone who should see it
@@ -83,7 +86,7 @@ type Shot struct {
 	Putt    bool    // ...which is the putting view
 	Putter  bool    // the putter swung
 	Res     *sim.Result
-	Wait    map[int]bool // seats still watching
+	Wait    map[int]bool // who is still watching it: seats, and spectators' ids
 	End     int64
 }
 
@@ -111,6 +114,15 @@ type Game struct {
 	lib     Library
 	rng     *rand.Rand
 	Epoch   int // counts rounds and holes: a view from an older one is stale
+
+	watch  map[int]bool // the spectators, by id (proto.Seats and up)
+	lag    map[int]bool // ...those a shot is not held for: they let one run out
+	follow int          // the seat the spectators follow when all play at once (-1: to be picked)
+
+	talk    []string // the commentary's line, long to short (talk.go)
+	talkAt  int64
+	waiting [][]string
+	came    map[int]arrival // spectators not spoken of yet
 }
 
 // Defaults are a fresh room's settings.
@@ -125,7 +137,7 @@ func Defaults() [proto.NSettings]int {
 
 // New makes a room's game.
 func New(seed uint64, set [proto.NSettings]int, lib Library) *Game {
-	g := &Game{Set: set, lib: lib, Host: -1, Turn: -1, rng: rand.New(rand.NewPCG(seed, seed^0xC0FFEE))}
+	g := &Game{Set: set, lib: lib, Host: -1, Turn: -1, follow: -1, watch: map[int]bool{}, lag: map[int]bool{}, came: map[int]arrival{}, rng: rand.New(rand.NewPCG(seed, seed^0xC0FFEE))}
 	g.Entry = lib.First()
 	return g
 }
@@ -166,33 +178,34 @@ func (g *Game) Join(name string) int {
 	name = clean(name)
 	for i := range g.Seats {
 		if s := &g.Seats[i]; s.Used && s.Human && s.Name == name {
-			s.Conn, s.Away, s.Misses = true, false, 0
+			s.Conn = true
+			g.back(i)
 			g.rehost()
 			return i
 		}
 	}
-	seat := -1
-	for i := range g.Seats {
-		if !g.Seats[i].Used {
-			seat = i
-			break
-		}
+	// the seat they gave up, if its card is still there; a free one; a
+	// bot's; one somebody else gave up
+	seat := g.find(func(s *Seat) bool { return s.Used && s.Left && s.Name == name })
+	if seat < 0 {
+		seat = g.find(func(s *Seat) bool { return !s.Used })
 	}
 	if seat < 0 {
-		for i := range g.Seats {
-			if !g.Seats[i].Human {
-				seat = i
-				break
-			}
-		}
-		if seat < 0 {
-			return -1
-		}
+		seat = g.find(func(s *Seat) bool { return !s.Human && !s.Left })
+	}
+	if seat < 0 {
+		seat = g.find(func(s *Seat) bool { return !s.Human })
+	}
+	if seat < 0 {
+		return -1
+	}
+	if g.Phase == proto.PhPlay {
+		g.later(sayJoin(name))
+	}
+	if g.Seats[seat].Used {
 		s := &g.Seats[seat]
-		s.Name, s.Human, s.Conn, s.Away, s.Misses = name, true, true, false, 0
-		if s.Sub == proto.SsAim {
-			s.Until = g.clock()
-		}
+		s.Name, s.Human, s.Conn, s.Left = name, true, true, false
+		g.back(seat)
 		g.rehost()
 		return seat
 	}
@@ -220,6 +233,78 @@ func (g *Game) Join(name string) int {
 	return seat
 }
 
+// find is the first seat ok says yes to, or -1.
+func (g *Game) find(ok func(*Seat) bool) int {
+	for i := range g.Seats {
+		if ok(&g.Seats[i]) {
+			return i
+		}
+	}
+	return -1
+}
+
+// back puts a person in charge of their seat again: the bot that stood in
+// makes no stroke it was about to, and the clock starts afresh.
+func (g *Game) back(seat int) {
+	s := &g.Seats[seat]
+	if s.Sub == proto.SsAim && s.Think > 0 {
+		s.Think = 0
+		s.Until = g.clock()
+	}
+	s.Away, s.Misses = false, 0
+}
+
+// Watch adds a spectator: id is proto.Seats or more. A shot in the air is
+// not held for them.
+func (g *Game) Watch(id int, name string) {
+	g.watch[id] = true
+	if name = clean(name); name != "" {
+		g.came[id] = arrival{name, g.J}
+	}
+}
+
+// Unwatch takes a spectator away.
+func (g *Game) Unwatch(id int) {
+	delete(g.watch, id)
+	delete(g.lag, id)
+	delete(g.came, id)
+	g.forget(id)
+}
+
+// Sit takes a spectator to a seat: -1, and still watching, if there is
+// none. A shot in the air waits for them where it did.
+func (g *Game) Sit(id int, name string) int {
+	if clean(name) == "" {
+		return -1
+	}
+	seat := g.Join(name)
+	if seat >= 0 {
+		g.swap(id, seat)
+		delete(g.watch, id)
+		delete(g.lag, id)
+		delete(g.came, id)
+	}
+	return seat
+}
+
+// Stand makes the player in seat a spectator.
+func (g *Game) Stand(seat, id int) {
+	name := g.Seats[seat].Name
+	g.Watch(id, name)
+	g.swap(seat, id)
+	g.Leave(seat)
+}
+
+// swap has every shot that waits for one viewer wait for another instead.
+func (g *Game) swap(from, to int) {
+	for i := range g.Seats {
+		if sh := g.Seats[i].Shot; sh != nil && sh.Wait[from] {
+			delete(sh.Wait, from)
+			sh.Wait[to] = true
+		}
+	}
+}
+
 // SetConn notes a seat's link going down or coming back. A person whose
 // link is down is played for until they return.
 func (g *Game) SetConn(seat int, up bool) {
@@ -229,7 +314,7 @@ func (g *Game) SetConn(seat int, up bool) {
 	s := &g.Seats[seat]
 	s.Conn = up
 	if up {
-		s.Away, s.Misses = false, 0
+		g.back(seat)
 		g.rehost()
 		return
 	}
@@ -254,7 +339,7 @@ func (g *Game) Leave(seat int) {
 	if g.Phase == proto.PhWait {
 		*s = Seat{}
 	} else {
-		s.Human, s.Conn, s.Away = false, false, false
+		s.Human, s.Conn, s.Away, s.Left = false, false, false, true
 		s.Tier = 2
 		if s.Sub == proto.SsAim {
 			s.Think = g.J + int64(AwayThink)
@@ -264,11 +349,14 @@ func (g *Game) Leave(seat int) {
 	g.rehost()
 }
 
-// forget stops every shot waiting for seat to watch it.
+// forget stops every shot waiting for seat (or a spectator) to watch it.
 func (g *Game) forget(seat int) {
 	for i := range g.Seats {
-		if sh := g.Seats[i].Shot; sh != nil {
+		if sh := g.Seats[i].Shot; sh != nil && sh.Wait[seat] {
 			delete(sh.Wait, seat)
+			if len(sh.Wait) == 0 {
+				sh.End = min(sh.End, g.J+10) // nobody left to see it
+			}
 		}
 	}
 	delete(g.done, seat)
@@ -299,7 +387,7 @@ func (g *Game) clock() int64 {
 
 // SetSetting changes a setting: the host's, in the waiting room.
 func (g *Game) SetSetting(seat, which, value int) {
-	if seat != g.Host || g.Phase != proto.PhWait || which < 0 || which >= proto.NSettings {
+	if seat < 0 || seat != g.Host || g.Phase != proto.PhWait || which < 0 || which >= proto.NSettings {
 		return
 	}
 	if value < 0 || value >= len(settings[which].choices) {
@@ -310,7 +398,7 @@ func (g *Game) SetSetting(seat, which, value int) {
 
 // SetCourse picks the course: the host's, in the waiting room.
 func (g *Game) SetCourse(seat, num int) {
-	if seat != g.Host || g.Phase != proto.PhWait {
+	if seat < 0 || seat != g.Host || g.Phase != proto.PhWait {
 		return
 	}
 	if e := g.lib.Course(num); e != nil {
@@ -320,7 +408,7 @@ func (g *Game) SetCourse(seat, num int) {
 
 // Start begins the round: the host's.
 func (g *Game) Start(seat int) {
-	if seat != g.Host || g.Phase != proto.PhWait {
+	if seat < 0 || seat != g.Host || g.Phase != proto.PhWait {
 		return
 	}
 	if e := g.lib.Course(g.Entry.Num); e != nil {
@@ -377,6 +465,7 @@ func (g *Game) Start(seat int) {
 		}
 	}
 	g.At = 0
+	quiet(g)
 	g.startHole()
 }
 
@@ -385,7 +474,7 @@ var botNames = []string{"BOGEY", "MULLIGAN", "DIVOT", "FORE", "CHIP", "WEDGE", "
 func (g *Game) startHole() {
 	g.Phase = proto.PhPlay
 	g.Epoch++
-	g.Turn = -1
+	g.Turn, g.follow = -1, -1
 	mph := 0
 	switch g.Set[proto.SetWind] {
 	case 1:
@@ -399,6 +488,11 @@ func (g *Game) startHole() {
 		if g.Seats[i].Used {
 			g.tee(i)
 		}
+	}
+	h := g.Hole()
+	g.now(sayHole(g.Holes[g.At]+1, h.Par, h.Yards()))
+	if g.At > 0 {
+		g.later(g.lead(g.At, false))
 	}
 	if g.Together() {
 		for i := range g.Seats {
@@ -421,7 +515,7 @@ func (g *Game) tee(seat int) {
 	s := &g.Seats[seat]
 	h := g.Hole()
 	s.Ball, s.Lie, s.Strokes, s.In, s.Sub, s.Shot = h.Tee, sim.LieTee, 0, false, proto.SsWait, nil
-	s.Msg = proto.MsgNone
+	s.Msg, s.Said = proto.MsgNone, nil
 }
 
 // aim starts a seat choosing its shot: the caddie's club and line, the
@@ -490,6 +584,7 @@ func (g *Game) next() {
 		return
 	}
 	g.aim(pick)
+	g.talkPutt(pick)
 }
 
 func (g *Game) endHole() {
@@ -501,6 +596,7 @@ func (g *Game) endHole() {
 	g.done = map[int]bool{}
 	if g.At+1 >= len(g.Holes) {
 		g.Phase = proto.PhOver
+		g.later(g.lead(len(g.Holes), true))
 		g.until = g.J + int64(OverTime)
 		return
 	}
@@ -525,7 +621,8 @@ func (g *Game) Done(seat int) {
 
 // reset takes the room back to the waiting room: people keep their seats.
 func (g *Game) reset() {
-	g.Phase, g.Turn, g.At = proto.PhWait, -1, 0
+	g.Phase, g.Turn, g.At, g.follow = proto.PhWait, -1, 0, -1
+	quiet(g)
 	g.Epoch++
 	g.Holes = g.Holes[:0]
 	for i := range g.Seats {
@@ -610,6 +707,11 @@ func (g *Game) swing(seat int, sw sim.Swing) {
 			sh.Wait[i] = true
 		}
 	}
+	for id := range g.watch {
+		if !g.lag[id] && (!g.Together() || g.followed() == seat) {
+			sh.Wait[id] = true
+		}
+	}
 	if len(sh.Wait) == 0 {
 		// nobody to watch: over when the ball would stop (sooner when all
 		// play at once: nobody sees it)
@@ -622,8 +724,9 @@ func (g *Game) swing(seat int, sw sim.Swing) {
 	s.Shot, s.Sub = sh, proto.SsFly
 }
 
-// Played says a seat has watched shot sid to its end.
+// Played says a seat, or a spectator, has watched shot sid to its end.
 func (g *Game) Played(seat int, sid byte) {
+	delete(g.lag, seat)
 	for i := range g.Seats {
 		if sh := g.Seats[i].Shot; sh != nil && sh.SID == sid {
 			delete(sh.Wait, seat)
@@ -692,7 +795,7 @@ func (g *Game) land(seat int) {
 	if !s.In {
 		most := 2*h.Par + 2
 		switch feet := gimmeFeet[g.Set[proto.SetGimme]]; {
-		case s.Lie == sim.LieGreen && s.Ball.Dist(h.Pin)*3 <= feet:
+		case s.Strokes < most && s.Lie == sim.LieGreen && s.Ball.Dist(h.Pin)*3 <= feet:
 			s.Strokes++
 			msg = proto.MsgGimme
 			g.finish(seat)
@@ -704,7 +807,9 @@ func (g *Game) land(seat int) {
 	}
 	s.Msg, s.MsgVal = msg, int(math.Round(res.Total))
 	s.MsgN++
+	s.MsgAt = g.J
 	g.lastMsg = seat
+	g.talkShot(seat, sh, msg)
 	if g.Together() {
 		if !s.In {
 			g.aim(seat)
@@ -732,13 +837,14 @@ func (g *Game) Advance(n int) {
 	for ; n > 0; n-- {
 		g.J++
 		g.tick()
+		g.talkTick()
 	}
 }
 
 func (g *Game) tick() {
 	// a round with nobody at it ends
 	if g.Phase != proto.PhWait {
-		if g.Humans() > 0 {
+		if g.Humans() > 0 || len(g.watch) > 0 {
 			g.empty = 0
 		} else if g.empty == 0 {
 			g.empty = g.J
@@ -766,6 +872,11 @@ func (g *Game) tick() {
 			switch s.Sub {
 			case proto.SsFly:
 				if g.J >= s.Shot.End {
+					for id := range s.Shot.Wait {
+						if id >= proto.Seats {
+							g.lag[id] = true // (until they see one to its end)
+						}
+					}
 					g.land(i)
 				}
 			case proto.SsAim:
@@ -783,8 +894,12 @@ func (g *Game) tick() {
 						s.Away = true
 					}
 					g.botSwing(i)
-					s.Msg, s.MsgN = proto.MsgClock, s.MsgN+1
+					s.Msg, s.MsgN, s.MsgAt = proto.MsgClock, s.MsgN+1, g.J
 					g.lastMsg = i
+					s.Said = sayClock(s.Name)
+					if !g.Together() {
+						g.now(s.Said)
+					}
 				}
 			}
 		}
@@ -816,10 +931,29 @@ func (g *Game) Subject(seat int) int {
 	if !g.Together() {
 		return g.Turn
 	}
-	if seat >= 0 && g.Seats[seat].Used && !g.Seats[seat].In {
+	if seat < 0 {
+		return g.followed()
+	}
+	if g.Seats[seat].Used && !g.Seats[seat].In {
 		return seat
 	}
 	return -1
+}
+
+// followed is the seat spectators follow when all play at once: a person if
+// there is one, till they are in, then the next.
+func (g *Game) followed() int {
+	if g.Phase != proto.PhPlay {
+		return -1
+	}
+	playing := func(s *Seat) bool { return s.Used && !s.In }
+	if g.follow < 0 || !playing(&g.Seats[g.follow]) {
+		g.follow = g.find(func(s *Seat) bool { return playing(s) && s.Human && s.Conn })
+		if g.follow < 0 {
+			g.follow = g.find(playing)
+		}
+	}
+	return g.follow
 }
 
 // Spec is what a view of a seat's ball is drawn from.

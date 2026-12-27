@@ -502,6 +502,8 @@ func (mem *ram) local() look.O2Local {
 		loc.ShadowY = -1
 	}
 	loc.Flown = loc.Flown && mem.moved()
+	talk, _, _ := strings.Cut(string(mem.block("TALK", 16)), "\x00")
+	loc.Talk = talk
 	if seat := int(mem.block("ST", 43)[proto.OSeat]); seat < proto.Seats {
 		loc.Used = mem.block("SEATFL", 8)[seat]&proto.SfUsed != 0
 		xy := mem.block("MAPXY", 16)

@@ -52,6 +52,8 @@ type Client struct {
 	Scenes   int       // whole scenes so far
 	Ready    []Segment // segments whole and not played yet
 	Garbled  int
+	Text     [proto.NTexts]string // the rows of words
+	Texts    int                  // how many came
 
 	swung byte      // Auto: the swing not yet answered
 	spoke time.Time // when it last sent anything
@@ -230,6 +232,11 @@ func (c *Client) apply(typ byte, p []byte) {
 			if off <= len(c.Catalog) {
 				c.Catalog = append(c.Catalog[:off], p[2:]...)
 			}
+		}
+	case proto.CSText:
+		if len(p) > 0 && int(p[0]) < len(c.Text) {
+			c.Text[p[0]] = string(p[1:])
+			c.Texts++
 		}
 	case proto.CSScene:
 		if len(p) < 4 {
