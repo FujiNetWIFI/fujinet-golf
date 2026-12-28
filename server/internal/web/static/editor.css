@@ -40,11 +40,17 @@ label { display: block; margin: 6px 0; color: var(--dim); }
 label input, label select { color: var(--ink); }
 aside label input:not([type=checkbox]):not([type=range]):not([type=number]) { width: 100%; }
 .row { display: flex; gap: 5px; margin: 6px 0; flex-wrap: wrap; }
+.row select { max-width: 100%; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 #holes { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin: 8px 0 4px; }
 #holes button { padding: 3px 0; }
 #holes button.bad { border-color: #c0503c; }
 #preview { width: 100%; image-rendering: pixelated; background: #000; border: 1px solid var(--edge); min-height: 60px; display: block; }
+#preview[hidden] { display: none; }
+.split { display: flex; justify-content: space-between; align-items: center; }
+.split button { padding: 1px 8px; letter-spacing: normal; text-transform: none; }
+.away { margin: 0; padding: 14px; text-align: center; color: var(--dim); border: 1px dashed var(--edge); }
+.away[hidden] { display: none; }
 .status { min-height: 2.8em; margin: 8px 0 0; }
 .status.bad { color: #ff9a86; }
 .status.good { color: #9fe0a8; }

@@ -80,6 +80,88 @@ import time
 time.sleep(1)
 shot("3-intv")
 
+# the preview in a window of its own
+def opened(n):
+    end = time.time() + 10
+    while len(windows()) != n:
+        assert time.time() < end, "windows: %s, not %d" % (windows(), n)
+        time.sleep(0.1)
+def pick(menu, value):
+    js("const s = document.getElementById(arguments[0]); s.value = arguments[1]; s.dispatchEvent(new Event('change'));", menu, value)
+def detach():
+    press("#detach")
+    opened(2)
+    window([h for h in windows() if h != editor][0])
+    wait("document.getElementById('preview') && document.getElementById('preview').naturalWidth > 0")
+SRC = "document.getElementById('preview').src"
+DOCKED = "!away && !document.getElementById('preview').hidden && document.getElementById('away').hidden && document.getElementById('detach').textContent === 'Detach'"
+
+js("window.realOpen = window.open; window.open = () => null;")
+press("#detach")
+assert "blocked" in js("return document.getElementById('status').textContent")
+assert js("return " + DOCKED)
+js("window.open = window.realOpen;")
+
+editor = windows()[0]
+detach()
+pop = [h for h in windows() if h != editor][0]
+assert js("return [document.getElementById('pas').value, document.getElementById('pkind').value]") == ["intv", "view"]
+for name, w, h in [("small", 460, 320), ("wide", 1300, 420), ("tall", 480, 900)]:
+    src = js("return " + SRC)
+    size(w, h)
+    time.sleep(0.5)
+    assert js("return " + SRC) == src, "resizing asked for a picture"
+    assert js("return document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight")
+    shot("6-window-" + name)
+print("screen", js("return [screen.availWidth, screen.availHeight]"))
+size(500, 600)                             # one that fits the headless screen, to be kept
+time.sleep(0.5)
+kept = js("return [innerWidth, innerHeight]")
+assert js("return JSON.parse(localStorage.getItem('fujinet-golf-preview'))") == kept
+src = js("return " + SRC)
+pick("pas", "atari")                       # the window's menu moves the panel's
+wait(SRC + " !== " + repr(src))
+src = js("return " + SRC)
+window(editor)
+assert js("return document.getElementById('pas').value") == "atari"
+assert "blocked" not in js("return document.getElementById('status').textContent")
+assert js("return document.getElementById('preview').hidden && !document.getElementById('away').hidden")
+shot("7-detached")
+pick("pkind", "map")                       # and the panel's the window's
+window(pop)
+wait("document.getElementById('pkind').value === 'map' && " + SRC + " !== " + repr(src))
+src = js("return " + SRC)
+window(editor)
+key("z", True)                             # an edit shows in the window
+window(pop)
+wait(SRC + " !== " + repr(src))
+src = js("return " + SRC)
+window(editor)
+key("y", True)
+window(pop)
+wait(SRC + " !== " + repr(src))
+js("location.reload()")                    # reloaded, it connects again
+time.sleep(1)
+wait("document.getElementById('preview').naturalWidth > 0 && document.getElementById('pkind').value === 'map'")
+window(editor)
+assert js("return !!away && !away.closed")
+window(pop)
+js("setTimeout(() => document.getElementById('dock').click(), 50)")
+opened(1)
+window(editor)
+wait(DOCKED)
+detach()                                   # closed by hand, it docks; the size was kept
+assert js("return [innerWidth, innerHeight]") == kept, (js("return [innerWidth, innerHeight]"), kept)
+close()
+window(editor)
+wait(DOCKED)
+detach()                                   # the panel's Dock closes it
+window(editor)
+press("#detach")
+opened(1)
+wait(DOCKED)
+pick("pkind", "view")
+
 # save, test play, publish
 js("document.getElementById('save').click();")
 wait("draft.id && location.hash.length > 20")
@@ -90,6 +172,12 @@ js("document.getElementById('publish').click();")
 wait("draft.num >= 100", 60)
 num = js("return draft.num")
 shot("4-published")
+
+# leaving the editor closes the preview's window
+detach()
+window(editor)
+go(url + "view.html")
+opened(1)
 
 # the edit link opens the same course again
 go(url)

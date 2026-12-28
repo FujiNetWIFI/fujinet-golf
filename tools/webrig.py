@@ -14,6 +14,11 @@ Marionette to it, and runs script.py with these in scope:
     drag(points)        down at the first, move through the rest, up
     key(k)              a key press on the window
     shot(name)          a PNG of the page in out-dir
+    press(css)          a real click on an element, which may open a window
+    windows()           the open windows' handles
+    window(handle)      go to that window; the calls above then act in it
+    size(w, h)          resize the current window
+    close()             close the current window, as its user would
 """
 import base64
 import json
@@ -132,8 +137,24 @@ def main():
                 f.write(base64.b64decode(png))
             return path
 
+        def press(css):
+            el = m.cmd("WebDriver:FindElement", {"using": "css selector", "value": css})["value"]
+            m.cmd("WebDriver:ElementClick", {"id": next(iter(el.values()))})
+
+        def windows():
+            return m.cmd("WebDriver:GetWindowHandles", {})
+
+        def window(handle):
+            m.cmd("WebDriver:SwitchToWindow", {"handle": handle})
+
+        def size(w, h):
+            m.cmd("WebDriver:SetWindowRect", {"width": w, "height": h})
+
+        def close():
+            m.cmd("WebDriver:CloseWindow", {})
+
         go(url)
-        scope = dict(go=go, js=js, wait=wait, mouse=mouse, click=click, drag=drag, key=key, shot=shot, url=url, out=out)
+        scope = dict(press=press, windows=windows, window=window, size=size, close=close, go=go, js=js, wait=wait, mouse=mouse, click=click, drag=drag, key=key, shot=shot, url=url, out=out)
         with open(script) as f:
             exec(compile(f.read(), script, "exec"), scope)
     finally:

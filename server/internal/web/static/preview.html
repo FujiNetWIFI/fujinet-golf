@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview - FujiNet Golf course editor</title>
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<div class="bar">
+  <select id="pas" aria-label="Machine"></select>
+  <select id="pkind" aria-label="View"></select>
+  <button id="dock" title="Put the preview back in the editor">Dock</button>
+</div>
+<div id="screen">
+  <img id="preview" alt="How the machine draws this hole">
+  <p id="alone" hidden>This window belongs to the <a href="./">course editor</a>: open it there with Detach.</p>
+</div>
+<script src="preview.js"></script>
+</body>
+</html>

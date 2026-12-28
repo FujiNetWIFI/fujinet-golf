@@ -249,6 +249,7 @@ async function check() {
 
 let previewUrl = "";
 async function preview() {
+  syncPreview();
   const kind = $("pkind").value;
   const body = { hole: hole(), as: $("pas").value || "atari", kind: kind === "spot" ? "view" : kind };
   if (kind === "spot") {
@@ -261,7 +262,69 @@ async function preview() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(blob);
     $("preview").src = previewUrl;
+    syncPreview();
   } catch (e) { /* the status line already says what is wrong */ }
+}
+
+// ---- the preview's own window --------------------------------------------
+
+let away = null;             // the window the preview is in, when detached
+let awayTimer = 0;
+const BLOCKED = "The browser blocked the preview's window. Allow pop-ups for this page, then Detach again.";
+
+function detachPreview() {
+  let size = null;
+  try { size = JSON.parse(localStorage.getItem("fujinet-golf-preview")); } catch (e) { /* nothing kept */ }
+  const [w, h] = Array.isArray(size) && size[0] >= 200 && size[1] >= 150 ? size : [720, 560];
+  if (!window.open("preview.html", "_blank", "popup,width=" + Math.round(w) + ",height=" + Math.round(h))) {
+    say(BLOCKED, "bad");
+  }
+}
+
+// preview.js calls this from the new window, and again if it is reloaded.
+function adoptPreview(win) {
+  if (away && away !== win) away.close();
+  away = win;
+  const d = win.document;
+  for (const id of ["pas", "pkind"]) {
+    d.getElementById(id).onchange = (e) => { $(id).value = e.target.value; preview(); };
+  }
+  d.getElementById("dock").onclick = dockPreview;
+  clearInterval(awayTimer);
+  awayTimer = setInterval(() => { if (away.closed) dockPreview(); }, 300);
+  if ($("status").textContent === BLOCKED) say("");
+  showAway();
+  syncPreview();
+  return true;
+}
+
+function dockPreview() {
+  clearInterval(awayTimer);
+  const win = away;
+  away = null;
+  if (win) win.close();
+  showAway();
+}
+
+function showAway() {
+  $("preview").hidden = !!away;
+  $("away").hidden = !away;
+  $("detach").textContent = away ? "Dock" : "Detach";
+  $("detach").title = away ? "Put the preview back here" : "Show the preview in a window of its own";
+}
+
+// syncPreview gives the window the panel's menus and picture.
+function syncPreview() {
+  if (!away || away.closed) return;
+  const d = away.document;
+  for (const id of ["pas", "pkind"]) {
+    const to = d.getElementById(id);
+    if (!to) return; // closing or reloading: it asks again
+    if (to.options.length !== $(id).options.length) to.innerHTML = $(id).innerHTML;
+    to.value = $(id).value;
+  }
+  if (previewUrl) d.getElementById("preview").src = previewUrl;
+  d.title = "Hole " + (cur + 1) + " preview - FujiNet Golf course editor";
 }
 
 async function autosave() {
@@ -601,6 +664,8 @@ $("file").onchange = async () => {
 };
 $("pas").onchange = preview;
 $("pkind").onchange = preview;
+$("detach").onclick = () => { away ? dockPreview() : detachPreview(); };
+window.addEventListener("pagehide", () => { if (away) away.close(); });
 window.addEventListener("resize", () => { fitView(); draw(); });
 window.addEventListener("beforeunload", (e) => { if (dirty && !draft.id) e.preventDefault(); });
 

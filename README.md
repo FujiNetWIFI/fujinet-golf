@@ -414,7 +414,8 @@ and the Challenger 1P's pictures need their character ROMs, which
 Draw ground (fairway, green, sand, water; everything else is rough) as
 shapes, plant trees, place the tee and the pin, set par and the green's
 fall. The preview is the server's own renderer: pick a machine and see the
-hole as that machine will draw it. **Test play** has a bot play every hole.
+hole as that machine will draw it; **Detach** puts it in a window of its
+own, to resize or move to another screen. **Test play** has a bot play every hole.
 **Save** keeps the course on the server and gives you an edit link (the
 page's address: there are no accounts; whoever has the link can change the
 course). **Publish** checks the course (a pin on a green, a tee, a good
