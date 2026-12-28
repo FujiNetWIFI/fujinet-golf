@@ -422,6 +422,19 @@ course). **Publish** checks the course (a pin on a green, a tee, a good
 player can finish every hole) and gives it a number; publishing again
 replaces it for new rounds and never changes a round being played.
 
+The editor installs as an app, with its icon and a window of its own; the
+viewer opens inside it. It still needs the server.
+
+- Chrome, Edge, Brave: the Install button in the address bar, or the menu.
+- Safari on a Mac (Sonoma or later): File, Add to Dock.
+- iPhone and iPad: Share, Add to Home Screen.
+- Android: the browser's menu, Install or Add to Home screen.
+- Firefox on Windows: "Add tab to taskbar" in the address bar. Firefox on
+  Linux has it switched off, and on a Mac not at all.
+
+The app opens the last course again. A course begun in the browser may not
+be in the app: **Open** there takes its edit link.
+
 A game server elsewhere follows a library with `golfd -library
 http://host:9915/`. `golfd -hide NUM` (with `-data`) takes a course off the
 list, and it keeps its number; `server/delete-course.sh` (on the editor's
@@ -841,6 +854,7 @@ defaults to `us`.
 | `src/apple2/` | the Apple II: hi-res and double hi-res from one source, layers kept and put back for what moves |
 | `server/internal/apple2` | the Apple II's fills, page bytes and screens: the client's tables are written from it (`cmd/a2gen`) |
 | `src/apple2gs/` | the Apple IIgs: its picture, screens, clock and sound, the drawing in 65816 in bank 1; the rest is `src/apple2`'s |
+| `server/internal/web/static/icon.svg` | the course editor's icon (`make editor-icons` makes the PNGs) |
 | `gfx/finder-icon.txt` | the disk's icon in the IIgs's Finder (`tools/apple2gs/mkicon.py` makes the file) |
 | `server/internal/apple2gs` | the IIgs's palettes, grain, letters and what moves: the client's tables are written from it (`cmd/gsgen`) |
 | `src/tms9918/`, `src/sn76489/` | the TMS9918A's picture, words, sprites and gauge, and the SN76489A's sounds, in Z80 assembler: the Adam's and the ColecoVision's (an MSX's, one day) |

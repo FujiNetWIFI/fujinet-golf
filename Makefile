@@ -67,6 +67,7 @@
 #                                  the dev rooms listed)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
+#   make editor-icons              the course editor's PNG icons from its icon.svg (rsvg-convert)
 #   make editor-test               the course editor and viewer in a headless Firefox (tools/webrig.py)
 #
 # src/ is platform neutral; src/platform-specific/*.h is what each platform
@@ -76,6 +77,7 @@
 FUJINET_LIB = 5.1.0
 SERVER ?=
 PYTHON ?= python3
+WEBSTATIC = server/internal/web/static
 export FUJINET_LIB
 
 .PHONY: h89-cpm h89-hdos h89-boot gen-h89 fixture-h89
@@ -85,7 +87,7 @@ export FUJINET_LIB
 .PHONY: nes gen-nes scenes-nes
 .PHONY: sms gen-sms scenes-sms
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
-	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test FORCE
+	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test editor-icons FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -424,6 +426,11 @@ fixture:
 	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as atari -fixture ../src/test/fixture.h -o ../build/fixture.png
 	@mkdir -p src/test/tms
 	cd server && go run ./cmd/refview -course courses/sio-springs.json -hole 2 -as tms -fixture ../src/test/tms/fixture.h -o ../build/fixture-tms.png
+
+editor-icons:
+	cd $(WEBSTATIC) && for s in 192 512; do rsvg-convert -w $$s -h $$s icon.svg -o icon-$$s.png || exit 1; done
+	cd $(WEBSTATIC) && sed 's/ rx="96"//' icon.svg | rsvg-convert -w 180 -h 180 -o icon-apple.png
+	cd $(WEBSTATIC) && sed -e 's/ rx="96"//' -e 's/id="art"/& transform="translate(51.2 51.2) scale(.8)"/' icon.svg | rsvg-convert -w 512 -h 512 -o icon-maskable.png
 
 editor-test: server
 	@mkdir -p build/editor-test/data

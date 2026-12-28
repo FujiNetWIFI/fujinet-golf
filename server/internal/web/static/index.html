@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FujiNet Golf course editor</title>
 <link rel="stylesheet" href="editor.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-apple.png">
+<meta name="theme-color" content="#1d2329">
 </head>
 <body>
 <header>
@@ -102,6 +106,12 @@
   <h2>Start from a published course</h2>
   <p>You get a copy to change; saving it makes a new course of your own.</p>
   <div id="courselist"></div>
+  <h2>Or open your edit link</h2>
+  <form id="linkform" class="row">
+    <input id="linktext" aria-label="Edit link" placeholder="Paste the link Save gave you" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button>Open</button>
+  </form>
+  <p id="linkerr" role="alert"></p>
   <div class="row"><button id="openclose">Cancel</button></div>
 </dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>

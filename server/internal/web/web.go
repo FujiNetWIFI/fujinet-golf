@@ -123,6 +123,10 @@ func Handler(lib *library.Library) http.Handler {
 	publishes := newLimiter(0.1, 3)
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
+	mux.HandleFunc("GET /manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/manifest+json") // the file server may not know it
+		http.ServeFileFS(w, r, files, "manifest.webmanifest")
+	})
 
 	fail := func(w http.ResponseWriter, code int, err error) {
 		w.Header().Set("Content-Type", "application/json")

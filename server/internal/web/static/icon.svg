@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The course editor's icon: the flag in the cup, the ball beside it, as in finder-icon.txt. Original art. -->
+  <rect id="ground" width="512" height="512" rx="96" fill="#14181c"/>
+  <g id="art" stroke="#0d1a12" stroke-width="12" stroke-linejoin="round">
+    <path d="M44 356a212 86 0 0 0 424 0v26a212 86 0 0 1-424 0z" fill="#2e7a28"/>
+    <ellipse cx="256" cy="356" rx="212" ry="86" fill="#98d860"/>
+    <ellipse cx="292" cy="350" rx="44" ry="17" fill="#0d1a12" stroke="none"/>
+    <path d="M296 62L466 140L296 222z" fill="#f07820"/>
+    <path d="M296 222L466 140L296 178z" fill="#b84c14" stroke="none"/>
+    <path d="M296 62L466 140L296 222z" fill="none"/>
+    <rect x="272" y="44" width="34" height="312" rx="17" fill="#fff"/>
+    <ellipse cx="168" cy="394" rx="56" ry="14" fill="#58b040" stroke="none"/>
+    <circle cx="160" cy="346" r="52" fill="#fff"/>
+    <path d="M204 330A47 47 0 0 1 126 378A60 60 0 0 0 204 330z" fill="#c4ced4" stroke="none"/>
+  </g>
+</svg>

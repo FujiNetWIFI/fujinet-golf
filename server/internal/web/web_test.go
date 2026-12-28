@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image/png"
 	"io"
 	"net/http"
@@ -228,6 +229,75 @@ func TestViewer(t *testing.T) {
 		_, text := here.do("GET", "/golf/"+name, nil)
 		if found := rooted.Find(text); found != nil {
 			t.Errorf("%q has an address that is not relative: %s", name, found)
+		}
+	}
+}
+
+// TestInstallable: the pages name the manifest, and every icon it and they
+// name is there, of the size it says.
+func TestInstallable(t *testing.T) {
+	lib, _ := library.Open("")
+	mux := http.NewServeMux()
+	mux.Handle("/golf/", http.StripPrefix("/golf", Handler(lib)))
+	here := &site{t, httptest.NewServer(mux)}
+	defer here.srv.Close()
+	resp, err := http.Get(here.srv.URL + "/golf/manifest.webmanifest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if kind := resp.Header.Get("Content-Type"); resp.StatusCode != 200 || kind != "application/manifest+json" {
+		t.Errorf("manifest: %d, %s", resp.StatusCode, kind)
+	}
+	var man struct {
+		Name    string `json:"name"`
+		Start   string `json:"start_url"`
+		Scope   string `json:"scope"`
+		Display string `json:"display"`
+		Icons   []struct{ Src, Sizes, Type, Purpose string }
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&man); err != nil {
+		t.Fatal(err)
+	}
+	if man.Name == "" || man.Start != "./" || man.Scope != "./" || man.Display != "standalone" {
+		t.Errorf("manifest: %+v", man)
+	}
+	size := func(name string) string {
+		code, b := here.do("GET", "/golf/"+name, nil)
+		if code != 200 {
+			t.Errorf("%s: %d", name, code)
+			return ""
+		}
+		if strings.HasSuffix(name, ".svg") {
+			return "any"
+		}
+		img, err := png.DecodeConfig(bytes.NewReader(b))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		return fmt.Sprintf("%dx%d", img.Width, img.Height)
+	}
+	have := map[string]bool{}
+	for _, icon := range man.Icons {
+		if got := size(icon.Src); got != icon.Sizes {
+			t.Errorf("%s is %s, not %s", icon.Src, got, icon.Sizes)
+		}
+		have[icon.Sizes+icon.Purpose] = true
+	}
+	for _, want := range []string{"192x192", "512x512", "512x512maskable"} {
+		if !have[want] {
+			t.Errorf("no icon of %s", want)
+		}
+	}
+	if got := size("icon-apple.png"); got != "180x180" {
+		t.Errorf("icon-apple.png is %s", got)
+	}
+	for _, page := range []string{"", "view.html", "preview.html"} {
+		_, text := here.do("GET", "/golf/"+page, nil)
+		for _, link := range []string{`rel="manifest" href="manifest.webmanifest"`, `rel="icon" href="icon.svg"`, `rel="apple-touch-icon" href="icon-apple.png"`} {
+			if !bytes.Contains(text, []byte(link)) {
+				t.Errorf("%q does not have %s", page, link)
+			}
 		}
 	}
 }

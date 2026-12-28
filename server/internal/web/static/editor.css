@@ -61,4 +61,6 @@ dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--ed
 dialog::backdrop { background: #000a; }
 #courselist { max-height: 50vh; overflow-y: auto; display: grid; gap: 4px; }
 #courselist button { text-align: left; display: flex; justify-content: space-between; gap: 12px; }
+#linktext { flex: 1; min-width: 0; }
+#linkerr { color: #ff9a86; margin: 4px 0; }
 #courselist small { color: var(--dim); }

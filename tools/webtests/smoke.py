@@ -180,13 +180,56 @@ go(url + "view.html")
 opened(1)
 
 # the edit link opens the same course again
-go(url)
 go(link)
-js("location.reload()")
 wait("typeof draft !== 'undefined' && draft.num === " + str(num) + " && course.name === 'RIG TEST'")
 assert js("return course.holes[0].trees.length") == trees
 # and the Open dialog lists it
 js("document.getElementById('open').click();")
 wait("[...document.querySelectorAll('#courselist button')].some(b => b.textContent.includes('RIG TEST'))")
 shot("5-open")
+js("document.getElementById('openclose').click();")
+
+# started at the plain address, as an installed app is, it has the course
+# and its edit link still
+KEPT = "typeof draft !== 'undefined' && draft.num === " + str(num) + " && course.name === 'RIG TEST'"
+LINK = "JSON.parse(localStorage.getItem('fujinet-golf-link'))"
+go(url + "view.html")
+go(url)
+wait(KEPT)
+assert js("return location.href") == link
+# a change made just before it was closed is not lost, and reaches the server
+js("commit(); course.author = 'LATE'; changed();")
+assert js("return " + LINK + ".unsaved") is True
+go(url + "view.html")
+go(url)
+wait(KEPT + " && course.author === 'LATE' && !dirty")
+assert js("return " + LINK + ".unsaved") is False
+js("localStorage.clear()")
+go(url + "view.html")
+go(link)
+wait(KEPT + " && course.author === 'LATE'")
+# a new course forgets the link; the Open dialog takes it back
+js("document.getElementById('new').click();")
+assert js("return [draft.id, location.hash, " + LINK + "]") == ["", "", None]
+def paste(text):
+    js("document.getElementById('open').click(); document.getElementById('linktext').value = arguments[0]; document.getElementById('linkform').requestSubmit();", text)
+paste("nonsense")
+assert "not an edit link" in js("return document.getElementById('linkerr').textContent")
+js("document.getElementById('openclose').click();")
+paste(link[:-1] + ("a" if link[-1] != "a" else "b"))
+wait("document.getElementById('linkerr').textContent.includes('did not open')")
+assert js("return draft.id") == ""
+shot("8-link")
+js("document.getElementById('openclose').click();")
+paste(link)
+wait(KEPT + " && !document.getElementById('opendlg').open")
+assert js("return location.href") == link
+# a server that does not answer costs neither the course nor its link; one
+# that no longer has the course gives it up
+js("window.realFetch = window.fetch; window.fetch = () => Promise.reject(new Error('offline')); history.replaceState(null, '', location.pathname); start();")
+wait("document.getElementById('status').textContent.includes('did not open your course')")
+assert js("return [draft.id + '.' + draft.key, course.name]") == [link.split("#")[1], "RIG TEST"]
+js("window.fetch = window.realFetch; localStorage.setItem('fujinet-golf-link', JSON.stringify({id: 'gone', key: 'gone'})); history.replaceState(null, '', location.pathname); start();")
+wait("document.getElementById('status').textContent.includes('no longer has')")
+assert js("return [draft.id, course.name]") == ["", "RIG TEST"]
 print("editor smoke test: ok, course", num, "trees", trees)

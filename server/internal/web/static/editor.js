@@ -82,11 +82,25 @@ function commit() {
 
 function changed() {
   dirty = true;
-  try { localStorage.setItem("fujinet-golf-course", JSON.stringify(course)); } catch (e) { /* full or off */ }
+  keep();
   refresh();
   later("check", check, 700);
   later("preview", preview, 450);
   later("save", autosave, 4000);
+}
+
+// keep leaves the course in this browser with its edit link, for the next
+// time: an installed app always starts at the plain address.
+function keep() {
+  try {
+    localStorage.setItem("fujinet-golf-course", JSON.stringify(course));
+    if (draft.id) localStorage.setItem("fujinet-golf-link", JSON.stringify({ id: draft.id, key: draft.key, unsaved: dirty }));
+    else localStorage.removeItem("fujinet-golf-link");
+  } catch (e) { /* full or off */ }
+}
+
+function kept(name) {
+  try { return JSON.parse(localStorage.getItem("fujinet-golf-" + name)); } catch (e) { return null; }
 }
 
 function step(from, to) {
@@ -235,7 +249,7 @@ async function api(method, url, body, raw, key) {
   const r = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers });
   if (raw && r.ok) return r.blob();
   const j = await r.json().catch(() => ({ error: r.statusText }));
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { code: r.status });
   return j;
 }
 
@@ -327,15 +341,25 @@ function syncPreview() {
   d.title = "Hole " + (cur + 1) + " preview - FujiNet Golf course editor";
 }
 
+// saved notes what the server has now; the course may have changed, or
+// another been opened, while it was on its way.
+function saved(id, sent) {
+  if (draft.id !== id) return;
+  dirty = JSON.stringify(course) !== sent;
+  keep();
+}
+
 async function autosave() {
   if (!draft.id || !dirty) return;
+  const id = draft.id, sent = JSON.stringify(course);
   try {
-    await api("PUT", "api/drafts/" + draft.id, course, false, draft.key);
-    dirty = false;
+    await api("PUT", "api/drafts/" + id, course, false, draft.key);
+    saved(id, sent);
   } catch (e) { say("Not saved: " + e.message, "bad"); }
 }
 
 async function save() {
+  const sent = JSON.stringify(course);
   try {
     if (!draft.id) {
       const r = await api("POST", "api/drafts", course);
@@ -344,8 +368,8 @@ async function save() {
     } else {
       await api("PUT", "api/drafts/" + draft.id, course, false, draft.key);
     }
-    dirty = false;
-    say("Saved. Bookmark this page: its address is your edit link.", "good");
+    saved(draft.id, sent);
+    say("Saved. Bookmark or copy your edit link, below.", "good");
     showLink();
     return true;
   } catch (e) { say("Not saved: " + e.message, "bad"); return false; }
@@ -373,6 +397,7 @@ async function publish() {
 
 async function openList() {
   const list = $("courselist");
+  $("linktext").value = ""; $("linkerr").textContent = "";
   list.textContent = "Loading\u2026";
   $("opendlg").showModal();
   try {
@@ -396,13 +421,39 @@ async function openList() {
   } catch (e) { list.textContent = e.message; }
 }
 
+// openDraft opens the course an edit link names. Changes this browser made
+// to it and could not send are kept, and sent.
+async function openDraft(id, key) {
+  const r = await api("GET", "api/drafts/" + id, undefined, false, key);
+  const link = kept("link"), mine = kept("course");
+  const unsent = !!(link && link.id === id && link.unsaved && mine && mine.holes);
+  draft = { id, key, num: r.num, version: r.version };
+  load(unsent ? mine : r.draft, false);
+  if (unsent) { dirty = true; keep(); autosave(); }
+}
+
+// openLink opens the edit link pasted into the Open dialog: an installed
+// app has no address bar to put it in.
+async function openLink() {
+  const m = /(?:^|#)([a-z0-9]+)\.([a-z0-9]+)$/.exec($("linktext").value.trim());
+  if (!m) { $("linkerr").textContent = "That is not an edit link."; return; }
+  if (dirty && !draft.id && !confirm("Open that course? The one open here has not been saved.")) return;
+  await autosave();
+  try {
+    await openDraft(m[1], m[2]);
+    $("opendlg").close();
+  } catch (e) { $("linkerr").textContent = "That edit link did not open: " + e.message; }
+}
+
 function load(c, fresh) {
   course = tidy(c);
   cur = 0; sel = null; drawing = null; spot = null; undo = []; redo = [];
-  if (fresh) { draft = { id: "", key: "", num: 0, version: 0 }; history.replaceState(null, "", location.pathname + location.search); }
+  if (fresh) draft = { id: "", key: "", num: 0, version: 0 };
+  history.replaceState(null, "", draft.id ? "#" + draft.id + "." + draft.key : location.pathname + location.search);
   fitView();
   changed();
   dirty = false;
+  keep();
 }
 
 // ---- the mouse -----------------------------------------------------------
@@ -645,6 +696,7 @@ $("holedown").onclick = () => moveHole(1);
 $("new").onclick = () => { if (!dirty || confirm("Start a new course? This one stays in your edit link, if you saved it.")) load(newCourse(), true); };
 $("open").onclick = openList;
 $("openclose").onclick = () => $("opendlg").close();
+$("linkform").onsubmit = (e) => { e.preventDefault(); openLink(); };
 $("save").onclick = save;
 $("try").onclick = testPlay;
 $("publish").onclick = publish;
@@ -681,21 +733,15 @@ async function start() {
     }
   } catch (e) { say("The server did not answer: " + e.message, "bad"); }
   const m = /^#([a-z0-9]+)\.([a-z0-9]+)$/.exec(location.hash);
+  let trouble = "";
   if (m) {
-    try {
-      const r = await api("GET", "api/drafts/" + m[1], undefined, false, m[2]);
-      load(r.draft, false);
-      draft = { id: m[1], key: m[2], num: r.num, version: r.version };
-      refresh();
-      return;
-    } catch (e) { say("That edit link did not open: " + e.message, "bad"); }
+    try { await openDraft(m[1], m[2]); return; } catch (e) { trouble = "That edit link did not open: " + e.message; }
   }
-  let kept = null;
-  try { kept = JSON.parse(localStorage.getItem("fujinet-golf-course")); } catch (e) { /* nothing kept */ }
+  const last = kept("course"), link = kept("link");
   const copy = /^#copy=(\d+)$/.exec(location.hash); // the viewer's "Copy to the editor"
   if (copy) {
-    const mine = kept && kept.holes && JSON.stringify(kept) !== JSON.stringify(newCourse());
-    if (!mine || confirm("Start a copy of course " + copy[1] + "? It replaces the course open in this browser, " + (kept.name || "unnamed") + ", unless you have its edit link or a file of it.")) {
+    const mine = last && last.holes && JSON.stringify(last) !== JSON.stringify(newCourse());
+    if (!mine || confirm("Start a copy of course " + copy[1] + "? It replaces the course open in this browser, " + (last.name || "unnamed") + ", unless you have its edit link or a file of it.")) {
       try {
         load(await api("GET", "api/courses/" + copy[1]), true);
         say("A copy of course " + copy[1] + ". Saving it makes a new course of your own.");
@@ -703,7 +749,23 @@ async function start() {
       } catch (e) { say("Course " + copy[1] + " did not open: " + e.message, "bad"); }
     }
   }
-  load(kept && kept.holes ? kept : newCourse(), true);
+  let gone = !link;
+  if (link) {
+    try {
+      await openDraft(link.id, link.key);
+    } catch (e) {
+      gone = e.code === 403 || e.code === 404;
+      trouble = trouble || (gone ? "The server no longer has this course; Save keeps it as a new one." : "The server did not open your course: " + e.message);
+      if (!gone && last && last.holes) { // it may answer later: keep the link
+        draft = { id: link.id, key: link.key, num: 0, version: 0 };
+        load(last, false);
+        dirty = !!link.unsaved;
+        keep();
+      } else gone = true;
+    }
+  }
+  if (gone) load(last && last.holes ? last : newCourse(), true);
+  if (trouble) { clearTimeout(timers.check); say(trouble, "bad"); }
 }
 
 course = newCourse();
