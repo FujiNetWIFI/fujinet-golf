@@ -2,7 +2,7 @@
 ; chain.s -- the other program in this one's place. Hi-res and double
 ; hi-res are two programs (GOLFH, GOLFD: the picture's code differs), and a
 ; hi-res one starts again to change its fills. The loader (GOLF.SYSTEM:
-; tools/a2loader) is read to $2000 and run as ProDOS runs it; what it is to
+; tools/a2loader) is read to $2000 and run past its first jump; what it is to
 ; load goes at $0300: 'G', 'F', the flags (a2.h). $2000 is the picture's
 ; page, which no program's file holds, so loading it there overwrites
 ; nothing that runs; the loader then loads its program over this one. The
@@ -18,6 +18,7 @@ OPEN    = $C8
 READ    = $CA
 CLOSE   = $CC
 LOADER  = $2000
+AGAIN   = LOADER+3              ; (the prefix is set)
 IOBUF   = $2400
 HANDOFF := $0300
 
@@ -53,7 +54,7 @@ _chain:
         bit     $C082           ; the ROM in
         ldx     #$FF
         txs
-        jmp     LOADER
+        jmp     AGAIN
 fail:   rts
 
         .data

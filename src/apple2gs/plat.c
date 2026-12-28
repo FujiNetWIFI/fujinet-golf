@@ -95,6 +95,7 @@ void plat_quit(void)
     nst_close();
     snd_stop();
     text_on();
+    HANDOFF[0] = 0;             /* (the next start: the machine's own again) */
     exit(0);
 }
 

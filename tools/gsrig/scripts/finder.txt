@@ -1,0 +1,70 @@
+# tools/gsrig/finder.sh: golf started by its icon, a hole's first shot, out
+# through the title to the Finder, and in again; then the title's H and D
+wait 1500
+key 36
+wait 1500
+settle 300 12000
+snap f0-desk
+dbl 569 137
+wait 300
+settle 200 6000
+snap f1-window
+dbl 196 57
+wait 1500
+snap f2-ask
+type  
+wait 900
+snap f3-wait
+type  
+wait 1500
+snap f4-tee
+type  
+wait 45
+snap f5-gauge
+type  
+wait 30
+snap f6-falling
+wait 600
+snap f7-flight
+key 0x35
+wait 600
+snap f8-rooms
+key 0x35
+wait 600
+snap f9-title
+key 0x35
+wait 1500
+settle 300 12000
+snap g0-finder
+# (this GS/OS disk's own word about a driver, as at its every start)
+key 36
+wait 1500
+settle 300 12000
+snap g1-finder
+dbl 569 137
+wait 300
+settle 200 6000
+snap g3-window
+dbl 196 57
+wait 1500
+snap g4-again-title
+type h
+wait 1500
+snap g6-hgr
+type d
+wait 1500
+snap g7-dhgr
+type g
+wait 1500
+snap g8-shr
+type h
+wait 1500
+key 0x35
+wait 1500
+settle 300 12000
+snap g9-out-of-hgr
+key 36
+wait 1500
+settle 300 12000
+regs
+snap h0-finder

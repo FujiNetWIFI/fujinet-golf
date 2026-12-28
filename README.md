@@ -88,7 +88,13 @@ arrows), pick the club and move down lists; SPACE or a joystick's button
 (Open-Apple) is FIRE; `M`, `S`, `<` `>`, RETURN and ESC are as above. A
 joystick works too. Except on a IIgs in Super Hi-Res, the sounds play on a Mockingboard when there is one,
 else as clicks of the speaker; a II+ with no Mockingboard has no clock, and
-times the swing gauge by its own loop.
+times the swing gauge by its own loop. ESC at the title quits.
+
+A IIgs can start it from GS/OS as well: put the disk in one of the FujiNet's
+drives, open GOLF in the Finder and double-click the flag, `GOLF.SYSTEM`.
+ESC at the title goes back to the Finder. To keep it on a hard disk, copy
+`GOLF.SYSTEM`, `GOLFH`, `GOLFD` and `GOLFG` into a folder together, and
+`GOLF.ICONS` into the hard disk's own `Icons` folder.
 
 **On the Coleco Adam** (`tnfs://apps.irata.online/fujinet-golf/adam/golf.ddp`,
 or `golf.dsk` for a disk drive; your own builds are in `r2r/adam/`): the
@@ -516,6 +522,9 @@ defaults to `us`.
   one) takes WATCH at the question, watches a round from before its start,
   sits down in the middle of it from the scorecard, plays a shot and
   watches again. The other scripts take PLAY, with one more FIRE.
+- `tools/gsrig/finder.sh tools/gsrig/scripts/finder.txt OUT`: the disk in
+  GS/OS's Finder, started by its icon, played and quit (the machine and the
+  GS/OS disk are the fujinet-iigs repository's test rig).
 - `tools/gsrig/rig.sh SCRIPT OUT`: the IIgs client live (GSplus's core with
   the same FujiNet in it) against a private `golfd`; `ROMVER=3` for a ROM 03.
   `server/cmd/gscheck` holds all of the screen's memory to the server's
@@ -820,6 +829,7 @@ defaults to `us`.
 | `src/apple2/` | the Apple II: hi-res and double hi-res from one source, layers kept and put back for what moves |
 | `server/internal/apple2` | the Apple II's fills, page bytes and screens: the client's tables are written from it (`cmd/a2gen`) |
 | `src/apple2gs/` | the Apple IIgs: its picture, screens, clock and sound, the drawing in 65816 in bank 1; the rest is `src/apple2`'s |
+| `gfx/finder-icon.txt` | the disk's icon in the IIgs's Finder (`tools/apple2gs/mkicon.py` makes the file) |
 | `server/internal/apple2gs` | the IIgs's palettes, grain, letters and what moves: the client's tables are written from it (`cmd/gsgen`) |
 | `src/tms9918/`, `src/sn76489/` | the TMS9918A's picture, words, sprites and gauge, and the SN76489A's sounds, in Z80 assembler: the Adam's and the ColecoVision's (an MSX's, one day) |
 | `src/adam/` | the Coleco Adam: the shared C on EOS, AdamNet and the keyboard |

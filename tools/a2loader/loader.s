@@ -1,6 +1,6 @@
 ;
-; loader.s -- GOLF.SYSTEM: ProDOS (or one of the programs: src/apple2/
-; chain.s) runs it at $2000; it picks the program, loads it and jumps to
+; loader.s -- GOLF.SYSTEM: ProDOS runs it at $2000 (one of the programs,
+; src/apple2/chain.s, at `again`); it picks the program, loads it and jumps to
 ; it. (In place of cc65's loader.system, whose I/O buffer at $BB00 would
 ; cap the program there. From FujiBarrage's.)
 ;
@@ -10,6 +10,11 @@
 ; or H held at start-up, or a program asking for another (its flags at
 ; $0300: 'G', 'F', then A2F_* of src/apple2/a2.h). What was decided is left
 ; there for the program.
+;
+; Its programs are beside it, wherever that is: ProDOS leaves the path it
+; was started by at $0280, and that less the name is the prefix. (Booted,
+; the prefix is the disk already; from GS/OS's Finder or a folder it need
+; not be.) `again` finds the prefix set.
 ;
 ; A program's file is the memory it runs in, less hi-res page 1 (src/apple2/
 ; golf.cfg): $0803-$1FFF, then $4000 up to its end. (This loader and its I/O
@@ -25,6 +30,8 @@ KBD     := $C000
 KBDSTRB := $C010
 IDROUT  := $FE1F                ; the ROM: called with the carry set, clear is a IIgs
 HANDOFF := $0300
+PATH    := $0280                ; a length, then the name
+PREFIX  = $C6
 OPEN    = $C8
 READ    = $CA
 CLOSE   = $CC
@@ -43,7 +50,8 @@ F_ASKED = $80
 
         .segment "LOADER"
 
-start:  lda     MACHID          ; a //e or a //c (10xx....) with 128K (..11....)
+start:  jmp     fresh
+again:  lda     MACHID          ; a //e or a //c (10xx....) with 128K (..11....)
         and     #$F0
         cmp     #$B0
         bne     :+
@@ -140,6 +148,21 @@ take:   stx     name+5
         jmp     LOW
 bad:    jmp     fail
 
+; started by ProDOS: the prefix, if the path has one (not a bare name)
+fresh:  ldx     PATH
+@look:  beq     @go
+        lda     PATH,x
+        and     #$7F
+        cmp     #'/'
+        beq     @set
+        dex
+        jmp     @look
+@set:   stx     PATH
+        jsr     MLI
+        .byte   PREFIX
+        .addr   p_pref
+@go:    jmp     again
+
 ; the next A, X bytes of the file to where `to` said; the carry: it can't
 get:    sta     p_read+4
         stx     p_read+5
@@ -222,6 +245,8 @@ keys:   .byte   "HDG"
 asks:   .byte   F_ASKED, F_ASKED | F_DHGR, F_ASKED | F_GS
 msg:    .byte   "CAN'T LOAD GOLFH", 0
 name:   .byte   5, "GOLFH"
+p_pref: .byte   1
+        .addr   PATH
 p_open: .byte   3
         .addr   name, IOBUF
         .byte   0

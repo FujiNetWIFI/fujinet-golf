@@ -64,7 +64,7 @@ void title(void)
     hud_text(0, 7, "EIGHT PLAYERS, ANY MACHINE");
     hud_text(1, 3, "COURSES BY EVERYONE: BUILD YOUR OWN");
     hud_text(2, 14, "PRESS " TXT_FIRE);
-    hud_text(3, 5, "H: HI-RES     D: DOUBLE HI-RES");
+    hud_text(3, 1, "H: HI-RES  D: DOUBLE HI-RES  ESC: QUIT");
     view_show();
     view_begin(0);
     while (left) {
@@ -88,6 +88,8 @@ void title(void)
             plat_switch(0);
         else if (ev_key == 'D')
             plat_switch(A2F_DHGR);
+        else if (ev_key == KEY_ESC)
+            plat_quit();
     } while (!ev_btn && ev_key == KEY_NONE);
     snd_cue(UI_GO, 0);
     view_blank();                       /* (its scene is not the game's) */

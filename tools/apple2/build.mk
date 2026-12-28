@@ -93,9 +93,14 @@ $(B)/loader.bin: tools/a2loader/loader.s tools/a2loader/loader.cfg
 	ca65 -o $(B)/loader.o tools/a2loader/loader.s
 	ld65 -C tools/a2loader/loader.cfg -o $@ $(B)/loader.o
 
+# the picture the IIgs's Finder shows for GOLF.SYSTEM
+$(B)/golf.icn: gfx/finder-icon.txt tools/apple2gs/mkicon.py
+	@mkdir -p $(B)
+	python3 tools/apple2gs/mkicon.py gfx/finder-icon.txt $@
+
 # ProDOS boots the first .SYSTEM file on the disk. (A program's address is
 # only told: the loader knows it.)
-$(R)/golf.po: $(B)/hgr/golf.bin $(B)/dhgr/golf.bin $(B)/gs/golf.bin $(B)/loader.bin $(PRODOS)
+$(R)/golf.po: $(B)/hgr/golf.bin $(B)/dhgr/golf.bin $(B)/gs/golf.bin $(B)/loader.bin $(B)/golf.icn $(PRODOS)
 	@mkdir -p $(R)
 	@rm -f $@
 	acx create -d $@ --format $(PRODOS) --prodos --size=140kb --name=GOLF
@@ -104,6 +109,10 @@ $(R)/golf.po: $(B)/hgr/golf.bin $(B)/dhgr/golf.bin $(B)/gs/golf.bin $(B)/loader.
 	ac -p $@ GOLFH BIN 0x0803 < $(B)/hgr/golf.bin
 	ac -p $@ GOLFD BIN 0x0803 < $(B)/dhgr/golf.bin
 	ac -p $@ GOLFG BIN 0x0803 < $(B)/gs/golf.bin
-	@ac -l $@ | tail -8
+	ac -p $@ ICONS/GOLF.ICONS ICN 0x0000 < $(B)/golf.icn
+	@ac -l $@ | tail -10
+	@for f in $(B)/loader.bin:GOLF.SYSTEM $(B)/hgr/golf.bin:GOLFH $(B)/dhgr/golf.bin:GOLFD \
+	  $(B)/gs/golf.bin:GOLFG $(B)/golf.icn:ICONS/GOLF.ICONS; do \
+	  ac -g $@ $${f#*:} | cmp - $${f%%:*} || { echo "$@: $${f#*:} is not whole (the disk is full?)"; rm -f $@; exit 1; }; done
 
 .PHONY: all

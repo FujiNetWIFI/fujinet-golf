@@ -1,0 +1,39 @@
+# FujiNet Golf's icon in the Apple IIgs's Finder: the flag in the cup, the
+# ball beside it. tools/apple2gs/mkicon.py makes the icon file. Original art.
+#
+# A dot is outside the icon; a digit is a colour. The Finder's screen shows
+# each as two dots side by side, the first black, red, green or white (0, 4,
+# 8, C), the second black, blue, yellow or white (+0, 1, 2, 3): 6 is
+# orange, 4 dark red, A bright green, 8 dark green, F white, 3 and C greys.
+# More than 18 rows, and the first row of a window cuts the top off.
+
+big
+...............000..........
+...............0F0000.......
+...............0F06660000...
+...............0F066666660..
+...............0F0666664400.
+...............0F06644400...
+...............0F044000.....
+...............0F000........
+...............0F0..........
+........00000000F0000000....
+.....000AAAAAAA0F0AAAAAA000.
+...00A0000AAAAA0F0AAAAAAAAA0
+..0AA0FFFF0AA000F000AAAAAAA0
+.0AA0FFFFFF0A0000000AAAAAAA0
+.08A0FFFFFC0AA00000AAAAAAA80
+..0880FFCC0AAAAAAAAAAAAA880.
+...00800008888888888888800..
+.....0000000000000000000....
+
+small
+.....000....
+.....0F0000.
+.....0F06600
+.....0F0400.
+.0000F0000..
+0FF0AF0AAA0.
+0FF0A000AAA0
+0000AAAAA80.
+.000000000..

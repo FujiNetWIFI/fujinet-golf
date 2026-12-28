@@ -106,7 +106,7 @@ func GSTitle(sc *view.Scene) *apple2gs.Screen {
 		"       EIGHT PLAYERS, ANY MACHINE",
 		"   COURSES BY EVERYONE: BUILD YOUR OWN",
 		"              PRESS SPACE",
-		"     H: HI-RES     D: DOUBLE HI-RES",
+		" H: HI-RES  D: DOUBLE HI-RES  ESC: QUIT",
 	})
 	return scr
 }

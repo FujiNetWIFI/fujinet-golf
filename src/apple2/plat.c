@@ -146,6 +146,7 @@ void plat_quit(void)
 {
     nst_close();
     text_on();
+    HANDOFF[0] = 0;             /* (the next start: the machine's own again) */
     exit(0);
 }
 
@@ -200,6 +201,7 @@ void frame_wait(void)
 
 static void title_lines(void)
 {
+    scr_text(21, 3, "ESC: QUIT");
 #ifdef DHGR
     scr_text(22, 3, "H: HI-RES (NOW DOUBLE HI-RES)     ");
     if (a2_flags & A2F_IIGS)
@@ -222,6 +224,8 @@ void plat_title(void)
 
 uint8_t __fastcall__ plat_title_key(uint8_t key)
 {
+    if (key == KEY_ESC)
+        plat_quit();
     if (key == 'G' && (a2_flags & A2F_IIGS)) {
         plat_switch(A2F_GS);
         return 1;
