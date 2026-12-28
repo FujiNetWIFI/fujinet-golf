@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FujiNet Golf courses</title>
 <link rel="stylesheet" href="view.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -50,7 +50,7 @@
   </div>
   <div class="hole">
     <section>
-      <canvas id="map" aria-label="The hole from above: click to stand somewhere"></canvas>
+      <canvas id="map" data-twice="no" aria-label="The hole from above: click to stand somewhere"></canvas>
       <p id="where"></p>
       <div id="key"></div>
     </section>
@@ -59,7 +59,7 @@
         <label>Machine <select id="machine"></select></label>
         <label>View <select id="kind"><option value="view">Golfer's eye</option><option value="putt">Putt</option><option value="map">Map</option></select></label>
       </div>
-      <img id="picture" alt="">
+      <div id="frame"><img id="picture" alt=""></div>
       <p id="picnote" role="status"></p>
       <div class="controls" id="turning">
         <button id="left" title="Turn 15 degrees left">Turn left</button>
@@ -71,11 +71,12 @@
         <button id="ahead">Face the pin</button>
         <button id="totee">Back to the tee</button>
       </div>
-      <p class="hint">Click the map to stand there. The left and right arrow keys change the hole. This page's address keeps the view: copy it to share.</p>
+      <p class="hint">Click the map to stand there. Pinch, or turn the wheel, to zoom the map and the picture, and drag to move them. The left and right arrow keys change the hole. This page's address keeps the view: copy it to share.</p>
     </section>
   </div>
 </main>
 <script src="hole.js"></script>
+<script src="touch.js"></script>
 <script src="view.js"></script>
 </body>
 </html>

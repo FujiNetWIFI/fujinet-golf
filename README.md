@@ -415,12 +415,18 @@ Draw ground (fairway, green, sand, water; everything else is rough) as
 shapes, plant trees, place the tee and the pin, set par and the green's
 fall. The preview is the server's own renderer: pick a machine and see the
 hole as that machine will draw it; **Detach** puts it in a window of its
-own, to resize or move to another screen. **Test play** has a bot play every hole.
+own, to resize or move to another screen; pinch or turn the wheel there to
+zoom. **Test play** has a bot play every hole.
 **Save** keeps the course on the server and gives you an edit link (the
 page's address: there are no accounts; whoever has the link can change the
 course). **Publish** checks the course (a pin on a green, a tee, a good
 player can finish every hole) and gives it a number; publishing again
 replaces it for new rounds and never changes a round being played.
+
+On a phone or a tablet one finger does what the mouse does, and two move and
+zoom the map; **Fit** shows the whole hole again. On a phone, Course, Hole and
+Preview open over the map, and the preview has the full screen instead of a
+window. The viewer's map and picture zoom the same way.
 
 The editor installs as an app, with its icon and a window of its own; the
 viewer opens inside it. It still needs the server.
@@ -518,7 +524,10 @@ defaults to `us`.
   over TCP, the library and the editor's API.
 - `make editor-test`: the editor in a headless Firefox (draw, plant, undo,
   preview, save, test play, publish, reopen), then the viewer (list, search,
-  a course, a hole, every machine's picture, a shared address).
+  a course, a hole, every machine's picture, a shared address), and both by
+  finger at a phone's and a tablet's size. `make touch-test`: the fingers
+  again, as Chromium delivers them, on five sizes of screen (Brave; `BROWSER=`
+  names another).
 - `make fixture && make atari TEST=1 && tools/atarisim/refcheck.py`: the
   Atari's picture memory against the server's reference, pixel for pixel
   (0 is the gate), and a drive's script played to its end.

@@ -23,6 +23,10 @@ let undo = [], redo = [];
 let draft = { id: "", key: "", num: 0, version: 0 };
 let dirty = false;
 let mouse = null;
+let fitted = true;           // the view is the whole hole's, not one the user chose
+let before = null;           // the course and the rest when a finger landed, to take it back
+const REACH = 22;            // how far from a thing a finger may land, in pixels
+const coarse = matchMedia("(pointer: coarse)");
 
 // ---- the course ----------------------------------------------------------
 
@@ -139,7 +143,13 @@ function simplify(pts, tol) {
 
 function toScreen(p) { return onMap(hole(), view, p); }
 function toWorld(sx, sy) { return offMap(hole(), view, sx, sy); }
-function fitView() { view = fitHole(hole(), canvas.clientWidth, canvas.clientHeight, 20); }
+function fitView() { view = fitHole(hole(), canvas.clientWidth, canvas.clientHeight, 20); fitted = true; }
+function moveView(from, to, scale) {
+  const whole = fitHole(hole(), canvas.clientWidth, canvas.clientHeight, 20).k;
+  view = zoomed(view, from, to, scale, Math.min(0.4, whole), 40);
+  fitted = false;
+  draw();
+}
 
 function draw() {
   wipe(canvas, ctx);
@@ -210,14 +220,23 @@ function refresh() {
   $("redo").disabled = !redo.length;
   $("delhole").disabled = course.holes.length < 2;
   $("addhole").disabled = $("duphole").disabled = course.holes.length >= LIMITS.maxHoles;
-  $("hint").textContent = {
+  $("drawing").hidden = !drawing || free;
+  $("finish").disabled = !drawing || drawing.length < 3;
+  $("hint").textContent = (coarse.matches ? {
+    select: "Drag a point, a shape, a tree, the tee or the pin. Double-tap a shape's edge to add a point. Two fingers move and zoom.",
+    shape: "Tap to place points, then Finish or tap the first point. Or draw with your finger.",
+    tree: "Tap to plant a tree; drag to plant a row.",
+    tee: "Tap where the tee is.",
+    pin: "Tap where the pin is. It must stand on a green.",
+    look: "Tap a spot to see the hole from there.",
+  } : {
     select: "Drag a point, a shape, a tree, the tee or the pin. Double-click a shape's edge to add a point. Drag the background to move the map; the wheel zooms.",
     shape: "Click to place points, then press Enter or click the first point. Or hold the button and draw.",
     tree: "Click to plant a tree; drag to plant a row.",
     tee: "Click where the tee is.",
     pin: "Click where the pin is. It must stand on a green.",
     look: "Click a spot to see the hole from there.",
-  }[tool];
+  })[tool];
   showLink();
   draw();
 }
@@ -286,7 +305,27 @@ let away = null;             // the window the preview is in, when detached
 let awayTimer = 0;
 const BLOCKED = "The browser blocked the preview's window. Allow pop-ups for this page, then Detach again.";
 
+const phone = matchMedia("(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)");
+let full = null;             // the same page over the editor, on a phone
+
+// fullPreview shows the preview over the whole editor: a phone has no
+// windows. Back closes it, as Close does.
+function fullPreview() {
+  full = document.createElement("iframe");
+  full.id = "full";
+  full.title = "Preview";
+  full.src = "preview.html";
+  document.body.appendChild(full);
+  history.pushState({ full: true }, "");
+}
+window.addEventListener("popstate", () => {
+  if (!full) return;
+  dockPreview(); // the address may have changed meanwhile, by a first Save
+  history.replaceState(null, "", draft.id ? "#" + draft.id + "." + draft.key : location.pathname + location.search);
+});
+
 function detachPreview() {
+  if (phone.matches) { fullPreview(); return; }
   let size = null;
   try { size = JSON.parse(localStorage.getItem("fujinet-golf-preview")); } catch (e) { /* nothing kept */ }
   const [w, h] = Array.isArray(size) && size[0] >= 200 && size[1] >= 150 ? size : [720, 560];
@@ -303,7 +342,8 @@ function adoptPreview(win) {
   for (const id of ["pas", "pkind"]) {
     d.getElementById(id).onchange = (e) => { $(id).value = e.target.value; preview(); };
   }
-  d.getElementById("dock").onclick = dockPreview;
+  d.getElementById("dock").onclick = full ? () => history.back() : dockPreview;
+  if (full) d.getElementById("dock").textContent = "Close";
   clearInterval(awayTimer);
   awayTimer = setInterval(() => { if (away.closed) dockPreview(); }, 300);
   if ($("status").textContent === BLOCKED) say("");
@@ -316,15 +356,16 @@ function dockPreview() {
   clearInterval(awayTimer);
   const win = away;
   away = null;
-  if (win) win.close();
+  if (full) { full.remove(); full = null; } else if (win) win.close();
   showAway();
 }
 
 function showAway() {
   $("preview").hidden = !!away;
   $("away").hidden = !away;
-  $("detach").textContent = away ? "Dock" : "Detach";
-  $("detach").title = away ? "Put the preview back here" : "Show the preview in a window of its own";
+  const alone = phone.matches ? ["Full screen", "Show the preview over the whole screen"] : ["Detach", "Show the preview in a window of its own"];
+  $("detach").textContent = away ? "Dock" : alone[0];
+  $("detach").title = away ? "Put the preview back here" : alone[1];
 }
 
 // syncPreview gives the window the panel's menus and picture.
@@ -369,7 +410,7 @@ async function save() {
       await api("PUT", "api/drafts/" + draft.id, course, false, draft.key);
     }
     saved(draft.id, sent);
-    say("Saved. Bookmark or copy your edit link, below.", "good");
+    say(narrow.matches ? "Saved. Your edit link is under Course." : "Saved. Bookmark or copy your edit link, below.", "good");
     showLink();
     return true;
   } catch (e) { say("Not saved: " + e.message, "bad"); return false; }
@@ -456,16 +497,41 @@ function load(c, fresh) {
   keep();
 }
 
-// ---- the mouse -----------------------------------------------------------
-
-function pos(e) {
-  const r = canvas.getBoundingClientRect();
-  return [e.clientX - r.left, e.clientY - r.top];
-}
+// ---- the mouse and the fingers -------------------------------------------
 
 function near(p, q, px) {
   const a = toScreen(p), b = toScreen(q);
   return Math.hypot(a[0] - b[0], a[1] - b[1]) <= px;
+}
+
+// edgeSpot is the place on a line around pts that is nearest to spot, how
+// many pixels away it is, and the point that side starts from.
+function edgeSpot(pts, spot) {
+  let best = { gap: 1e9 };
+  pts.forEach((one, idx) => {
+    const two = pts[(idx + 1) % pts.length];
+    const long = (two[0] - one[0]) ** 2 + (two[1] - one[1]) ** 2 || 1e-9;
+    const part = clamp(((spot[0] - one[0]) * (two[0] - one[0]) + (spot[1] - one[1]) * (two[1] - one[1])) / long, 0, 1);
+    const at = [one[0] + part * (two[0] - one[0]), one[1] + part * (two[1] - one[1])];
+    const gap = Math.hypot(at[0] - spot[0], at[1] - spot[1]) * view.k;
+    if (gap < best.gap) best = { gap, at, idx };
+  });
+  return best;
+}
+
+// hitFinger is hit for a finger: the nearest thing within its reach.
+function hitFinger(spot) {
+  const one = hole(), mine = sel && sel.type === "shape" ? one.shapes[sel.i] : null;
+  let best = null, least = REACH;
+  const offer = (gap, thing) => { if (gap <= least && (!best || gap < least)) { best = thing; least = gap; } };
+  const away = (at) => Math.hypot(at[0] - spot[0], at[1] - spot[1]) * view.k;
+  if (mine) mine.p.forEach((at, idx) => offer(away(at), { type: "shape", i: sel.i, pt: idx }));
+  offer(away(one.pin), { type: "pin" });
+  offer(away(one.tee), { type: "tee" });
+  one.trees.forEach((tree, idx) => offer(away(tree), { type: "tree", i: idx }));
+  if (best) return best;
+  if (mine && edgeSpot(outline(mine), spot).gap <= REACH) return { type: "shape", i: sel.i, pt: -1 };
+  return hit(spot);
 }
 
 function hit(w) {
@@ -507,20 +573,44 @@ function closeShape() {
   changed();
 }
 
-canvas.addEventListener("pointerdown", (e) => {
-  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer */ }
-  const s = pos(e), w = toWorld(s[0], s[1]), h = hole();
+// takeBack undoes what one finger began: it was the first of two.
+function takeBack() {
+  const was = before, held = drag;
+  drag = null;
+  mouse = null;
+  if (!was) { if (held && (held.moved || held.spray)) changed(); return; }
+  const looked = spot !== was.spot;
+  before = null;
+  const same = JSON.stringify(course) === was.course;
+  undo = was.undo; redo = was.redo;
+  sel = was.sel; drawing = was.drawing; free = false; spot = was.spot;
+  $("pkind").value = was.kind;
+  if (!same) { course = JSON.parse(was.course); changed(); }
+  else refresh();
+  if (looked) preview();
+}
+
+function pointerDown(s, e) {
+  const w = toWorld(s[0], s[1]), h = hole(), finger = e.pointerType === "touch";
+  before = finger ? {
+    course: JSON.stringify(course), undo: undo.slice(), redo, sel: sel && { ...sel },
+    drawing: drawing && drawing.slice(), spot, kind: $("pkind").value,
+  } : null;
   if (e.button === 1 || e.button === 2) { drag = { pan: true, sx: s[0], sy: s[1], vx: view.x, vy: view.y }; return; }
   switch (tool) {
     case "select": {
-      const t = hit(w);
+      const t = finger ? hitFinger(w) : hit(w);
       sel = t;
       if (!t) { drag = { pan: true, sx: s[0], sy: s[1], vx: view.x, vy: view.y }; break; }
-      drag = { item: t, from: w, moved: false };
+      drag = { item: t, from: w, moved: false, off: [0, 0] };
+      if (finger) { // it need not land on the thing, which must not jump to it
+        const at = t.type === "tee" ? h.tee : t.type === "pin" ? h.pin : t.type === "tree" ? h.trees[t.i] : t.pt >= 0 ? h.shapes[t.i].p[t.pt] : w;
+        drag.off = [at[0] - w[0], at[1] - w[1]];
+      }
       break;
     }
     case "shape":
-      if (drawing && drawing.length >= 3 && near(drawing[0], w, 9)) { closeShape(); break; }
+      if (drawing && drawing.length >= 3 && near(drawing[0], w, finger ? REACH : 9)) { closeShape(); break; }
       if (!drawing) drawing = [];
       drawing.push(w);
       drag = { draw: true, sx: s[0], sy: s[1], n: drawing.length };
@@ -534,17 +624,17 @@ canvas.addEventListener("pointerdown", (e) => {
     case "look": spot = inHole(w); $("pkind").value = "spot"; draw(); preview(); break;
   }
   refresh();
-});
+}
 
-canvas.addEventListener("pointermove", (e) => {
-  const s = pos(e), w = toWorld(s[0], s[1]), h = hole();
+function pointerMove(s, e) {
+  const w = toWorld(s[0], s[1]), h = hole(), finger = e.pointerType === "touch";
   mouse = w;
   $("coords").textContent = Math.round(w[0]) + ", " + Math.round(w[1]) + " yd  \u00b7  " + (w[0] < 0 || w[1] < 0 || w[0] > h.w || w[1] > h.l ? "out of bounds" : groundAt(h, w[0], w[1]));
   if (!drag) { if (drawing) draw(); return; }
-  if (drag.pan) { view.x = drag.vx + s[0] - drag.sx; view.y = drag.vy + s[1] - drag.sy; draw(); return; }
+  if (drag.pan) { view.x = drag.vx + s[0] - drag.sx; view.y = drag.vy + s[1] - drag.sy; fitted = false; draw(); return; }
   if (drag.draw) {
     // a drag while drawing is a freehand line
-    if (!free && Math.hypot(s[0] - drag.sx, s[1] - drag.sy) > 6 && drawing.length === drag.n) free = true;
+    if (!free && Math.hypot(s[0] - drag.sx, s[1] - drag.sy) > (finger ? 12 : 6) && drawing.length === drag.n) { free = true; $("drawing").hidden = true; }
     if (free) { const l = drawing[drawing.length - 1]; if (Math.hypot(l[0] - w[0], l[1] - w[1]) * view.k > 3) drawing.push(w); draw(); }
     return;
   }
@@ -554,53 +644,55 @@ canvas.addEventListener("pointermove", (e) => {
   }
   if (drag.item) {
     const dx = w[0] - drag.from[0], dy = w[1] - drag.from[1];
-    if (!drag.moved) { if (Math.hypot(dx, dy) * view.k < 3) return; commit(); drag.moved = true; }
-    const t = drag.item;
-    if (t.type === "tee") h.tee = inHole(w);
-    else if (t.type === "pin") h.pin = inHole(w);
-    else if (t.type === "tree") { const p = inHole(w); h.trees[t.i][0] = p[0]; h.trees[t.i][1] = p[1]; }
-    else if (t.pt >= 0) h.shapes[t.i].p[t.pt] = [round1(w[0]), round1(w[1])];
+    if (!drag.moved) { if (Math.hypot(dx, dy) * view.k < (finger ? 8 : 3)) return; commit(); drag.moved = true; }
+    const t = drag.item, to = [w[0] + drag.off[0], w[1] + drag.off[1]];
+    if (t.type === "tee") h.tee = inHole(to);
+    else if (t.type === "pin") h.pin = inHole(to);
+    else if (t.type === "tree") { const p = inHole(to); h.trees[t.i][0] = p[0]; h.trees[t.i][1] = p[1]; }
+    else if (t.pt >= 0) h.shapes[t.i].p[t.pt] = [round1(to[0]), round1(to[1])];
     else { h.shapes[t.i].p = h.shapes[t.i].p.map((p) => [round1(p[0] + dx), round1(p[1] + dy)]); drag.from = w; }
     draw();
   }
-});
+}
 
-canvas.addEventListener("pointerup", () => {
+function pointerUp(e) {
   const d = drag;
   drag = null;
+  before = null;
+  if (e.pointerType === "touch") mouse = null;
   if (!d) return;
-  if (d.draw && free) closeShape();
+  if (d.draw && free) { closeShape(); refresh(); }
   if (d.spray || (d.item && d.moved)) changed();
-});
+}
 
-canvas.addEventListener("dblclick", (e) => {
-  const s = pos(e), w = toWorld(s[0], s[1]), h = hole();
+function pointerTwice(s, e) {
+  const w = toWorld(s[0], s[1]), h = hole();
   if (tool === "shape" && drawing) { drawing.pop(); closeShape(); refresh(); return; }
   if (tool !== "select" || !sel || sel.type !== "shape") return;
   // add a point on the nearest edge of the selected shape
   const pts = h.shapes[sel.i].p;
   if (pts.length >= LIMITS.maxPts) return;
-  let best = -1, bd = 1e9;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length];
-    const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1e-9;
-    const t = clamp(((w[0] - a[0]) * (b[0] - a[0]) + (w[1] - a[1]) * (b[1] - a[1])) / l2, 0, 1);
-    const d = Math.hypot(a[0] + t * (b[0] - a[0]) - w[0], a[1] + t * (b[1] - a[1]) - w[1]);
-    if (d < bd) { bd = d; best = i; }
+  let at = w;
+  if (e.pointerType === "touch") { // a finger must be at the edge, and the point goes on it
+    const edge = edgeSpot(outline(h.shapes[sel.i]), w);
+    if (edge.gap > REACH || sel.pt >= 0) return;
+    at = edge.at;
   }
+  const { idx } = edgeSpot(pts, at);
   commit();
-  pts.splice(best + 1, 0, [round1(w[0]), round1(w[1])]);
-  sel.pt = best + 1;
+  pts.splice(idx + 1, 0, [round1(at[0]), round1(at[1])]);
+  sel.pt = idx + 1;
   changed();
+}
+
+watchPointers(canvas, {
+  begin: pointerDown, move: pointerMove, end: pointerUp, cancel: takeBack, twice: pointerTwice, pinch: moveView,
 });
 
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
-  const s = pos(e), w = toWorld(s[0], s[1]);
-  view.k = clamp(view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 0.4, 40);
-  view.x = s[0] - w[0] * view.k;
-  view.y = s[1] - (hole().l - w[1]) * view.k;
-  draw();
+  const rect = canvas.getBoundingClientRect(), at = [e.clientX - rect.left, e.clientY - rect.top];
+  moveView(at, at, e.deltaY < 0 ? 1.15 : 1 / 1.15);
 }, { passive: false });
 
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -623,10 +715,15 @@ window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); step(redo, undo); return; }
   if (k === "delete" || k === "backspace") { e.preventDefault(); removeSel(); return; }
   if (k === "enter" && drawing) { closeShape(); refresh(); return; }
-  if (k === "escape") { drawing = null; free = false; sel = null; refresh(); return; }
+  if (k === "escape") { dropShape(); return; }
   const t = { v: "select", s: "shape", t: "tree", l: "look" }[k];
   if (t) { setTool(t); }
 });
+
+function dropShape() { drawing = null; free = false; sel = null; refresh(); }
+$("finish").onclick = () => { closeShape(); refresh(); };
+$("cancel").onclick = dropShape;
+$("fit").onclick = () => { fitView(); draw(); };
 
 function setTool(t) { tool = t; drawing = null; free = false; refresh(); }
 
@@ -718,7 +815,38 @@ $("pas").onchange = preview;
 $("pkind").onchange = preview;
 $("detach").onclick = () => { away ? dockPreview() : detachPreview(); };
 window.addEventListener("pagehide", () => { if (away) away.close(); });
-window.addEventListener("resize", () => { fitView(); draw(); });
+phone.addEventListener("change", showAway);
+
+// A new size keeps the middle of the map where it was.
+let wide = canvas.clientWidth, tall = canvas.clientHeight;
+new ResizeObserver(() => {
+  const across = canvas.clientWidth, down = canvas.clientHeight;
+  if (!across || !down) return;
+  if (fitted) fitView();
+  else { view.x += (across - wide) / 2; view.y += (down - tall) / 2; }
+  wide = across; tall = down;
+  draw();
+}).observe(canvas);
+
+// ---- the sheet -----------------------------------------------------------
+
+// Where the side panel has no room, it is a sheet that shows one of its
+// parts at a time, and the status line is on the map.
+const narrow = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 1100px) and (orientation: portrait), (pointer: coarse) and (max-height: 500px)");
+function showPart(part) {
+  $("side").dataset.part = part;
+  document.querySelectorAll("[data-tab]").forEach((tab) => {
+    tab.classList.toggle("on", tab.dataset.tab === part);
+    tab.setAttribute("aria-expanded", tab.dataset.tab === part);
+  });
+}
+document.querySelectorAll("[data-tab]").forEach((tab) => tab.onclick = () => showPart($("side").dataset.part === tab.dataset.tab ? "" : tab.dataset.tab));
+$("shut").onclick = () => showPart("");
+function placeStatus() { narrow.matches ? $("stage").append($("status")) : $("link").before($("status")); }
+narrow.addEventListener("change", placeStatus);
+placeStatus();
+showAway();
+showPart("");
 window.addEventListener("beforeunload", (e) => { if (dirty && !draft.id) e.preventDefault(); });
 
 // ---- start ---------------------------------------------------------------

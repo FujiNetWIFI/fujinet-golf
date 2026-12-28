@@ -1,15 +1,17 @@
 :root { --bg: #14181c; --panel: #1d2329; --edge: #2c353d; --ink: #dfe6ea; --hot: #ffd24a; }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body { background: #000; color: var(--ink); font: 14px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
 [hidden] { display: none !important; }
-.bar { display: flex; gap: 6px; padding: 6px; background: var(--panel); border-bottom: 1px solid var(--edge); }
+.bar { display: flex; gap: 6px; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); background: var(--panel); border-bottom: 1px solid var(--edge); }
 .bar select { min-width: 0; flex: 0 1 auto; }
 #dock { margin-left: auto; }
 button, select { font: inherit; color: var(--ink); background: #27303a; border: 1px solid var(--edge); border-radius: 4px; padding: 4px 9px; }
 button { cursor: pointer; }
 button:hover { background: #323d49; }
-#screen { flex: 1; min-height: 0; }
+#screen { flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#screen.zoomed { cursor: grab; }
 #preview { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 #alone { padding: 20px; }
 #alone a { color: var(--hot); }
+@media (pointer: coarse) { button, select { min-height: 42px; font-size: 16px; } }

@@ -159,6 +159,7 @@ function showHole() {
   parts.push(make("span", one.slope && one.slope.pct ? "The arrow shows which way the green falls: " + one.slope.pct + "%." : "The green is flat."));
   $("key").replaceChildren(...parts);
   show("holepage");
+  near.fit(); snap.fit();
   update();
 }
 
@@ -180,7 +181,8 @@ function update() {
 function paintMap() {
   const one = hole();
   wipe(canvas, ctx);
-  box = fitHole(one, canvas.clientWidth, canvas.clientHeight, 26);
+  const whole = fitHole(one, canvas.clientWidth, canvas.clientHeight, 26);
+  box = { k: whole.k * near.k, x: whole.x * near.k + near.x, y: whole.y * near.k + near.y };
   paintHole(ctx, one, box);
   if (one.slope && one.slope.pct) { // the way a putt runs off, beside the pin
     const pin = onMap(one, box, one.pin);
@@ -192,9 +194,9 @@ function paintMap() {
   if (look.kind === "view") paintSpot(ctx, one, box, standing(), look.turn);
   else if (look.at) paintSpot(ctx, one, box, look.at, 0);
   // the scale
-  const long = 50 * box.k, tall = canvas.clientHeight - 9;
+  const yards = box.k > 4 ? 10 : 50, long = yards * box.k, tall = canvas.clientHeight - 9;
   ctx.fillStyle = "#fff"; ctx.fillRect(12, tall - 2, long, 2); ctx.fillRect(12, tall - 7, 2, 7); ctx.fillRect(10 + long, tall - 7, 2, 7);
-  ctx.font = "12px system-ui, sans-serif"; ctx.fillText("50 yards", 18 + long, tall);
+  ctx.font = "12px system-ui, sans-serif"; ctx.fillText(yards + " yards", 18 + long, tall);
 }
 
 let asked = 0, pending = 0, shown = "";
@@ -256,12 +258,16 @@ $("right").onclick = () => turnTo(look.turn + 15);
 $("ahead").onclick = () => turnTo(0);
 $("totee").onclick = () => change({ at: null, turn: 0 });
 
+// how far the map and the picture are zoomed
+const near = makeZoom(canvas, 16, () => { if (course && !$("holepage").hidden) paintMap(); }, true);
+const snap = zoomPicture($("frame"), $("picture"), true);
+
 function under(event) {
   const rect = canvas.getBoundingClientRect(), one = hole();
   const spot = offMap(one, box, event.clientX - rect.left, event.clientY - rect.top);
   return spot[0] < 0 || spot[1] < 0 || spot[0] > one.w || spot[1] > one.l ? null : spot.map((val) => Math.round(val * 10) / 10);
 }
-canvas.addEventListener("click", (event) => { const spot = under(event); if (spot) change({ at: spot, turn: 0 }); });
+canvas.addEventListener("click", (event) => { if (near.moved) return; const spot = under(event); if (spot) change({ at: spot, turn: 0 }); });
 canvas.addEventListener("mousemove", (event) => { const spot = under(event); if (spot) $("where").textContent = describe(spot, ""); });
 canvas.addEventListener("mouseleave", () => { $("where").textContent = look.at ? describe(look.at, "Standing ") : "Standing on the tee."; });
 
@@ -271,7 +277,6 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowRight") toHole(cur + 1);
 });
 window.addEventListener("resize", () => {
-  if (!$("holepage").hidden) paintMap();
   if (!$("coursepage").hidden) paintThumbs();
 });
 

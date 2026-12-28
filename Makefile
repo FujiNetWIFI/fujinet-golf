@@ -69,6 +69,7 @@
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-icons              the course editor's PNG icons from its icon.svg (rsvg-convert)
 #   make editor-test               the course editor and viewer in a headless Firefox (tools/webrig.py)
+#   make touch-test                the same by finger in a headless Brave, on five sizes of screen
 #
 # src/ is platform neutral; src/platform-specific/*.h is what each platform
 # implements in src/<platform>/. The server draws every picture and every
@@ -87,7 +88,7 @@ export FUJINET_LIB
 .PHONY: nes gen-nes scenes-nes
 .PHONY: sms gen-sms scenes-sms
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
-	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test editor-icons FORCE
+	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test touch-test editor-icons FORCE
 
 server:
 	cd server && go build -o golfd ./cmd/golfd && go build -o refview ./cmd/refview
@@ -432,7 +433,18 @@ editor-icons:
 	cd $(WEBSTATIC) && sed 's/ rx="96"//' icon.svg | rsvg-convert -w 180 -h 180 -o icon-apple.png
 	cd $(WEBSTATIC) && sed -e 's/ rx="96"//' -e 's/id="art"/& transform="translate(51.2 51.2) scale(.8)"/' icon.svg | rsvg-convert -w 512 -h 512 -o icon-maskable.png
 
+# each script has a server and a library of its own, so they run at once
 editor-test: server
-	@mkdir -p build/editor-test/data
-	cd build/editor-test && (../../server/golfd -stream "" -web 127.0.0.1:19915 -data ./data > golfd.log 2>&1 & echo $$! > golfd.pid)
-	sleep 1; $(PYTHON) tools/webrig.py http://127.0.0.1:19915/ tools/webtests/smoke.py build/editor-test/shots && $(PYTHON) tools/webrig.py http://127.0.0.1:19915/view.html tools/webtests/viewer.py build/editor-test/shots; r=$$?; kill $$(cat build/editor-test/golfd.pid); rm -rf build/editor-test/data; exit $$r
+	@mkdir -p build/editor-test/shots; cd build/editor-test; \
+	one() { rm -rf data-$$1; mkdir data-$$1; \
+	  ../../server/golfd -stream "" -web 127.0.0.1:$$2 -data ./data-$$1 > golfd-$$1.log 2>&1 & pid=$$!; sleep 1; \
+	  COARSE=$$4 $(PYTHON) ../../tools/webrig.py http://127.0.0.1:$$2/$$3 ../../tools/webtests/$$1.py shots; r=$$?; \
+	  kill $$pid; rm -rf data-$$1; return $$r; }; \
+	one smoke 19915 "" "" & a=$$!; one viewer 19916 view.html "" & b=$$!; one touch 19917 "" 1 & c=$$!; \
+	bad=0; for p in $$a $$b $$c; do wait $$p || bad=1; done; exit $$bad
+
+touch-test: server
+	@rm -rf build/touch-test/data; mkdir -p build/touch-test/data; \
+	server/golfd -stream "" -web 127.0.0.1:19918 -data build/touch-test/data > build/touch-test/golfd.log 2>&1 & pid=$$!; sleep 1; \
+	timeout 90 node tools/webtests/brave.mjs http://127.0.0.1:19918/ build/touch-test/shots $(or $(BROWSER),brave); r=$$?; \
+	kill $$pid; rm -rf build/touch-test/data; exit $$r

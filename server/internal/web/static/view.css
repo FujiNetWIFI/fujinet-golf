@@ -9,7 +9,7 @@ h1 span { color: var(--dim); font-weight: normal; }
 h2 { font-size: 26px; line-height: 1.15; margin: 0; }
 p { margin: 4px 0; }
 a { color: var(--hot); }
-main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 #status { max-width: 1180px; margin: 0 auto; padding: 16px 16px 0; }
 #status.bad, #picnote { color: #ff9a86; }
 button, select, input, .button { font: inherit; color: var(--ink); background: #27303a; border: 1px solid var(--edge); border-radius: 4px; padding: 6px 11px; }
@@ -18,7 +18,8 @@ button:hover, .button:hover { background: #323d49; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0; }
-.controls label { color: var(--dim); }
+.controls label { color: var(--dim); max-width: 100%; }
+.controls select { max-width: 100%; }
 .back { display: inline-block; margin-bottom: 10px; }
 .title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 24px; }
 .title p, .hint, #where, .note { color: var(--dim); }
@@ -52,7 +53,10 @@ td.sum { background: var(--panel); font-weight: bold; }
 #where { min-height: 1.5em; font-variant-numeric: tabular-nums; }
 #key { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 #key i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
-#picture { display: block; width: 100%; min-height: 120px; background: #000; border: 1px solid var(--edge); image-rendering: pixelated; }
+#frame { overflow: hidden; background: #000; border: 1px solid var(--edge); }
+#picture { display: block; width: 100%; min-height: 120px; image-rendering: pixelated; }
+#frame, #map { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#frame.zoomed { cursor: grab; }
 #picnote { min-height: 1.5em; }
 #turning input { flex: 1 1 120px; min-width: 0; padding: 0; }
 #turned { min-width: 5.5em; color: var(--dim); }
@@ -62,4 +66,8 @@ td.sum { background: var(--panel); font-weight: bold; }
   #map { height: 62vh; }
   .course { grid-template-columns: 44px minmax(0, 1fr); }
   .course .facts { grid-column: 2; text-align: left; }
+}
+@media (pointer: coarse) {
+  button, select, input, .button { min-height: 42px; font-size: 16px; }
+  .button { display: inline-flex; align-items: center; }
 }

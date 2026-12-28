@@ -12,12 +12,16 @@ Marionette to it, and runs script.py with these in scope:
     mouse(kind, x, y)   a pointer event on the map canvas ("down", "move", "up")
     click(x, y)         down and up at canvas x, y
     drag(points)        down at the first, move through the rest, up
+    finger(kind, num, x, y)  finger num on the map ("down", "move", "up", "cancel")
+    tap(x, y), swipe(points), pinch(one, two)  with fingers; pinch takes a
+                        list of places for each of the two
     key(k)              a key press on the window
     shot(name)          a PNG of the page in out-dir
     press(css)          a real click on an element, which may open a window
     windows()           the open windows' handles
     window(handle)      go to that window; the calls above then act in it
     size(w, h)          resize the current window
+    COARSE=1 in the environment makes the browser one whose pointer is a finger.
     close()             close the current window, as its user would
 """
 import base64
@@ -79,6 +83,8 @@ def main():
         f.write(f'user_pref("marionette.port", {port});\n')
         f.write('user_pref("datareporting.policy.dataSubmissionEnabled", false);\n')
         f.write('user_pref("browser.shell.checkDefaultBrowser", false);\n')
+        if os.environ.get("COARSE"):
+            f.write('user_pref("ui.primaryPointerCapabilities", 1);\nuser_pref("ui.allPointerCapabilities", 1);\n')
     env = dict(os.environ, HOME=home, MOZ_HEADLESS="1")
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_DISPLAY", None)
@@ -127,6 +133,30 @@ def main():
                 mouse("move", *p)
             mouse("up", *points[-1])
 
+        def finger(kind, num, xpos, ypos, target="map"):
+            js("""const elem = document.getElementById(arguments[4]), rect = elem.getBoundingClientRect();
+                  elem.dispatchEvent(new PointerEvent('pointer' + arguments[0], {clientX: rect.left + arguments[2], clientY: rect.top + arguments[3],
+                      pointerId: 10 + arguments[1], pointerType: 'touch', isPrimary: arguments[1] === 0, bubbles: true}));""", kind, num, xpos, ypos, target)
+
+        def tap(xpos, ypos, target="map"):
+            finger("down", 0, xpos, ypos, target)
+            finger("up", 0, xpos, ypos, target)
+
+        def swipe(points, target="map"):
+            finger("down", 0, *points[0], target)
+            for place in points[1:]:
+                finger("move", 0, *place, target)
+            finger("up", 0, *points[-1], target)
+
+        def pinch(one, two, target="map"):
+            finger("down", 0, *one[0], target)
+            finger("down", 1, *two[0], target)
+            for left, right in zip(one[1:], two[1:]):
+                finger("move", 0, *left, target)
+                finger("move", 1, *right, target)
+            finger("up", 1, *two[-1], target)
+            finger("up", 0, *one[-1], target)
+
         def key(k, ctrl=False):
             js("window.dispatchEvent(new KeyboardEvent('keydown', {key: arguments[0], ctrlKey: arguments[1], bubbles: true}));", k, ctrl)
 
@@ -154,7 +184,7 @@ def main():
             m.cmd("WebDriver:CloseWindow", {})
 
         go(url)
-        scope = dict(press=press, windows=windows, window=window, size=size, close=close, go=go, js=js, wait=wait, mouse=mouse, click=click, drag=drag, key=key, shot=shot, url=url, out=out)
+        scope = dict(finger=finger, tap=tap, swipe=swipe, pinch=pinch, press=press, windows=windows, window=window, size=size, close=close, go=go, js=js, wait=wait, mouse=mouse, click=click, drag=drag, key=key, shot=shot, url=url, out=out)
         with open(script) as f:
             exec(compile(f.read(), script, "exec"), scope)
     finally:

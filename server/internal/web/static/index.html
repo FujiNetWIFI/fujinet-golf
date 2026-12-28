@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FujiNet Golf course editor</title>
 <link rel="stylesheet" href="editor.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <body>
 <header>
   <h1>FujiNet Golf <span>course editor</span></h1>
-  <a id="browse" href="view.html">Browse courses</a>
+  <a id="browse" href="view.html">Browse<span> courses</span></a>
   <div class="bar">
     <button id="new" title="Start a new course">New</button>
     <button id="open" title="Start from a published course">Open&hellip;</button>
@@ -39,6 +39,7 @@
       <button data-tool="pin" title="Place the pin (on a green)">Pin</button>
       <button data-tool="look" title="Preview the view from a spot (L)">Look</button>
     </div>
+    <div id="options">
     <div id="shapeopts" class="opts">
       <h3>Ground</h3>
       <div class="grounds">
@@ -65,12 +66,20 @@
       <div class="row"><button id="del" title="Delete (Del)">Delete</button></div>
     </div>
     <p class="hint" id="hint"></p>
+    </div>
   </aside>
   <section id="stage">
     <canvas id="map"></canvas>
     <div id="coords"></div>
+    <div id="drawing" hidden>
+      <button id="finish" class="go" title="Close the outline (Enter)">Finish</button>
+      <button id="cancel" title="Drop the outline (Esc)">Cancel</button>
+    </div>
+    <button id="fit" title="Show the whole hole">Fit</button>
   </section>
   <aside id="side">
+    <button id="shut">Close</button>
+    <section data-part="course">
     <h2>Course</h2>
     <label>Name <input id="cname" maxlength="16" spellcheck="false"></label>
     <label>Author <input id="cauthor" maxlength="8" spellcheck="false"></label>
@@ -82,6 +91,8 @@
       <button id="holeup" title="Move this hole earlier">&#9664;</button>
       <button id="holedown" title="Move this hole later">&#9654;</button>
     </div>
+    </section>
+    <section data-part="hole">
     <h2>Hole <span id="holeno">1</span></h2>
     <div class="grid">
       <label>Par <select id="par"><option>3</option><option>4</option><option>5</option></select></label>
@@ -91,6 +102,8 @@
       <label>Green falls toward <input type="number" id="sdir" min="0" max="359" step="15">&deg;</label>
       <label>by <input type="number" id="spct" min="0" max="4" step="0.5">%</label>
     </div>
+    </section>
+    <section data-part="preview">
     <h2 class="split">Preview <button id="detach" title="Show the preview in a window of its own">Detach</button></h2>
     <div class="row">
       <select id="pas"></select>
@@ -98,10 +111,16 @@
     </div>
     <img id="preview" alt="How the machine draws this hole">
     <p id="away" class="away" hidden>In its own window</p>
+    </section>
     <p id="status" class="status"></p>
     <p id="link" class="link"></p>
   </aside>
 </main>
+<nav id="tabs">
+  <button data-tab="course">Course</button>
+  <button data-tab="hole">Hole</button>
+  <button data-tab="preview">Preview</button>
+</nav>
 <dialog id="opendlg">
   <h2>Start from a published course</h2>
   <p>You get a copy to change; saving it makes a new course of your own.</p>
@@ -116,6 +135,7 @@
 </dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script src="hole.js"></script>
+<script src="touch.js"></script>
 <script src="editor.js"></script>
 </body>
 </html>
