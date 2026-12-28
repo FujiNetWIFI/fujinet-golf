@@ -423,7 +423,9 @@ replaces it for new rounds and never changes a round being played.
 
 A game server elsewhere follows a library with `golfd -library
 http://host:9915/`. `golfd -hide NUM` (with `-data`) takes a course off the
-list. The format is in `server/internal/course/course.go`; the two courses
+list, and it keeps its number; `server/delete-course.sh` (on the editor's
+host) deletes courses, and their numbers go to the next ones published. The
+format is in `server/internal/course/course.go`; the two courses
 every server has are in `server/courses/` (drafts made by
 `tools/mkcourse.py`).
 

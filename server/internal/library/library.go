@@ -67,7 +67,6 @@ type Library struct {
 	entries map[int]*game.Entry
 	infos   map[int]Info
 	raw     map[int][]byte
-	next    int
 }
 
 var (
@@ -79,7 +78,7 @@ var (
 // Open loads the built-in courses and those in dir (made if missing; ""
 // keeps everything in memory).
 func Open(dir string) (*Library, error) {
-	l := &Library{dir: dir, recs: map[string]*Record{}, entries: map[int]*game.Entry{}, infos: map[int]Info{}, raw: map[int][]byte{}, next: FirstNum}
+	l := &Library{dir: dir, recs: map[string]*Record{}, entries: map[int]*game.Entry{}, infos: map[int]Info{}, raw: map[int][]byte{}}
 	for i, name := range courses.Order {
 		b, err := courses.FS.ReadFile(name)
 		if err != nil {
@@ -111,9 +110,6 @@ func Open(dir string) (*Library, error) {
 			return nil, fmt.Errorf("%s: not a course record", f)
 		}
 		l.recs[r.ID] = &r
-		if r.Num >= l.next {
-			l.next = r.Num + 1
-		}
 		if r.Num > 0 && !r.Hidden && len(r.Public) > 0 {
 			c, err := course.Parse(r.Public)
 			if err != nil {
@@ -246,6 +242,20 @@ func (l *Library) Save(id, key string, draft []byte) error {
 	return l.save(r)
 }
 
+// free is the lowest number no course has: a deleted course's is given
+// again, a hidden one's is not. l.mu is held.
+func (l *Library) free() int {
+	used := map[int]bool{}
+	for _, rec := range l.recs {
+		used[rec.Num] = true
+	}
+	num := FirstNum
+	for used[num] {
+		num++
+	}
+	return num
+}
+
 // Publish makes a course's working copy the version rooms play, if it is
 // playable (Vet). It keeps its number; the first time, it is given one.
 func (l *Library) Publish(id, key string) (num, version int, err error) {
@@ -266,8 +276,7 @@ func (l *Library) Publish(id, key string) (num, version int, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if r.Num == 0 {
-		r.Num = l.next
-		l.next++
+		r.Num = l.free()
 	}
 	r.Version++
 	r.Public, r.Updated, r.Hidden = draft, time.Now().UTC(), false
@@ -381,7 +390,8 @@ func (l *Library) Follow(url string, every time.Duration, stop <-chan struct{}, 
 			l.mu.Lock()
 			have, ok := l.infos[in.Num]
 			l.mu.Unlock()
-			if ok && have.Version == in.Version {
+			// (the time too: a deleted course's number may be another's now)
+			if ok && have.Version == in.Version && have.Updated.Equal(in.Updated) {
 				continue
 			}
 			var raw []byte
