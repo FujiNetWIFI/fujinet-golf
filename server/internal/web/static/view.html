@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FujiNet Golf courses</title>
+<link rel="stylesheet" href="view.css">
+</head>
+<body>
+<header>
+  <h1><a href="#">FujiNet Golf <span>courses</span></a></h1>
+  <a href="./">Course editor</a>
+</header>
+<p id="status" role="status" hidden></p>
+
+<main id="listpage" hidden>
+  <div class="controls">
+    <label>Search <input id="search" type="search" placeholder="Name, author or number" spellcheck="false"></label>
+    <label>Sort by <select id="sort"><option value="num">Number</option><option value="name">Name</option><option value="new">Newest</option></select></label>
+  </div>
+  <div id="courselist"></div>
+</main>
+
+<main id="coursepage" hidden>
+  <a class="back" href="#">All courses</a>
+  <div class="title">
+    <div><h2 id="cname"></h2><p id="cinfo"></p></div>
+    <p class="number"><span>Course number</span><strong id="cnum"></strong></p>
+  </div>
+  <div class="controls">
+    <a class="button" id="copy">Copy to the editor</a>
+    <button id="download">Download JSON</button>
+  </div>
+  <div class="scroll" id="card"></div>
+  <div id="thumbs"></div>
+</main>
+
+<main id="holepage" hidden>
+  <a class="back" id="toCourse"></a>
+  <div class="title">
+    <div><h2 id="hname"></h2><p id="hinfo"></p></div>
+    <div class="controls">
+      <button id="prev">Previous hole</button>
+      <button id="next">Next hole</button>
+    </div>
+  </div>
+  <div class="hole">
+    <section>
+      <canvas id="map" aria-label="The hole from above: click to stand somewhere"></canvas>
+      <p id="where"></p>
+      <div id="key"></div>
+    </section>
+    <section>
+      <div class="controls">
+        <label>Machine <select id="machine"></select></label>
+        <label>View <select id="kind"><option value="view">Golfer's eye</option><option value="putt">Putt</option><option value="map">Map</option></select></label>
+      </div>
+      <img id="picture" alt="">
+      <p id="picnote" role="status"></p>
+      <div class="controls" id="turning">
+        <button id="left" title="Turn 15 degrees left">Turn left</button>
+        <input type="range" id="turn" min="-180" max="180" step="5" value="0" aria-label="Turn, degrees right of the pin">
+        <button id="right" title="Turn 15 degrees right">Turn right</button>
+        <output id="turned"></output>
+      </div>
+      <div class="controls">
+        <button id="ahead">Face the pin</button>
+        <button id="totee">Back to the tee</button>
+      </div>
+      <p class="hint">Click the map to stand there. The left and right arrow keys change the hole. This page's address keeps the view: copy it to share.</p>
+    </section>
+  </div>
+</main>
+<script src="hole.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

@@ -77,6 +77,12 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 			return img
 		}
 	}
+	if shape := osiShape(as); shape != nil {
+		// the Challenger 1P's own characters
+		if img := osiPicture(shape, screen, s); img != nil {
+			return img
+		}
+	}
 	if tele, ok := Vcs(as); ok {
 		// the TIA's own picture: the planes' rows, its colours, the pin and the ball
 		if img := vcsPicture(s, tele, tall); img != nil {

@@ -1,9 +1,9 @@
 // FujiNet Golf course editor. No framework, no build step: one canvas, the
 // course as plain JSON, and the server for everything that must agree with
-// the game (the checks, the previews, the library).
+// the game (the checks, the previews, the library). How a hole is drawn is
+// hole.js, which the course viewer shares.
 "use strict";
 
-const COLORS = { rough: "#2e7a28", fairway: "#58b040", green: "#98d860", sand: "#e8d08c", water: "#2850c0" };
 const LIMITS = { minW: 60, maxW: 500, minL: 60, maxL: 800, maxPts: 200, maxShapes: 64, maxTrees: 250, maxHoles: 18 };
 const $ = (id) => document.getElementById(id);
 const canvas = $("map");
@@ -73,8 +73,6 @@ function tidy(c) {
   return c;
 }
 
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
 function commit() {
   // call before changing the course: remembers it for undo
   undo.push(JSON.stringify({ course, cur }));
@@ -109,44 +107,6 @@ function later(name, fn, ms) {
 
 // ---- geometry ------------------------------------------------------------
 
-// The server's rounding of an outline (course.roundOff): the same steps, so
-// what is drawn here is what is played.
-function roundOff(pts) {
-  const n = pts.length, out = [];
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    let steps = Math.floor(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2) + 1;
-    steps = Math.max(2, Math.min(16, steps));
-    for (let k = 0; k < steps; k++) {
-      const t = k / steps, t2 = t * t, t3 = t2 * t;
-      out.push([
-        0.5 * (2 * p1[0] + (p2[0] - p0[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (3 * p1[0] - p0[0] - 3 * p2[0] + p3[0]) * t3),
-        0.5 * (2 * p1[1] + (p2[1] - p0[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * t3),
-      ]);
-    }
-  }
-  return out;
-}
-
-function outline(s) { return s.s ? roundOff(s.p) : s.p; }
-
-function inside(poly, x, y) {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    if ((poly[i][1] > y) !== (poly[j][1] > y) && x < (poly[j][0] - poly[i][0]) * (y - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c;
-  }
-  return c;
-}
-
-function groundAt(h, x, y) {
-  for (let i = h.shapes.length - 1; i >= 0; i--) if (inside(outline(h.shapes[i]), x, y)) return h.shapes[i].k;
-  return "rough";
-}
-
-function crown(t) { // a tree's crown radius, as the server has it
-  return [0.34, 0.24, 0.7][t[2]] * t[3];
-}
-
 // Ramer-Douglas-Peucker: a freehand line as few points.
 function simplify(pts, tol) {
   if (pts.length < 3) return pts;
@@ -163,68 +123,20 @@ function simplify(pts, tol) {
 
 // ---- drawing -------------------------------------------------------------
 
-function toScreen(p) { return [view.x + p[0] * view.k, view.y + (hole().l - p[1]) * view.k]; }
-function toWorld(sx, sy) { return [(sx - view.x) / view.k, hole().l - (sy - view.y) / view.k]; }
-
-function fitView() {
-  const h = hole(), w = canvas.clientWidth, t = canvas.clientHeight;
-  view.k = Math.min((w - 40) / h.w, (t - 40) / h.l);
-  view.x = (w - h.w * view.k) / 2;
-  view.y = (t - h.l * view.k) / 2;
-}
-
-function path(pts) {
-  ctx.beginPath();
-  pts.forEach((p, i) => { const s = toScreen(p); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
-  ctx.closePath();
-}
+function toScreen(p) { return onMap(hole(), view, p); }
+function toWorld(sx, sy) { return offMap(hole(), view, sx, sy); }
+function fitView() { view = fitHole(hole(), canvas.clientWidth, canvas.clientHeight, 20); }
 
 function draw() {
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, t = canvas.clientHeight;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(t * dpr)) {
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(t * dpr);
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#0d1a12";
-  ctx.fillRect(0, 0, w, t);
+  wipe(canvas, ctx);
   const h = hole();
-  const o = toScreen([0, h.l]);
-  ctx.fillStyle = COLORS.rough;
-  ctx.fillRect(o[0], o[1], h.w * view.k, h.l * view.k);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(o[0], o[1], h.w * view.k, h.l * view.k); ctx.clip();
-  h.shapes.forEach((s) => { path(outline(s)); ctx.fillStyle = COLORS[s.k]; ctx.fill(); });
-  ctx.restore();
-  // a 50-yard grid
-  ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 1; ctx.beginPath();
-  for (let x = 50; x < h.w; x += 50) { const a = toScreen([x, 0]), b = toScreen([x, h.l]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-  for (let y = 50; y < h.l; y += 50) { const a = toScreen([0, y]), b = toScreen([h.w, y]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-  ctx.stroke();
-  ctx.strokeStyle = "#ffffff50"; ctx.strokeRect(o[0], o[1], h.w * view.k, h.l * view.k);
-
-  h.trees.forEach((tr, i) => {
-    const s = toScreen(tr), r = Math.max(2, crown(tr) * view.k);
-    ctx.beginPath();
-    if (tr[2] === 1) { ctx.moveTo(s[0], s[1] - r * 1.2); ctx.lineTo(s[0] + r, s[1] + r * 0.8); ctx.lineTo(s[0] - r, s[1] + r * 0.8); ctx.closePath(); }
-    else ctx.arc(s[0], s[1], r, 0, 7);
-    ctx.fillStyle = tr[2] === 1 ? "#0c3820" : tr[2] === 2 ? "#3f6a2a" : "#1c5c30";
-    ctx.fill();
-    if (sel && sel.type === "tree" && sel.i === i) { ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke(); }
-  });
-
-  // the line of play, the tee, the pin
-  const tee = toScreen(h.tee), pin = toScreen(h.pin);
-  ctx.strokeStyle = "#ffffff38"; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(tee[0], tee[1]); ctx.lineTo(pin[0], pin[1]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1;
-  ctx.fillRect(tee[0] - 5, tee[1] - 3, 10, 6); ctx.strokeRect(tee[0] - 5, tee[1] - 3, 10, 6);
-  ctx.beginPath(); ctx.moveTo(pin[0], pin[1]); ctx.lineTo(pin[0], pin[1] - 16); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(pin[0], pin[1] - 16); ctx.lineTo(pin[0] + 10, pin[1] - 12); ctx.lineTo(pin[0], pin[1] - 8); ctx.fillStyle = "#e03020"; ctx.fill();
-  ctx.beginPath(); ctx.arc(pin[0], pin[1], 2, 0, 7); ctx.fillStyle = "#000"; ctx.fill();
-
+  paintHole(ctx, h, view);
+  if (sel && sel.type === "tree" && h.trees[sel.i]) {
+    treePath(ctx, h, view, h.trees[sel.i]); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
+  }
   if (sel && sel.type === "shape" && h.shapes[sel.i]) {
     const s = h.shapes[sel.i];
-    path(outline(s)); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
+    tracePath(ctx, h, view, outline(s)); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
     s.p.forEach((p, i) => {
       const q = toScreen(p);
       ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, 7);
@@ -238,13 +150,7 @@ function draw() {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
     if (!free) drawing.forEach((p, i) => { const q = toScreen(p); ctx.beginPath(); ctx.arc(q[0], q[1], i ? 4 : 6, 0, 7); ctx.fillStyle = COLORS[ground]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.stroke(); });
   }
-  if (spot) {
-    const q = toScreen(spot), a = Math.atan2(pin[0] - q[0], -(pin[1] - q[1]));
-    ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(a);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-11, -26); ctx.lineTo(11, -26); ctx.closePath();
-    ctx.fillStyle = "#ffd24a55"; ctx.fill(); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-    ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, 7); ctx.fillStyle = "#ffd24a"; ctx.fill();
-  }
+  if (spot) paintSpot(ctx, h, view, spot, 0);
 }
 
 // ---- the panels ----------------------------------------------------------
@@ -268,7 +174,7 @@ function refresh() {
   if ($("hl") !== document.activeElement) $("hl").value = h.l;
   if ($("sdir") !== document.activeElement) $("sdir").value = h.slope ? h.slope.dir : 0;
   if ($("spct") !== document.activeElement) $("spct").value = h.slope ? h.slope.pct : 0;
-  $("yards").textContent = Math.round(Math.hypot(h.pin[0] - h.tee[0], h.pin[1] - h.tee[1]));
+  $("yards").textContent = holeYards(h);
   document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
   document.querySelectorAll("[data-ground]").forEach((b) => b.classList.toggle("on", b.dataset.ground === ground));
   $("shapeopts").classList.toggle("show", tool === "shape");
@@ -721,6 +627,17 @@ async function start() {
   }
   let kept = null;
   try { kept = JSON.parse(localStorage.getItem("fujinet-golf-course")); } catch (e) { /* nothing kept */ }
+  const copy = /^#copy=(\d+)$/.exec(location.hash); // the viewer's "Copy to the editor"
+  if (copy) {
+    const mine = kept && kept.holes && JSON.stringify(kept) !== JSON.stringify(newCourse());
+    if (!mine || confirm("Start a copy of course " + copy[1] + "? It replaces the course open in this browser, " + (kept.name || "unnamed") + ", unless you have its edit link or a file of it.")) {
+      try {
+        load(await api("GET", "api/courses/" + copy[1]), true);
+        say("A copy of course " + copy[1] + ". Saving it makes a new course of your own.");
+        return;
+      } catch (e) { say("Course " + copy[1] + " did not open: " + e.message, "bad"); }
+    }
+  }
   load(kept && kept.holes ? kept : newCourse(), true);
 }
 

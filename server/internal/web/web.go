@@ -1,6 +1,7 @@
 // Package web serves the course editor and the course library over HTTP:
 //
 //	GET  /                          the editor
+//	GET  /view.html                 the viewer: every published course and hole
 //	GET  /api/courses               the published courses
 //	GET  /api/courses/{num}         one of them, as a course's JSON
 //	GET  /api/presets               the machines a preview can be drawn as
@@ -275,14 +276,23 @@ var presetLabels = map[string]string{
 	"a2hgr": "Apple II (hi-res)", "a2mono": "Apple II (hi-res, one-colour screen)", "a2dhgr": "Apple II (double hi-res)", "a2gs": "Apple IIgs",
 	"atari": "Atari 8-bit / 5200", "mono": "Monochrome bitmap", "intv": "Intellivision",
 	"zx": "ZX Spectrum", "nes": "NES", "sms": "Sega Master System", "atari7800": "Atari 7800", "vcs": "Atari 2600 (playfield)", "blocks": "Block graphics, 1 bit",
-	"chf": "Fairchild Channel F", "arcadia": "Emerson Arcadia 2001", "o2": "Odyssey 2",
+	"chf": "Fairchild Channel F", "arcadia": "Emerson Arcadia 2001", "o2": "Odyssey 2 / Videopac",
 	"coco2": "Color Computer 1/2", "coco3": "Color Computer 3",
-	"cga": "IBM PC (CGA)", "pcjr": "IBM PCjr / Tandy 1000", "vga": "IBM PC (VGA / MCGA)",
+	"tms": "Coleco Adam / ColecoVision", "astro": "Bally Astrocade", "studio2": "RCA Studio II", "h19": "Heathkit H89",
+	"osi24": "OSI Challenger 1P (24x24)", "osi48": "OSI Challenger 1P (48x12)",
+	"vcspal": "Atari 2600 (playfield, PAL)",
+	"cga":    "IBM PC (CGA)", "pcjr": "IBM PCjr / Tandy 1000", "vga": "IBM PC (VGA / MCGA)",
 }
 
 func presets() []Preset {
 	var out []Preset
 	for name, cp := range project.Presets {
+		if name == "o2pal" {
+			continue // the same picture as o2's, at fifty frames
+		}
+		if !look.Ready(name) {
+			continue // its picture needs a character ROM this server has not got
+		}
 		out = append(out, Preset{name, presetLabels[name], cp.W, cp.H})
 	}
 	sort.Slice(out, func(a, b int) bool {
@@ -316,7 +326,7 @@ func preview(b []byte) ([]byte, error) {
 		return nil, err
 	}
 	cp, ok := project.Presets[req.As]
-	if !ok {
+	if !ok || !look.Ready(req.As) {
 		return nil, fmt.Errorf("no machine called %q", req.As)
 	}
 	ball := h.Tee

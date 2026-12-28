@@ -9,6 +9,7 @@
 <body>
 <header>
   <h1>FujiNet Golf <span>course editor</span></h1>
+  <a id="browse" href="view.html">Browse courses</a>
   <div class="bar">
     <button id="new" title="Start a new course">New</button>
     <button id="open" title="Start from a published course">Open&hellip;</button>
@@ -103,6 +104,7 @@
   <div class="row"><button id="openclose">Cancel</button></div>
 </dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
+<script src="hole.js"></script>
 <script src="editor.js"></script>
 </body>
 </html>

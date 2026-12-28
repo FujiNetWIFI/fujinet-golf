@@ -7,11 +7,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
 	"fujigolf/courses"
 	"fujigolf/internal/library"
+	"fujigolf/internal/look"
+	"fujigolf/internal/project"
 )
 
 type site struct {
@@ -204,5 +207,71 @@ func TestLimits(t *testing.T) {
 	}
 	if code, _ := s.do("POST", "/api/drafts", bytes.Repeat([]byte("x"), library.MaxDraft+5000)); code != 413 && code != 429 {
 		t.Errorf("a huge draft: %d", code)
+	}
+}
+
+// TestViewer: the course viewer and what it loads are served, also below
+// another path (a proxy's), where every address in them must be relative.
+func TestViewer(t *testing.T) {
+	lib, _ := library.Open("")
+	mux := http.NewServeMux()
+	mux.Handle("/golf/", http.StripPrefix("/golf", Handler(lib)))
+	here := &site{t, httptest.NewServer(mux)}
+	defer here.srv.Close()
+	for _, name := range []string{"view.html", "view.css", "view.js", "hole.js", "editor.js", "api/courses", "api/presets"} {
+		if code, _ := here.do("GET", "/golf/"+name, nil); code != 200 {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	rooted := regexp.MustCompile(`(?:href|src)="/|["'` + "`" + `]/?/api/|["'` + "`" + `]/golf`)
+	for _, name := range []string{"", "view.html", "view.js", "editor.js"} {
+		_, text := here.do("GET", "/golf/"+name, nil)
+		if found := rooted.Find(text); found != nil {
+			t.Errorf("%q has an address that is not relative: %s", name, found)
+		}
+	}
+}
+
+// TestEveryMachine: each machine has a name of its own and draws the
+// golfer's eye, turned too, and no two machines' pictures are the same
+// (one that fell back to another's look would be).
+func TestEveryMachine(t *testing.T) {
+	raw, _ := courses.FS.ReadFile("sio-springs.json")
+	var crs struct {
+		Holes []json.RawMessage `json:"holes"`
+	}
+	if err := json.Unmarshal(raw, &crs); err != nil {
+		t.Fatal(err)
+	}
+	ready := map[string]bool{}
+	labels, seen := map[string]string{}, map[string]string{}
+	for _, one := range presets() {
+		ready[one.Name] = true
+		if one.Label == "" || labels[one.Label] != "" {
+			t.Errorf("%s: label %q (also %q)", one.Name, one.Label, labels[one.Label])
+		}
+		labels[one.Label] = one.Name
+		var last []byte
+		for _, turn := range []int{0, 30} {
+			req, _ := json.Marshal(map[string]any{"hole": crs.Holes[0], "as": one.Name, "kind": "view", "at": []float64{82, 200}, "turn": turn})
+			pic, err := preview(req)
+			if err != nil {
+				t.Fatalf("%s: %v", one.Name, err)
+			}
+			if bytes.Equal(pic, last) {
+				t.Errorf("%s: turning changed nothing", one.Name)
+			}
+			if same := seen[string(pic)]; same != "" {
+				t.Errorf("%s draws what %s draws", one.Name, same)
+			}
+			last, seen[string(pic)] = pic, one.Name
+		}
+	}
+	for name := range project.Presets {
+		if !ready[name] && name != "o2pal" && !look.H19(name) && !strings.HasPrefix(name, "osi") {
+			t.Errorf("%s is not offered", name)
+		} else if !ready[name] && name != "o2pal" {
+			t.Logf("%s: not drawn here, no character ROM", name)
+		}
 	}
 }

@@ -401,8 +401,16 @@ The course editor is at <https://apps.irata.online/golf/>: what is
 published there can be played in the rooms on fujinet.online a minute
 later (a host types the course's number in the waiting room).
 
+The course viewer is at <https://apps.irata.online/golf/view.html>: every
+published course, its scorecard, and each hole from above and in
+perspective, as any of the machines draws it, from the tee or wherever you
+click. The address keeps the view, to share it (`view.html#102/3` is course
+102's third hole).
+
 `golfd -web :9915 -data ./data` serves an editor of your own at
-`http://host:9915/`.
+`http://host:9915/`. (the viewer is its `view.html`; the H89's
+and the Challenger 1P's pictures need their character ROMs, which
+`H19_FONT` and `OSI_CHARROM` name).
 Draw ground (fairway, green, sand, water; everything else is rough) as
 shapes, plant trees, place the tee and the pin, set par and the green's
 fall. The preview is the server's own renderer: pick a machine and see the
@@ -493,7 +501,8 @@ defaults to `us`.
   client's display), scripts within a pixel of the true flight, whole rounds
   over TCP, the library and the editor's API.
 - `make editor-test`: the editor in a headless Firefox (draw, plant, undo,
-  preview, save, test play, publish, reopen).
+  preview, save, test play, publish, reopen), then the viewer (list, search,
+  a course, a hole, every machine's picture, a shared address).
 - `make fixture && make atari TEST=1 && tools/atarisim/refcheck.py`: the
   Atari's picture memory against the server's reference, pixel for pixel
   (0 is the gate), and a drive's script played to its end.

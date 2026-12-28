@@ -67,7 +67,7 @@
 #                                  the dev rooms listed)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
-#   make editor-test               the course editor in a headless Firefox (tools/webrig.py)
+#   make editor-test               the course editor and viewer in a headless Firefox (tools/webrig.py)
 #
 # src/ is platform neutral; src/platform-specific/*.h is what each platform
 # implements in src/<platform>/. The server draws every picture and every
@@ -428,4 +428,4 @@ fixture:
 editor-test: server
 	@mkdir -p build/editor-test/data
 	cd build/editor-test && (../../server/golfd -stream "" -web 127.0.0.1:19915 -data ./data > golfd.log 2>&1 & echo $$! > golfd.pid)
-	sleep 1; $(PYTHON) tools/webrig.py http://127.0.0.1:19915/ tools/webtests/smoke.py build/editor-test/shots; r=$$?; kill $$(cat build/editor-test/golfd.pid); rm -rf build/editor-test/data; exit $$r
+	sleep 1; $(PYTHON) tools/webrig.py http://127.0.0.1:19915/ tools/webtests/smoke.py build/editor-test/shots && $(PYTHON) tools/webrig.py http://127.0.0.1:19915/view.html tools/webtests/viewer.py build/editor-test/shots; r=$$?; kill $$(cat build/editor-test/golfd.pid); rm -rf build/editor-test/data; exit $$r

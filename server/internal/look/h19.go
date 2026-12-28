@@ -2,6 +2,7 @@ package look
 
 import (
 	"image"
+	"sync"
 
 	"fujigolf/internal/h19"
 	"fujigolf/internal/proto"
@@ -16,14 +17,11 @@ func H19(as string) bool { return as == "h19" }
 var (
 	h19Font *h19.Font
 	H19Err  error
-	h19Read bool
+	h19Once sync.Once
 )
 
 func H19Font() *h19.Font {
-	if !h19Read {
-		h19Font, H19Err = h19.LoadFont()
-		h19Read = true
-	}
+	h19Once.Do(func() { h19Font, H19Err = h19.LoadFont() })
 	return h19Font
 }
 

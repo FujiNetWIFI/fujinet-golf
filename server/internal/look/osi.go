@@ -5,8 +5,11 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 
 	"fujigolf/internal/osi"
+	"fujigolf/internal/proto"
 	"fujigolf/internal/view"
 )
 
@@ -58,4 +61,62 @@ func OsiPaint(scr *osi.Screen, rom []byte) *image.RGBA {
 		}
 	}
 	return img
+}
+
+// osiShape is the Challenger 1P screen `as` names (nil: another machine).
+func osiShape(as string) *osi.Shape {
+	if name, ok := strings.CutPrefix(as, "osi"); ok {
+		return osi.ShapeNamed(name)
+	}
+	return nil
+}
+
+// osiFont is OsiROM, read once (nil: this machine has none).
+var osiFont = sync.OnceValue(func() []byte {
+	rom, err := OsiROM()
+	if err != nil || len(rom) < 256*8 {
+		return nil
+	}
+	return rom
+})
+
+// osiPicture is the picture's rows alone, the pin and the ball on it, in
+// the look called style (the first when there is none by that name).
+func osiPicture(shape *osi.Shape, style string, scene *view.Scene) *image.RGBA {
+	rom := osiFont()
+	if rom == nil {
+		return nil
+	}
+	set := osi.LookNamed(style)
+	if set == nil {
+		set = &osi.Looks[0]
+	}
+	scr := osi.NewScreen(shape, set.Color)
+	OsiScene(scr, set, scene)
+	if scene.PinH > 0 {
+		scr.Pin(scene.PinX, scene.PinY, scene.PinH)
+	}
+	if scene.BallX >= 0 {
+		size := 2
+		if scene.Kind == proto.SkMap {
+			size = 1
+		}
+		scr.Ball(scene.BallX, scene.BallY, size)
+	}
+	high := 576 / shape.Rows
+	whole := OsiPaint(scr, rom)
+	return whole.SubImage(image.Rect(0, shape.PicRow*high, 768, (shape.PicRow+shape.PicRws)*high)).(*image.RGBA)
+}
+
+// Ready says whether this machine can draw `as` as it looks: the H89's and
+// the Challenger 1P's pictures are their own character ROMs', which are not
+// in this repository (H19_FONT and OSI_CHARROM name them).
+func Ready(as string) bool {
+	if H19(as) {
+		return H19Font() != nil
+	}
+	if osiShape(as) != nil {
+		return osiFont() != nil
+	}
+	return true
 }
