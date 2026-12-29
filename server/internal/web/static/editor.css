@@ -46,7 +46,9 @@ aside label input:not([type=checkbox]):not([type=range]):not([type=number]) { wi
 #holes { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin: 8px 0 4px; }
 #holes button { padding: 3px 0; }
 #holes button.bad { border-color: #c0503c; }
-#preview { width: 100%; image-rendering: pixelated; background: #000; border: 1px solid var(--edge); min-height: 60px; display: block; }
+#frame { overflow: hidden; background: #000; border: 1px solid var(--edge); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#frame.zoomed, #frame.camera { cursor: grab; }
+#preview { width: 100%; image-rendering: pixelated; min-height: 60px; display: block; }
 #preview[hidden] { display: none; }
 .split { display: flex; justify-content: space-between; align-items: center; }
 .split button { padding: 1px 8px; letter-spacing: normal; text-transform: none; }
@@ -58,6 +60,7 @@ aside label input:not([type=checkbox]):not([type=range]):not([type=number]) { wi
 .link { color: var(--dim); font-size: 12px; word-break: break-all; }
 .link a { color: var(--hot); }
 .hint { color: var(--dim); font-size: 12px; margin-top: 14px; }
+#side .hint { margin: 6px 0 0; }
 dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; max-width: 520px; width: 90%; }
 dialog::backdrop { background: #000a; }
 #courselist { max-height: 50vh; overflow-y: auto; display: grid; gap: 4px; }

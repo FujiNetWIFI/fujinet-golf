@@ -175,6 +175,7 @@ function update() {
   $("totee").disabled = !look.at;
   $("where").textContent = look.at ? describe(look.at, "Standing ") : "Standing on the tee.";
   paintMap();
+  snap.hold();
   picture();
 }
 
@@ -199,36 +200,23 @@ function paintMap() {
   ctx.font = "12px system-ui, sans-serif"; ctx.fillText(yards + " yards", 18 + long, tall);
 }
 
-let asked = 0, pending = 0, shown = "";
-// picture asks for the machine's picture, a moment after the last change.
-function picture() {
-  const mine = ++asked;
-  clearTimeout(pending);
-  pending = setTimeout(async () => {
-    const body = { hole: hole(), as: look.as, kind: look.kind };
-    if (look.kind === "view") body.turn = look.turn;
-    // a putt starts on the green: from elsewhere, the server's own spot
-    if (look.at && (look.kind !== "putt" || groundAt(hole(), look.at[0], look.at[1]) === "green")) body.at = look.at;
-    for (let tries = 0; ; tries++) {
-      try {
-        const blob = await (await ask("api/preview", body)).blob();
-        if (mine !== asked) return;
-        if (shown) URL.revokeObjectURL(shown);
-        shown = URL.createObjectURL(blob);
-        $("picture").src = shown;
-        const machine = machines.find((one) => one.name === look.as);
-        $("picture").alt = "Hole " + (cur + 1) + " as drawn by: " + (machine ? machine.label : look.as);
-        $("picnote").textContent = "";
-        return;
-      } catch (err) {
-        if (mine !== asked) return;
-        if (err.code !== 429 || tries > 4) { $("picnote").textContent = "No picture: " + err.message; return; }
-        await new Promise((done) => setTimeout(done, 700));
-        if (mine !== asked) return;
-      }
-    }
-  }, 120);
-}
+let shown = "";
+// picture asks for the machine's picture of what is looked at now.
+const picture = makeFilm(async () => {
+  const body = { hole: hole(), as: look.as, kind: look.kind };
+  if (look.kind === "view") body.turn = look.turn;
+  // a putt starts on the green: from elsewhere, the server's own spot
+  if (look.at && (look.kind !== "putt" || groundAt(hole(), look.at[0], look.at[1]) === "green")) body.at = look.at;
+  const machine = machines.find((one) => one.name === look.as);
+  const alt = "Hole " + (cur + 1) + " as drawn by: " + (machine ? machine.label : look.as);
+  return { blob: await (await ask("api/preview", body)).blob(), alt };
+}, ({ blob, alt }) => {
+  if (shown) URL.revokeObjectURL(shown);
+  shown = URL.createObjectURL(blob);
+  $("picture").src = shown;
+  $("picture").alt = alt;
+  $("picnote").textContent = "";
+}, (err) => { $("picnote").textContent = "No picture: " + err.message; });
 
 // address is the page's address for a hole as it is being looked at.
 function address(num) {
@@ -260,14 +248,24 @@ $("totee").onclick = () => change({ at: null, turn: 0 });
 
 // how far the map and the picture are zoomed
 const near = makeZoom(canvas, 16, () => { if (course && !$("holepage").hidden) paintMap(); }, true);
-const snap = zoomPicture($("frame"), $("picture"), true);
+const snap = zoomPicture($("frame"), $("picture"), true, makeCamera({
+  ready: () => look.kind === "view",
+  where: () => ({ hole: hole(), at: standing(), turn: look.turn }),
+  go(at, turn) { look.at = at; look.turn = turn; update(); },
+  done() { history.replaceState(null, "", address(cur)); }, // not at each step: Safari allows a hundred in thirty seconds
+}));
 
-function under(event) {
-  const rect = canvas.getBoundingClientRect(), one = hole();
-  const spot = offMap(one, box, event.clientX - rect.left, event.clientY - rect.top);
+function spotAt(at) {
+  const one = hole(), spot = offMap(one, box, at[0], at[1]);
   return spot[0] < 0 || spot[1] < 0 || spot[0] > one.w || spot[1] > one.l ? null : spot.map((val) => Math.round(val * 10) / 10);
 }
-canvas.addEventListener("click", (event) => { if (near.moved) return; const spot = under(event); if (spot) change({ at: spot, turn: 0 }); });
+function under(event) {
+  const rect = canvas.getBoundingClientRect();
+  return spotAt([event.clientX - rect.left, event.clientY - rect.top]);
+}
+function stand(spot) { if (spot) change({ at: spot, turn: 0 }); }
+canvas.addEventListener("click", (event) => { if (!near.moved && !near.finger) stand(under(event)); });
+near.onTap = (at) => stand(spotAt(at)); // Chromium sends no click after some taps
 canvas.addEventListener("mousemove", (event) => { const spot = under(event); if (spot) $("where").textContent = describe(spot, ""); });
 canvas.addEventListener("mouseleave", () => { $("where").textContent = look.at ? describe(look.at, "Standing ") : "Standing on the tee."; });
 

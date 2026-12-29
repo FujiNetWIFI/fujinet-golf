@@ -56,7 +56,7 @@ td.sum { background: var(--panel); font-weight: bold; }
 #frame { overflow: hidden; background: #000; border: 1px solid var(--edge); }
 #picture { display: block; width: 100%; min-height: 120px; image-rendering: pixelated; }
 #frame, #map { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#frame.zoomed { cursor: grab; }
+#frame.zoomed, #frame.camera { cursor: grab; }
 #picnote { min-height: 1.5em; }
 #turning input { flex: 1 1 120px; min-width: 0; padding: 0; }
 #turned { min-width: 5.5em; color: var(--dim); }

@@ -61,7 +61,15 @@ async function open(name, [width, height]) {
     writeFileSync(join(out, name + "-" + what + ".png"), Buffer.from(data, "base64"));
   };
   const touch = (type, ...places) => call("Input.dispatchTouchEvent", { type, touchPoints: places.map(([posx, posy], id) => ({ x: posx, y: posy, id })) });
-  const tap = async (place) => { await touch("touchStart", place); await touch("touchEnd"); };
+  const tap = async (place) => { // one that a busy machine made a long press is tried again
+    for (let tries = 0; tries < 3; tries++) {
+      const when = performance.now();
+      await touch("touchStart", place); await touch("touchEnd");
+      if (performance.now() - when < 300) return;
+      console.log(name, "a slow tap:", Math.round(performance.now() - when), "ms");
+      await nap(500);
+    }
+  };
   const swipe = async (...places) => {
     await touch("touchStart", places[0]);
     for (const place of places.slice(1)) { await touch("touchMove", place); await nap(20); }
@@ -84,7 +92,7 @@ async function open(name, [width, height]) {
 }
 
 async function editor(name, [width, height]) {
-  const { call, run, until, shot, tap, pinch, middle, onMapAt } = await open(name, [width, height]);
+  const { call, run, until, shot, tap, swipe, pinch, middle, onMapAt } = await open(name, [width, height]);
   await call("Page.navigate", { url: url + "?" + name });
   await until("document.readyState === 'complete' && document.getElementById('pas').options.length > 5 && document.getElementById('preview').naturalWidth > 0");
   assert(await run("matchMedia('(pointer: coarse)').matches"));
@@ -134,6 +142,18 @@ async function editor(name, [width, height]) {
     await until(`document.getElementById('side').dataset.part === '${part}'`);
     await shot("4-" + part);
   }
+  // a real finger on the preview turns and walks
+  await run("document.getElementById('frame').scrollIntoView({ block: 'end' })");
+  const [left, top] = await middle("frame");
+  await swipe(...[0, 15, 30, 45, 60, 75].map((far) => [left - 40 + far, top]));
+  const turned = await run("[turn, spot[0], spot[1]]");
+  assert(turned[0] < -4, name + " turned " + turned);
+  await swipe(...[0, 15, 30, 45, 60].map((far) => [left, top - 30 + far]));
+  const walked = await run("[turn, spot[1]]");
+  assert(walked[1] > turned[2] + 10, name + " walked " + walked);
+  assert.deepEqual(await run("[visualViewport.scale, document.documentElement.scrollTop]"), [1, 0]);
+  await nap(600);
+  await shot("4-walked");
   // a phone's full screen preview
   if (await run("phone.matches")) {
     await run("document.getElementById('detach').click()");
@@ -153,7 +173,7 @@ async function editor(name, [width, height]) {
 // has its own window: after a pinch, Chromium's DevTools touches do not
 // reach the next page a window opens, whatever the page is.
 async function viewer(name, [width, height]) {
-  const { call, run, until, shot, tap, swipe, pinch } = await open(name, [width, height]);
+  const { call, run, until, shot, tap, swipe, pinch, middle } = await open(name, [width, height]);
   await call("Page.navigate", { url: url + "view.html?" + name + "#1/3" });
   await until("location.pathname.endsWith('view.html') && document.readyState === 'complete' && typeof look !== 'undefined' && document.getElementById('picture').naturalWidth > 0");
   await nap(300);
@@ -184,6 +204,15 @@ async function viewer(name, [width, height]) {
   assert(Math.hypot(stood[0] - spot[0], stood[1] - spot[1]) < 1, name + " stood " + stood + ", not " + spot);
   await nap(800);
   await shot("7-stood");
+  await run("document.getElementById('frame').scrollIntoView({ block: 'center' })"); await nap(300);
+  const [left, top] = await middle("frame"), still = await run("[look.at, look.turn, scrollY]");
+  await swipe(...[0, 15, 30, 45, 60, 75].map((far) => [left - 40 + far, top]));
+  assert(await run("look.turn") < still[1] - 4, name + " viewer turn");
+  await swipe(...[0, 15, 30, 45, 60].map((far) => [left, top - 30 + far]));
+  const gone = await run("[look.at, look.turn, scrollY]");
+  assert(Math.hypot(gone[0][0] - still[0][0], gone[0][1] - still[0][1]) > 5 && gone[2] === still[2], name + " viewer walk " + JSON.stringify([still, gone]));
+  await nap(600);
+  await shot("8-walked");
   console.log(name, "viewer ok");
 }
 

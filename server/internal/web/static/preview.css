@@ -10,7 +10,7 @@ button, select { font: inherit; color: var(--ink); background: #27303a; border: 
 button { cursor: pointer; }
 button:hover { background: #323d49; }
 #screen { flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#screen.zoomed { cursor: grab; }
+#screen.zoomed, #screen.camera { cursor: grab; }
 #preview { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 #alone { padding: 20px; }
 #alone a { color: var(--hot); }

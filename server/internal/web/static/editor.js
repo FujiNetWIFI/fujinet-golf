@@ -19,6 +19,8 @@ let drawing = null;          // points of the shape being drawn
 let free = false;            // ...by dragging
 let drag = null;
 let spot = null;             // where the Look tool looks from
+let turn = 0;                // and which way, degrees right of the pin
+let roaming = false;         // the preview was dragged: a green is no longer a putt
 let undo = [], redo = [];
 let draft = { id: "", key: "", num: 0, version: 0 };
 let dirty = false;
@@ -174,7 +176,7 @@ function draw() {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
     if (!free) drawing.forEach((p, i) => { const q = toScreen(p); ctx.beginPath(); ctx.arc(q[0], q[1], i ? 4 : 6, 0, 7); ctx.fillStyle = COLORS[ground]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.stroke(); });
   }
-  if (spot) paintSpot(ctx, h, view, spot, 0);
+  if (spot) paintSpot(ctx, h, view, spot, turn);
 }
 
 // ---- the panels ----------------------------------------------------------
@@ -189,7 +191,7 @@ function refresh() {
     const b = document.createElement("button");
     b.textContent = i + 1;
     if (i === cur) b.className = "on";
-    b.onclick = () => { cur = i; sel = null; drawing = null; spot = null; fitView(); refresh(); preview(); };
+    b.onclick = () => { cur = i; sel = null; drawing = null; spot = null; turn = 0; fitView(); refresh(); preview(); };
     holes.appendChild(b);
   });
   $("holeno").textContent = cur + 1;
@@ -281,23 +283,44 @@ async function check() {
 }
 
 let previewUrl = "";
-async function preview() {
-  syncPreview();
+const film = makeFilm(() => {
   const kind = $("pkind").value;
   const body = { hole: hole(), as: $("pas").value || "atari", kind: kind === "spot" ? "view" : kind };
   if (kind === "spot") {
-    if (!spot) return;
+    if (!spot) return null;
     body.at = spot;
-    if (groundAt(hole(), spot[0], spot[1]) === "green") body.kind = "putt";
+    if (!roaming && groundAt(hole(), spot[0], spot[1]) === "green") body.kind = "putt";
+    else body.turn = turn;
   }
-  try {
-    const blob = await api("POST", "api/preview", body, true);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(blob);
-    $("preview").src = previewUrl;
-    syncPreview();
-  } catch (e) { /* the status line already says what is wrong */ }
+  return api("POST", "api/preview", body, true);
+}, (blob) => {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = URL.createObjectURL(blob);
+  $("preview").src = previewUrl;
+  syncPreview();
+}, () => { /* the status line already says what is wrong */ });
+
+function preview() {
+  syncPreview();
+  docked.hold();
+  film();
 }
+
+// Dragging the preview moves the Look spot, from the tee to begin with.
+// The preview's own window has this one too (preview.js).
+const roamer = makeCamera({
+  ready: () => $("pkind").value === "view" || ($("pkind").value === "spot" && !!spot),
+  where: () => $("pkind").value === "spot" ? { hole: hole(), at: spot, turn } : { hole: hole(), at: hole().tee.slice(), turn: 0 },
+  go(at, deg) {
+    spot = at; turn = deg; roaming = true;
+    $("pkind").value = "spot";
+    draw();
+    preview();
+  },
+  done() {},
+});
+function theCamera() { return roamer; }
+const docked = zoomPicture($("frame"), $("preview"), true, roamer);
 
 // ---- the preview's own window --------------------------------------------
 
@@ -361,7 +384,7 @@ function dockPreview() {
 }
 
 function showAway() {
-  $("preview").hidden = !!away;
+  $("preview").hidden = $("frame").hidden = !!away;
   $("away").hidden = !away;
   const alone = phone.matches ? ["Full screen", "Show the preview over the whole screen"] : ["Detach", "Show the preview in a window of its own"];
   $("detach").textContent = away ? "Dock" : alone[0];
@@ -378,7 +401,8 @@ function syncPreview() {
     if (to.options.length !== $(id).options.length) to.innerHTML = $(id).innerHTML;
     to.value = $(id).value;
   }
-  if (previewUrl) d.getElementById("preview").src = previewUrl;
+  if (previewUrl && d.getElementById("preview").src !== previewUrl) d.getElementById("preview").src = previewUrl;
+  if (away.refreshView) away.refreshView();
   d.title = "Hole " + (cur + 1) + " preview - FujiNet Golf course editor";
 }
 
@@ -488,7 +512,7 @@ async function openLink() {
 
 function load(c, fresh) {
   course = tidy(c);
-  cur = 0; sel = null; drawing = null; spot = null; undo = []; redo = [];
+  cur = 0; sel = null; drawing = null; spot = null; turn = 0; undo = []; redo = [];
   if (fresh) draft = { id: "", key: "", num: 0, version: 0 };
   history.replaceState(null, "", draft.id ? "#" + draft.id + "." + draft.key : location.pathname + location.search);
   fitView();
@@ -583,7 +607,7 @@ function takeBack() {
   before = null;
   const same = JSON.stringify(course) === was.course;
   undo = was.undo; redo = was.redo;
-  sel = was.sel; drawing = was.drawing; free = false; spot = was.spot;
+  sel = was.sel; drawing = was.drawing; free = false; spot = was.spot; turn = was.turn; roaming = was.roaming;
   $("pkind").value = was.kind;
   if (!same) { course = JSON.parse(was.course); changed(); }
   else refresh();
@@ -594,7 +618,7 @@ function pointerDown(s, e) {
   const w = toWorld(s[0], s[1]), h = hole(), finger = e.pointerType === "touch";
   before = finger ? {
     course: JSON.stringify(course), undo: undo.slice(), redo, sel: sel && { ...sel },
-    drawing: drawing && drawing.slice(), spot, kind: $("pkind").value,
+    drawing: drawing && drawing.slice(), spot, turn, roaming, kind: $("pkind").value,
   } : null;
   if (e.button === 1 || e.button === 2) { drag = { pan: true, sx: s[0], sy: s[1], vx: view.x, vy: view.y }; return; }
   switch (tool) {
@@ -621,7 +645,7 @@ function pointerDown(s, e) {
       break;
     case "tee": commit(); h.tee = inHole(w); changed(); break;
     case "pin": commit(); h.pin = inHole(w); changed(); break;
-    case "look": spot = inHole(w); $("pkind").value = "spot"; draw(); preview(); break;
+    case "look": spot = inHole(w); turn = 0; roaming = false; $("pkind").value = "spot"; draw(); preview(); break;
   }
   refresh();
 }
@@ -777,9 +801,9 @@ function slope() {
 }
 $("sdir").onchange = slope;
 $("spct").onchange = slope;
-$("addhole").onclick = () => { commit(); course.holes.splice(cur + 1, 0, newHole()); cur++; sel = null; spot = null; fitView(); changed(); };
+$("addhole").onclick = () => { commit(); course.holes.splice(cur + 1, 0, newHole()); cur++; sel = null; spot = null; turn = 0; fitView(); changed(); };
 $("duphole").onclick = () => { commit(); course.holes.splice(cur + 1, 0, JSON.parse(JSON.stringify(hole()))); cur++; sel = null; changed(); };
-$("delhole").onclick = () => { if (course.holes.length < 2) return; commit(); course.holes.splice(cur, 1); cur = Math.min(cur, course.holes.length - 1); sel = null; spot = null; fitView(); changed(); };
+$("delhole").onclick = () => { if (course.holes.length < 2) return; commit(); course.holes.splice(cur, 1); cur = Math.min(cur, course.holes.length - 1); sel = null; spot = null; turn = 0; fitView(); changed(); };
 function moveHole(d) {
   const j = cur + d;
   if (j < 0 || j >= course.holes.length) return;

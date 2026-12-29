@@ -6,8 +6,12 @@
 
 const over = window.parent !== window;
 let joined = false;
-try { joined = (over ? window.parent : window.opener).adoptPreview(window); } catch (e) { /* not the editor's */ }
-if (joined) zoomPicture(document.getElementById("screen"), document.getElementById("preview"), false);
+let picture = null;
+const editor = over ? window.parent : window.opener;
+try { joined = editor.adoptPreview(window); } catch (e) { /* not the editor's */ }
+if (joined) picture = zoomPicture(document.getElementById("screen"), document.getElementById("preview"), false, editor.theCamera());
+// editor.js calls this when what is shown changes: there may be a camera to move, or not
+function refreshView() { if (picture) picture.hold(); }
 if (joined && !over) {
   window.addEventListener("resize", () => {
     try { localStorage.setItem("fujinet-golf-preview", JSON.stringify([innerWidth, innerHeight])); } catch (e) { /* full or off */ }

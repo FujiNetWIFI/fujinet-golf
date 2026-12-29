@@ -118,7 +118,7 @@ func Handler(lib *library.Library) http.Handler {
 		panic(err)
 	}
 	reads := newLimiter(20, 60)
-	draws := newLimiter(4, 24)
+	draws := newLimiter(12, 40) // a preview being dragged asks for ten a second
 	writes := newLimiter(1, 12)
 	publishes := newLimiter(0.1, 3)
 	mux := http.NewServeMux()

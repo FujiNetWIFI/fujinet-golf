@@ -428,6 +428,9 @@ zoom the map; **Fit** shows the whole hole again. On a phone, Course, Hole and
 Preview open over the map, and the preview has the full screen instead of a
 window. The viewer's map and picture zoom the same way.
 
+Drag the preview (or the viewer's picture) to move the camera: sideways
+turns, down walks on, up walks back, and a double tap faces the pin.
+
 The editor installs as an app, with its icon and a window of its own; the
 viewer opens inside it. It still needs the server.
 

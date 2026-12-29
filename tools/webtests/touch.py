@@ -175,6 +175,72 @@ for part in ("course", "hole", "preview"):
     fits()
     shot("t5-" + part)
 
+# dragging the preview moves the camera, from the tee: sideways turns it
+def settled(image, body):
+    """The picture shown is the one of how things ended, not an older one."""
+    js("""window.same = false; clearInterval(window.looking);
+          fetch('api/preview', {method: 'POST', body: JSON.stringify(%s)}).then((got) => got.arrayBuffer()).then((want) => {
+            const right = new Uint8Array(want).toString();
+            window.looking = setInterval(() => fetch(document.getElementById(arguments[0]).src).then((got) => got.arrayBuffer()).then((have) => {
+              if (new Uint8Array(have).toString() === right) { window.same = true; clearInterval(window.looking); } }).catch(() => {}), 200); });""" % body, image)
+    wait("window.same", 15)
+
+
+def wide(share, down=0.0):
+    """Places for a drag over a share of the picture's width and height."""
+    width, height = js("const elem = document.getElementById('frame'); return [elem.clientWidth, elem.clientHeight]")
+    left, top = width / 2 - share * width / 2, height / 2 - down * height / 2
+    return [(left + share * width * part / 10, top + down * height * part / 10) for part in range(11)]
+
+
+EDITOR = "{hole: hole(), as: document.getElementById('pas').value, kind: 'view', at: spot, turn}"
+js("const menu = document.getElementById('pkind'); menu.value = 'view'; menu.dispatchEvent(new Event('change'))")
+tee = js("return hole().tee")
+was = js("return JSON.stringify([course, undo.length])")
+swipe(wide(0.5), "frame")
+assert js("return [document.getElementById('pkind').value, spot]") == ["spot", tee]
+near([js("return turn")], [-23], 0.6)
+settled("preview", EDITOR)
+swipe(wide(-0.5), "frame")
+near([js("return turn")], [0], 0.6)
+# down walks on, up back, looking the same way all along
+swipe(wide(0, 0.5), "frame")
+near([js("return Math.hypot(spot[0] - arguments[0], spot[1] - arguments[1])", *tee)], [40], 0.3)
+assert js("return spot[1]") > tee[1]
+swipe(wide(0.4), "frame")
+heading = "Math.atan2(hole().pin[0] - spot[0], hole().pin[1] - spot[1]) * 180 / Math.PI + turn"
+aimed = js("return " + heading)
+swipe(wide(0, 0.6), "frame")
+near([js("return " + heading)], [aimed], 0.6)
+settled("preview", EDITOR)
+shot("t6-walked")
+for _ in range(9):                         # never off the hole
+    swipe(wide(0, 0.9), "frame")
+assert js("return spot[0] >= 0 && spot[1] >= 0 && spot[0] <= hole().w && spot[1] <= hole().l")
+settled("preview", EDITOR)
+time.sleep(0.5)
+tap(80, 60, "frame"), tap(80, 60, "frame")
+assert js("return turn") == 0
+# a pinch zooms the picture and takes back a drag it began as
+stood = js("return [spot, turn]")
+finger("down", 0, 100, 80, "frame"), finger("move", 0, 150, 80, "frame")
+assert js("return turn") != 0
+finger("down", 1, 250, 80, "frame"), finger("move", 1, 300, 80, "frame")
+finger("up", 1, 300, 80, "frame"), finger("up", 0, 150, 80, "frame")
+assert js("return [spot, turn]") == stood
+assert js("return docked.k") > 1.2
+swipe(wide(0.3), "frame")                  # zoomed, a drag moves the picture
+assert js("return [spot, turn]") == stood
+time.sleep(0.5)
+tap(80, 60, "frame"), tap(80, 60, "frame")
+assert js("return docked.k") == 1
+# the map has no camera to move
+js("const menu = document.getElementById('pkind'); menu.value = 'map'; menu.dispatchEvent(new Event('change'))")
+swipe(wide(0.5), "frame")
+assert js("return [document.getElementById('pkind').value, spot, turn]") == ["map"] + stood
+js("const menu = document.getElementById('pkind'); menu.value = 'spot'; menu.dispatchEvent(new Event('change'))")
+assert js("return JSON.stringify([course, undo.length])") == was, "the camera changed the course"
+
 # the preview over the screen, zoomed; Back closes it
 press("#detach")
 wait("document.getElementById('full') && document.getElementById('full').contentDocument.getElementById('preview') && document.getElementById('full').contentDocument.getElementById('preview').naturalWidth > 0")
@@ -192,6 +258,10 @@ assert js(TOUCH + "return shown()") == zoomed, "a new machine lost the zoom"
 assert js("return document.getElementById('pas').value") == "nes"
 shot("t6-full")
 assert js(TOUCH + "for (let num = 0; num < 2; num++) { send('down', 0, 50, 50); send('up', 0, 50, 50); } return shown()") == ""
+was = js("return turn")                    # and the camera moves there too
+js(TOUCH + "send('down', 0, 100, 300); for (let step = 1; step < 9; step++) send('move', 0, 100 + 20 * step, 300); send('up', 0, 260, 300);")
+near([js("return turn - arguments[0]", was)], [-46 * 160 / js("return innerWidth")], 0.6)
+settled("preview", EDITOR)
 js("history.back()")
 wait("!document.getElementById('full') && !away && !document.getElementById('preview').hidden")
 press("#detach")
@@ -215,7 +285,7 @@ resized(460, 900)
 go(url + "view.html#1/3")
 wait("document.getElementById('picture') && document.getElementById('picture').naturalWidth > 0")
 time.sleep(0.5)
-assert js("return [canvas.style.touchAction, document.getElementById('frame').style.touchAction]") == ["pan-y", "pan-y"]
+assert js("return [canvas.style.touchAction, document.getElementById('frame').style.touchAction]") == ["pan-y", "none"]
 whole = js("return box.k")
 spread()
 near([js("return box.k / arguments[0]", whole)], [2])
@@ -228,13 +298,27 @@ assert js("return look.at") is None, "a drag stood somewhere"
 assert js("return [box.x, box.y]") != old
 swipe([(200, 200), (3000, 3000)])         # never off its place
 assert js("return near.x <= 0 && near.y <= 0")
-finger("down", 0, 150, 250), finger("up", 0, 150, 250)
-want = js("const rect = canvas.getBoundingClientRect(); const spot = offMap(hole(), box, 150, 250); canvas.dispatchEvent(new MouseEvent('click', {clientX: rect.left + 150, clientY: rect.top + 250, bubbles: true})); return spot")
-near(js("return look.at"), want, 0.4)  # a click is at a whole pixel
+want = js("return offMap(hole(), box, 150, 250)")
+tap(150, 250)                              # a tap stands there, whether or not a click follows
+near(js("return look.at"), want, 0.06)
 spread("frame")
 assert "scale(2)" in js("return document.getElementById('picture').style.transform")
 time.sleep(1)
 shot("t8-viewer")
 tap(100, 100, "frame"), tap(100, 100, "frame")
 assert js("return document.getElementById('picture').style.transform") == ""
+# the viewer's camera
+VIEWER = "{hole: hole(), as: look.as, kind: 'view', at: standing(), turn: look.turn}"
+time.sleep(0.5)
+stood = js("return [look.at, look.turn]")
+swipe(wide(-0.5), "frame")
+near([js("return look.turn")], [stood[1] + 23], 0.6)
+settled("picture", VIEWER)
+swipe(wide(0, 0.3), "frame")
+near([js("return Math.hypot(look.at[0] - arguments[0][0], look.at[1] - arguments[0][1])", stood[0])], [24], 0.3)
+settled("picture", VIEWER)
+assert js("return location.hash.includes('at=' + look.at.join(',') + '&turn=' + look.turn)"), js("return location.hash")
+choose = "const menu = document.getElementById('kind'); menu.value = 'map'; menu.dispatchEvent(new Event('change'))"
+js(choose)
+assert js("return document.getElementById('frame').style.touchAction") == "pan-y"
 print("touch test: ok, trees", trees)
