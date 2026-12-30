@@ -156,7 +156,7 @@ function showHole() {
     part.append(swatch, name);
     return part;
   });
-  parts.push(make("span", one.slope && one.slope.pct ? "The arrow shows which way the green falls: " + one.slope.pct + "%." : "The green is flat."));
+  parts.push(make("span", one.slope && one.slope.pct ? "The arrows show which way the green falls: " + one.slope.pct + "%." : "The green is flat."));
   $("key").replaceChildren(...parts);
   show("holepage");
   near.fit(); snap.fit();
@@ -185,13 +185,7 @@ function paintMap() {
   const whole = fitHole(one, canvas.clientWidth, canvas.clientHeight, 26);
   box = { k: whole.k * near.k, x: whole.x * near.k + near.x, y: whole.y * near.k + near.y };
   paintHole(ctx, one, box);
-  if (one.slope && one.slope.pct) { // the way a putt runs off, beside the pin
-    const pin = onMap(one, box, one.pin);
-    ctx.save(); ctx.translate(pin[0], pin[1]); ctx.rotate(one.slope.dir * Math.PI / 180);
-    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -30); ctx.moveTo(-5, -23); ctx.lineTo(0, -30); ctx.lineTo(5, -23);
-    ctx.strokeStyle = "#000"; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
-  }
+  paintFall(ctx, one, box);
   if (look.kind === "view") paintSpot(ctx, one, box, standing(), look.turn);
   else if (look.at) paintSpot(ctx, one, box, look.at, 0);
   // the scale

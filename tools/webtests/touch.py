@@ -174,6 +174,10 @@ for part in ("course", "hole", "preview"):
     assert js("return [...document.querySelectorAll('#side section')].filter((one) => one.offsetHeight).map((one) => one.dataset.part)") == [part]
     fits()
     shot("t5-" + part)
+    if part == "hole":                     # the green's fall is in sight above the sheet
+        js("hole().slope = {dir: 315, pct: 1.5}; draw();")
+        shot("t5-hole-fall")
+        js("delete hole().slope; draw();")
 
 # dragging the preview moves the camera, from the tee: sideways turns it
 def settled(image, body):

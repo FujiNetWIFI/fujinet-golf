@@ -52,6 +52,15 @@ assert text("hname") == "Hole 3"
 newer("")
 shot("v3-hole")
 
+# the way the green falls: as steep as the course says, and nothing on a flat one
+MARKED = """const kept = hole().slope, prints = [];
+  for (const slope of [kept, undefined, {dir: 90, pct: 2}, {dir: 90, pct: 0}]) { hole().slope = slope; paintMap(); prints.push(canvas.toDataURL()); }
+  hole().slope = kept; paintMap(); return [prints[1] !== prints[2], prints[1] === prints[3], prints[0] === canvas.toDataURL()];"""
+assert js(MARKED) == [True, True, True]
+js("window.kept = hole().slope; hole().slope = {dir: 225, pct: 2.5}; paintMap();")
+shot("v3-hole-fall")
+js("hole().slope = window.kept; paintMap();")
+
 # standing elsewhere, turned: the picture and the address follow
 before = picture()
 spot = js("return onMap(hole(), box, [hole().w / 2, hole().l / 2])")

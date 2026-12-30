@@ -157,6 +157,7 @@ function draw() {
   wipe(canvas, ctx);
   const h = hole();
   paintHole(ctx, h, view);
+  paintFall(ctx, h, view, true);
   if (sel && sel.type === "tree" && h.trees[sel.i]) {
     treePath(ctx, h, view, h.trees[sel.i]); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
   }
@@ -796,7 +797,8 @@ size($("hl"), "l", LIMITS.minL, LIMITS.maxL);
 function slope() {
   commit();
   const pct = clamp(+$("spct").value || 0, 0, 4), dir = ((+$("sdir").value || 0) % 360 + 360) % 360;
-  if (pct > 0) hole().slope = { dir, pct }; else delete hole().slope;
+  // a direction is kept at 0%, for when the fall is set
+  if (pct > 0 || dir > 0) hole().slope = { dir, pct }; else delete hole().slope;
   changed();
 }
 $("sdir").onchange = slope;

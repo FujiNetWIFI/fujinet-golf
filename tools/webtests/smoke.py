@@ -61,6 +61,51 @@ assert js("return course.holes[1].par") == 5
 js("document.getElementById('par').value = '4'; document.getElementById('par').dispatchEvent(new Event('change'));")
 js("document.querySelectorAll('#holes button')[0].click();")
 
+# the green's fall: chevrons on every green, an arrow and its label at the pin
+js("""window.marks = (x, y, r) => { // how many of the map's pixels near a place on a green are not its plain colour
+        const s = toScreen([x, y]), d = window.devicePixelRatio || 1;
+        const p = ctx.getImageData((s[0] - r) * d, (s[1] - r) * d, 2 * r * d, 2 * r * d).data;
+        let n = 0;
+        for (let i = 0; i < p.length; i += 4) if ([152, 216, 96].some((v, j) => Math.abs(v - p[i + j]) > 14)) n++;
+        return n; };
+      window.arrow = (deg) => { // yellow where its shaft would be
+        const s = toScreen(hole().pin), d = window.devicePixelRatio || 1, a = deg * Math.PI / 180;
+        const p = ctx.getImageData((s[0] + 18 * Math.sin(a)) * d, (s[1] - 18 * Math.cos(a)) * d, 1, 1).data;
+        return p[0] > 180 && p[1] > 140 && p[2] < 120; };""")
+def fall(deg, pct):
+    for name, value in (("sdir", deg), ("spct", pct)):
+        js("const n = document.getElementById(arguments[0]); n.value = arguments[1]; n.dispatchEvent(new Event('change'));", name, value)
+def chevrons(x, y):
+    return js("return marks(arguments[0], arguments[1], 9)", x, y)
+key("Escape")
+js("sel = null; hole().shapes.push({k: 'green', s: 1, p: blob(40, 60, 12, 12, 10)}); refresh();")
+assert chevrons(40, 60) == 0 and not js("return arrow(90)"), chevrons(40, 60)
+fall(90, 2)
+assert js("return hole().slope") == {"dir": 90, "pct": 2}
+assert js("return [arrow(90), arrow(0), arrow(180), arrow(270)]") == [True, False, False, False]
+some = chevrons(40, 60)
+assert some > 20 and chevrons(97, 392) > 20, (some, chevrons(97, 392))
+shot("9-fall")
+fall(90, 4)
+assert chevrons(40, 60) > some, "steeper is not closer"
+fall(180, 4)
+assert js("return [arrow(90), arrow(180)]") == [False, True]
+fall(135, 0)                               # the direction is kept, dim
+assert js("return hole().slope") == {"dir": 135, "pct": 0}
+assert chevrons(40, 60) == 0 and js("return document.getElementById('sdir').value") == "135"
+shot("9-fall-flat")
+wait("document.getElementById('status').className.includes('good')")   # the server takes 0%
+key("z", True)
+key("z", True)
+assert js("return hole().slope") == {"dir": 180, "pct": 4} and chevrons(40, 60) > some
+for deg, pct, k in ((45, 1, 9), (300, 3.5, 24)):
+    fall(deg, pct)
+    js("view.k = arguments[0]; const p = hole().pin; view.x = canvas.clientWidth / 2 - p[0] * view.k; view.y = canvas.clientHeight / 2 - (hole().l - p[1]) * view.k; draw();", k)
+    shot("9-fall-near-%d" % k)
+js("fitView(); hole().shapes.pop();")
+fall(0, 0)
+assert js("return hole().slope === undefined") and not js("return arrow(0)")
+
 # look from the fairway: the preview becomes that spot's
 js("document.querySelector('[data-tool=look]').click();")
 before = js("return document.getElementById('preview').src")

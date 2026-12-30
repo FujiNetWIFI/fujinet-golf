@@ -82,15 +82,64 @@ function treePath(ctx, h, view, tr) {
   else ctx.arc(s[0], s[1], r, 0, 7);
 }
 
+// paintTilt covers a green, whose outline is pts, with chevrons that point
+// downhill: the steeper, the closer. What is drawn next covers them.
+function paintTilt(ctx, h, view, pts) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const left = Math.min(...xs), right = Math.max(...xs), low = Math.min(...ys), high = Math.max(...ys);
+  const mid = onMap(h, view, [(left + right) / 2, (low + high) / 2]);
+  const size = Math.max(1, view.k / 6); // they grow when zoomed far in, so there are never too many
+  const reach = Math.hypot(right - left, high - low) / 2 * view.k;
+  const down = (25 - 4 * clamp(h.slope.pct, 0, 4)) * size, over = 13 * size, wing = 3 * size, tip = 2.7 * size;
+  ctx.save();
+  tracePath(ctx, h, view, pts); ctx.clip();
+  ctx.translate(mid[0], mid[1]); ctx.rotate(h.slope.dir * Math.PI / 180);
+  ctx.beginPath();
+  const rows = Math.ceil(reach / down), cols = Math.ceil(reach / over);
+  for (let row = -rows; row <= rows; row++) {
+    for (let col = -cols; col <= cols; col++) {
+      const x = col * over, y = row * down;
+      ctx.moveTo(x - wing, y + tip); ctx.lineTo(x, y - tip); ctx.lineTo(x + wing, y + tip);
+    }
+  }
+  ctx.strokeStyle = "#2c6a1ccc"; ctx.lineWidth = 1.5 * Math.sqrt(size); ctx.stroke();
+  ctx.restore();
+}
+
+// paintFall draws an arrow from the pin, the way a putt runs off, and says
+// how far round and how steep. flat: a direction with no fall yet shows too, dim.
+function paintFall(ctx, h, view, flat) {
+  if (!h.slope || !(h.slope.pct || flat)) return;
+  const pin = onMap(h, view, h.pin), turn = h.slope.dir * Math.PI / 180;
+  ctx.save();
+  if (!h.slope.pct) ctx.globalAlpha = 0.55;
+  ctx.translate(pin[0], pin[1]);
+  ctx.save(); ctx.rotate(turn);
+  ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -30); ctx.moveTo(-5, -23); ctx.lineTo(0, -30); ctx.lineTo(5, -23);
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  const words = Math.round(h.slope.dir * 10) / 10 + "\u00b0 " + h.slope.pct + "%";
+  ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  let off = 41 + Math.abs(Math.sin(turn)) * ctx.measureText(words).width / 2;
+  if (pin[1] - Math.cos(turn) * off < 36) off = 20 - off; // no room above, where a phone's status line is: behind the pin
+  const x = Math.sin(turn) * off, y = -Math.cos(turn) * off;
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 4; ctx.strokeText(words, x, y); ctx.fillStyle = "#ffd24a"; ctx.fillText(words, x, y);
+  ctx.restore();
+}
+
 // paintHole draws the ground, the trees, the line of play, the tee and the
-// pin. small: a thumbnail, with no grid and smaller marks.
+// pin. small: a thumbnail, with no grid, no chevrons and smaller marks.
 function paintHole(ctx, h, view, small) {
   const o = onMap(h, view, [0, h.l]), size = small ? 0.6 : 1;
   ctx.fillStyle = COLORS.rough;
   ctx.fillRect(o[0], o[1], h.w * view.k, h.l * view.k);
   ctx.save();
   ctx.beginPath(); ctx.rect(o[0], o[1], h.w * view.k, h.l * view.k); ctx.clip();
-  h.shapes.forEach((s) => { tracePath(ctx, h, view, outline(s)); ctx.fillStyle = COLORS[s.k]; ctx.fill(); });
+  h.shapes.forEach((s) => {
+    const pts = outline(s);
+    tracePath(ctx, h, view, pts); ctx.fillStyle = COLORS[s.k]; ctx.fill();
+    if (s.k === "green" && !small && h.slope && h.slope.pct) paintTilt(ctx, h, view, pts);
+  });
   ctx.restore();
   if (!small) { // a 50-yard grid
     ctx.strokeStyle = "#ffffff14"; ctx.lineWidth = 1; ctx.beginPath();
