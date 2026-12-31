@@ -197,9 +197,11 @@ GS0:    lda     HFLAGS
         bne     GS2
 GS1:    lda     MRET            ; (a blank picture's hops: the frame bank's)
         and     #$0F
+        cmp     #ENRESUME       ; (a screen half set up: the new one's from
+        beq     GS1A            ;   its start)
         cmp     #ENFRAME
         bne     GS9
-        lda     #(BKSCR<<4)|ENENTER
+GS1A:   lda     #(BKSCR<<4)|ENENTER
 GS2:    sta     MRET
 GS9:    rts
 

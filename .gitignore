@@ -28,6 +28,7 @@ src/h89/test/*.slots
 tools/zxgo/zxprobe
 server/vcsgen
 tools/a26sim/vprobe
+tools/a26sim/vprobe-lag
 tools/nessim/nesrun
 tools/smssim/smsrun
 tools/a78sim/gorun

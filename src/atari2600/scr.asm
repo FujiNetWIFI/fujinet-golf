@@ -13,7 +13,8 @@
 ; A new screen: the kernel off and on (it starts blank, with no glyphs of
 ; ours: the arrows are loaded again), its rows from scr.inc, and the STATE
 ; asked for again (the decoder writes names, numbers and the card into the
-; screen showing as they come). That happens in a BLANK frame, and only
+; screen showing as they come). That happens in BLANK frames, as many as
+; the cartridge needs (the link posts nothing meanwhile: net.asm HELD), and only
 ; while no transaction is out: the cartridge holds text rows and blits until
 ; a transaction is back, and it has one row buffer and one blit slot.
 ;
@@ -36,6 +37,8 @@ SBMINV  EQU     4               ; ticks a wait for the cartridge leaves: the
                                 ;   vblank (its set-up waits the timer out)
 SBMINB  EQU     40              ;   a blank frame (the link's hop follows)
 ROWMIN  EQU     14              ; ticks a row (36 stores and its wait) wants
+STEPMIN EQU     80              ; ticks a step of the set-up begins with: a row,
+                                ;   1600 cycles of the cartridge's, and SBMINB
 
 ; pool cells (this bank's own time: no hop is running)
 LSTP    EQU     BPTR            ; 2: the screen's row list
@@ -56,13 +59,18 @@ SE1:    cmp     #ENLINK
         cmp     #ENBLANK
         beq     SE2
         cmp     #ENREDO
+        beq     SE2
+        cmp     #ENRESUME
+        beq     SEN
+        lda     #SU_OFF         ; a new screen: from the start
+        sta     HUDD
         bne     SEN
 SE2:    jmp     SRST
 
 ; ---------------------------------------------------------------- blank frames
 ; A new screen: its first frame is blank, its rows are composed while the
 ; picture's time goes by (every frame stays 262 lines), and the link has a
-; turn there too. If the cartridge was busy, the next frame tries again.
+; turn there too. What did not fit goes on in the next frame (ENRESUME).
 SEN:    jsr     SBLANK
         jsr     SETUP
         lda     #(BKSCR<<4)|ENBLANK
@@ -90,7 +98,7 @@ SBL1:   bit     TIMINT
         rts
 
 ; SRST -- the rest of a blank frame: the picture's time out, the overscan's
-; hop, then the screen's frames (ENREDO: its set-up again).
+; hop, then the screen's frames (ENREDO: on with its set-up).
 SRST:   bit     TIMINT
         bpl     SRST
         sta     WSYNC
@@ -100,7 +108,7 @@ SRST:   bit     TIMINT
         ldx     MENT
         cpx     #ENBLANK
         beq     SRS1
-        lda     #(BKSCR<<4)|ENENTER
+        lda     #(BKSCR<<4)|ENRESUME
 SRS1:   jmp     SOS2
 
 ; SVSYNC -- the overscan's end, VSYNC, then the vblank's timer: A ticks.
@@ -238,51 +246,60 @@ KPOS1:  sbc     #15
 
 ; ---------------------------------------------------------------- set-up
 ; SETUP -- MSCR is the new screen: the kernel on and blank, our glyphs, its
-; strip's and bar's colours, then its rows. Carry set: the cartridge was
-; busy (the next frame tries again).
+; strip's and bar's colours, then its rows, as far as this frame goes. HUDD
+; (the picture's rows due: free while a screen of words shows) is how far:
+; a step of OPS, then the offset of the next row in the screen's list. Carry
+; set: not done, the next frame goes on from there. The real cartridge takes
+; milliseconds to turn the kernel on and its time over every row: all of it
+; in one frame, or from the start again, was a black screen for ever.
+SU_OFF  EQU     $FB             ; the kernel off,
+SU_ON   EQU     $FC             ;   on; the glyphs, the strip, the bar; then 0
 SETUP:  lda     #SBMINB
         sta     KMIN
-        lda     #130            ; the link idle, with time left for the rest
+        lda     #STEPMIN        ; the link idle, with time left for a step
         jsr     TXWAIT
         bcs     SU0
         jsr     DINIT
-        lda     #0              ; off and on again: on starts it blank, whatever
-        jsr     K36SET          ;   screen (or console RESET) came before
-        bcs     SU0
-        lda     #1
-        jsr     K36SET
-        bcs     SU0
-        lda     #ARROW0         ; the client's glyphs, from the boot bank: the
-        sta     CBD             ;   eight arrows, the scorecard's thin 1
-        lda     #BKBOOT
+SUA:    ldx     HUDD            ; a step before the rows: one blit, from OPS
+        cpx     #SU_OFF
+        bcc     SU0A
+        jsr     TLEFT
+        cmp     #STEPMIN
+        bcc     SU0S            ; (not enough time: carry set)
+        lda     OPDL-SU_OFF,x
+        sta     CBD
+        lda     OPDH-SU_OFF,x
         sta     CBD+1
-        lda     #NGLYPHS
+        lda     OPCNT-SU_OFF,x
         sta     CBC
-        lda     #ARROWS&$FF
-        ldx     #ARROWS>>8
-        ldy     #FB_K36GL
+        ldy     OPXF-SU_OFF,x
+        lda     OPSL-SU_OFF,x
+        pha
+        lda     OPSH-SU_OFF,x
+        tax
+        pla
         jsr     SBLIT
         bcs     SU0
-        ldx     #0              ; the title's strip
-        lda     #C_STRIP
-        jsr     KBG
-        bcs     SU0
-        ldx     #K36BAR         ; the bar: the cursor's (our seat's in the room)
-        lda     #C_BAR
-        jsr     KBG
-        bcc     SU0A
+        inc     HUDD            ; (after the last: 0, the first row)
+        lda     HUDD
+        cmp     #SU_ON          ; on takes the cartridge longest: a frame of
+        bne     SUA             ;   its own (carry set)
+SU0S:   sec
 SU0:    rts
 SU0A:   ldx     MSCR
         lda     SCRL-1,x
+        clc
+        adc     HUDD
         sta     LSTP
         lda     SCRH-1,x
+        adc     #0
         sta     LSTP+1
 SU1:    ldy     #0
         lda     (LSTP),y        ; the row ($FF: no more)
         bmi     SU8
         pha
         jsr     TLEFT
-        cmp     #ROWMIN+SBMINB
+        cmp     #STEPMIN
         pla
         bcc     SU9             ; (carry clear: not enough time is a failure)
         jsr     FNROWA
@@ -302,17 +319,14 @@ SU4:    iny
         beq     SU5
         sta     FNRSEL+FH_TCHR
         bne     SU4
-SU5:    iny                     ; the next row's entry
-        tya
-        clc
-        adc     LSTP
-        sta     LSTP
-        bcc     SU6
-        inc     LSTP+1
-SU6:    lda     KINK
-        jsr     ENDROW
-        bcc     SU1
-        rts
+SU5:    lda     KINK
+        jsr     ENDROW          ; (keeps Y)
+        bcs     SU0
+        tya                     ; drawn: on after it (carry clear, and one more
+        sec                     ;   for its 0)
+        adc     HUDD
+        sta     HUDD
+        jmp     SU0A
 SU8:    lda     #$FF            ; nothing drawn yet: the screen's own rows
         sta     MSHOW           ;   are all due
         sta     HB              ; (PLAY or WATCH: the row with the '>')
@@ -424,24 +438,6 @@ SB1:    lda     FNBGEN
         rts
 SB8:    clc
         rts
-
-; K36SET -- FB_K36 with source low A: 1 on, 0 off; no band.
-K36SET: ldx     #0
-        stx     CBD
-        stx     CBD+1
-        stx     CBC
-        ldx     #$FF            ; no band row
-        ldy     #FB_K36
-        jmp     SBLIT
-
-; KBG -- row X's background = A (X = K36BAR: the bar's).
-KBG:    sta     CBC
-        stx     CBD
-        lda     #0
-        sta     CBD+1
-        tax
-        ldy     #FB_K36BG
-        jmp     SBLIT
 
 ; SCELL -- character A at row X, column Y.
 SCELL:  pha
@@ -609,10 +605,23 @@ AV9:    rts
         INCLUDE "blit.inc"
 
 DSTART:
+; SETUP's steps: off and on again (on starts it blank, whatever screen or
+; console RESET came before), no band; the client's glyphs, from the boot
+; bank (the eight arrows, the scorecard's thin 1); the title's strip; the
+; bar, the cursor's (our seat's in the room)
+OPSL:   DB      0,1,ARROWS&$FF,0,0
+OPSH:   DB      $FF,$FF,ARROWS>>8,0,0
+OPXF:   DB      FB_K36,FB_K36,FB_K36GL,FB_K36BG,FB_K36BG
+OPDL:   DB      0,0,ARROW0,0,K36BAR
+OPDH:   DB      0,0,BKBOOT,0,0
+OPCNT:  DB      0,0,NGLYPHS,C_STRIP,C_BAR
 T36L:   DB      0,36,72,108,144,180,216,252,288&$FF,324&$FF,360&$FF,396&$FF,432&$FF,468&$FF
 T36H:   DB      0,0,0,0,0,0,0,0,1,1,1,1,1,1
         INCLUDE "scrtab.inc"
         INCLUDE "scr.inc"
+        IF      (R_NAME-R_TITLE > SU_OFF) || (R_SET-R_WAIT > SU_OFF)
+        ERROR   "a screen's list reaches SETUP's steps"
+        ENDIF
 
 ; the kernel's way back into this bank: its last bank selects this one back
 ; from $17FA, so the next fetch is $17FD of this bank

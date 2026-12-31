@@ -53,7 +53,8 @@ ENSAVE  EQU     7               ; boot: write the appkeys, then the screen again
 ENLINK  EQU     8               ; a display bank: a blank frame, its time the link's
 ENBLANK EQU     9               ; a display bank: the rest of a blank frame
 ENRESET EQU     10              ; boot: RESET: the title (the room forgotten)
-ENREDO  EQU     11              ; the screens bank: ENENTER again (the cartridge was busy)
+ENREDO  EQU     11              ; the screens bank: the rest of a blank frame, then ENRESUME
+ENRESUME EQU    14              ; the screens bank: on with the set-up (HUDD: how far it is)
 ENPTRS  EQU     13              ; the frame bank: the kernel's pointers (the things are settled), then the decoder
 ENAGAIN EQU     12              ; boot: from the start again (the link dropped): the lobby's keys, the room
 ; MRET = (bank << 4) | entry code: where the last work bank hands back to

@@ -31,6 +31,9 @@
 # NETEM: a far server (tc netem's words for the namespace's loopback, which
 # every packet of the link crosses twice: the tap's hop and golfd's), e.g.
 #   NETEM="delay 40ms 10ms loss 0.5%"
+# LAG=INIT,STEP,JOB: the cartridge takes the real one's time, in 6507 cycles
+# (tools/a26sim/mklag.py; the likely one: LAG=3500,260,40); LAGTXN=MS a
+# transaction, LAGOPEN=MS more to open the connection.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$(realpath -m "$1"); shift
@@ -48,7 +51,14 @@ if [ "${BUILD:-0}" = 1 ]; then
         || { tail -20 "$HERE/$BUILDDIR.log"; exit 1; }
 fi
 ROM=$(realpath "${ROM:-$HERE/$BUILDDIR/golf.bin}")
-[ -x "$HERE/tools/a26sim/vprobe" ] || "$HERE/tools/a26sim/build.sh" >/dev/null
+PROBE=$HERE/tools/a26sim/vprobe
+if [ -n "${LAG:-}${LAGTXN:-}${LAGOPEN:-}" ]; then
+    PROBE=$PROBE-lag
+    IFS=, read -r FNLAG_INIT FNLAG_STEP FNLAG_JOB <<< "${LAG:-0,0,0}"
+    export FNLAG_INIT FNLAG_STEP FNLAG_JOB FNLAG_TXN=${LAGTXN:-0} FNLAG_OPEN=${LAGOPEN:-0}
+    [ -x "$PROBE" ] || LAG=1 "$HERE/tools/a26sim/build.sh" >/dev/null
+fi
+[ -x "$PROBE" ] || "$HERE/tools/a26sim/build.sh" >/dev/null
 mkdir -p "$RIG" "$OUT"
 ( cd "$HERE/server" && go build -o "$RIG/golfd" ./cmd/golfd && go build -o "$RIG/golfbot" ./cmd/golfbot \
     && go build -o "$RIG/vcstap" ./cmd/vcstap && go build -o "$RIG/vcscheck" ./cmd/vcscheck )
@@ -76,7 +86,7 @@ print(",".join(out))
 PY
 )
 export CART
-export OUT RIG ROM DEVSET HERE FNDIR VIA TAP CELLS EXTRA=${EXTRA:-} STREAM_DEBUG=${STREAM_DEBUG:-} NETEM=${NETEM:-}
+export PROBE OUT RIG ROM DEVSET HERE FNDIR VIA TAP CELLS EXTRA=${EXTRA:-} STREAM_DEBUG=${STREAM_DEBUG:-} NETEM=${NETEM:-}
 exec unshare -rn bash -c '
     ip link set lo up
     if [ -n "$NETEM" ]; then tc qdisc add dev lo root netem $NETEM || { echo "rig: no netem ($NETEM)" >&2; exit 1; }; fi
@@ -91,6 +101,6 @@ exec unshare -rn bash -c '
     "$RIG/vcstap" -listen 127.0.0.1:$TAP -server 127.0.0.1:$VIA -out "$OUT/tap" & tap=$!
     for try in $(seq 40); do ss -ltn | grep -q ":$TAP " && break; sleep 0.25; done
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy FUJINET_LIB_DIR="$FNDIR" \
-        stdbuf -o0 "$HERE/tools/a26sim/vprobe" "$OUT" "$CART" "$FNDIR/libfujinet.so" "$FNDIR" -- "$@" > "$OUT/probe.txt" 2>&1
+        stdbuf -o0 "$PROBE" "$OUT" "$CART" "$FNDIR/libfujinet.so" "$FNDIR" -- "$@" > "$OUT/probe.txt" 2>&1
     mkdir -p "$OUT/SD" && cp -r "$FNDIR/SD/." "$OUT/SD/" 2>/dev/null || true
 ' rig "$@"

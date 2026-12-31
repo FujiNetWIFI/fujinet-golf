@@ -81,7 +81,13 @@ LK0:    lda     LREQ
 LKFLY:  lda     FNACKS
         cmp     FNSEQ
         beq     LKDONE
-        inc     LTMO
+        lda     LREQ            ; (opening the connection takes the FujiNet a
+        cmp     #LQ_OPEN        ;   name and a far server: sixteen seconds
+        bne     LKF1            ;   for it, four for the others)
+        lda     MFRAME
+        and     #3
+        bne     LKRET
+LKF1:   inc     LTMO
         lda     LTMO
         cmp     #LTMOMAX
         bcc     LKRET
@@ -126,7 +132,12 @@ LKD1:   cpx     #LQ_STAT
         bcc     LKD1B
 LKD1A:  lda     #RDMAX
 LKD1B:  sta     KT0             ; READ this many
+        jsr     HELD
+        bcs     LKD1C
         jmp     POSTREAD
+LKD1C:  lda     #0              ; (a screen is being set up: they wait, and a
+        sta     LPOLL           ;   STATUS asks again after it)
+        rts
 LKD1Z:  lda     #2              ; nothing waiting: look again in 2 frames
         sta     LPOLL
         jmp     LKIDLE
@@ -149,7 +160,10 @@ LKD2A:  sta     RLEFT
 LKIDLE: lda     RLEFT           ; a reply is still being decoded: post nothing
         beq     LKPOST          ;   until it is whole
         rts
-LKPOST: lda     LFLAGS
+LKPOST: jsr     HELD            ; a screen is being set up: nothing new
+        bcc     LKPS0
+        rts
+LKPS0:  lda     LFLAGS
         and     #LF_HOLD        ; a script plays, the gauge is up: nothing now
         beq     LKPST1
         rts
@@ -213,6 +227,19 @@ LKPC0:  bit     TIMINT          ; (the latch before INTIM)
         rts
 LKPD:   inc     LTMO            ; not in this overscan: next frame
         rts
+; HELD -- carry set: the screens bank is setting a screen up (MRET names one
+; of its blank frames next). The cartridge holds rows and blits while a
+; transaction is out, so nothing is posted until the screen is there; the
+; transaction that is out ends, the decoder decodes.
+HELD:   lda     MRET
+        cmp     #(BKSCR<<4)|ENENTER
+        beq     HD8
+        cmp     #(BKSCR<<4)|ENRESUME
+        beq     HD8
+        cmp     #(BKSCR<<4)|ENREDO
+        beq     HD8
+        clc
+HD8:    rts                     ; (equal: carry set)
 ; WDROP -- take frame A (X bytes) out of the WRITE if it has others too.
 ; Z set: dropped.
 WDROP:  stx     MTMP

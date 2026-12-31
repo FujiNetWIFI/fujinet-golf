@@ -225,18 +225,19 @@ CELL:   ldx     #0
 CL9:    rts
 
 ; ---------------------------------------------------------------- the waiting room
-; steps 0-1: the room's id, four letters each; 2-5: two seats' marks each
-; ('>' ours: the cartridge's bar; '*' the host's); 6: what the button does;
-; 7: whether we play or watch; 8: who is watching
-WSTEP:  cmp     #2
+; steps 0-3: the room's id, two letters each; 4-11: a seat's marks each
+; ('>' ours: the cartridge's bar; '*' the host's); 12: what the button does;
+; 13: whether we play or watch; 14: who is watching. (Two cells a step: the
+; real cartridge rewrites a row before it takes the next cell, and a step
+; that does not fit its frame starts again.)
+WSTEP:  cmp     #4
         bcs     WS2
-        asl     a
         asl     a
         sta     CK
         adc     #WAITIDC        ; (carry clear)
         ldx     #0
         jsr     CELLAT
-        lda     #4
+        lda     #2
         sta     CN
 WS1:    ldx     CK
         lda     ROOMP,x
@@ -249,14 +250,10 @@ WS1A:   jsr     CELL
         bne     WS1
         clc
 WS9:    rts
-WS2:    cmp     #6
+WS2:    cmp     #12
         bcs     WS5
-        sbc     #1              ; (carry clear: the step less 2)
-        asl     a
+        sbc     #3              ; (carry clear: the step less 4)
         sta     CK              ; the seat
-        lda     #2
-        sta     CN
-WS3:    lda     CK
         clc
         adc     #SEATR0
         tax
@@ -276,14 +273,8 @@ WS3A:   jsr     CELL
         ldy     SFLAGS,x
         beq     WS3B
         lda     #'*'
-WS3B:   jsr     CELL
-        bcs     WS9
-        inc     CK
-        dec     CN
-        bne     WS3
-        clc
-        rts
-WS5:    bne     WS7             ; (the step against 6)
+WS3B:   jmp     CELL
+WS5:    bne     WS7             ; (the step against 12)
         lda     #WAITHR
         jsr     ROWAT
         ldx     #TX_WATCH
@@ -297,7 +288,7 @@ WS5:    bne     WS7             ; (the step against 6)
 WS6:    jsr     TEXT
         lda     #C_HEAD
         jmp     VENDR
-WS7:    cmp     #7
+WS7:    cmp     #13
         bne     WS8
         lda     #WAITYR
         jsr     ROWAT
@@ -315,16 +306,18 @@ WS8:    lda     #PB_STAGE
         jmp     PATHROW
 
 ; ---------------------------------------------------------------- the settings
-; steps 0-8: the course's line, then a line a setting; 9-10: the help
+; steps 0-8: the course's cursor, then a line a setting; 9-10: the help;
+; 11-15: the course's number, a digit a step
 SSTEP:  cmp     #9
         bcc     SLINE
+        cmp     #11
+        bcs     SNUM
         jmp     SS5
 ; SLINE -- line A (0 the course's, 1-8 a setting's): its cursor, and what
-; it is set to. Carry set: not in time.
+; a setting is set to. Carry set: not in time.
 SLINE:  sta     CK
         cmp     #0
         bne     SL2
-; the course: its number, in cells (the decoder writes its name on the row)
         ldx     #SETR0
         lda     #0
         jsr     CELLAT
@@ -332,10 +325,14 @@ SLINE:  sta     CK
         ldx     MSEL
         bne     SL0
         lda     #'>'
-SL0:    jsr     CELL
-        bcs     SL9
+SL0:    jmp     CELL
+; SNUM -- the course's number, in cells (the decoder writes its name on the
+; row): digit A less 11
+SNUM:   sbc     #11             ; (carry set)
+        sta     CK
+        clc
+        adc     #SETNUMC
         ldx     #SETR0
-        lda     #SETNUMC
         jsr     CELLAT
         lda     HEAD+O_COURSE
         sta     NUML
@@ -369,14 +366,14 @@ SL1A:   iny
         bne     SL1C
 SL1B:   ldx     #'0'
         stx     COL
-SL1C:   jsr     CELL
-        bcs     SL9
+SL1C:   ldx     CK              ; (this one?)
+        beq     SL1D
+        dec     CK
         dec     CN
         bpl     SL1
         lda     NUML
         ora     #'0'
-        jsr     CELL
-SL9:    rts
+SL1D:   jmp     CELL
 ; a setting: "> LABEL      VALUE"
 SL2:    clc
         adc     #SETR0
@@ -415,7 +412,7 @@ SL3:    jsr     PUTC
         ldx     #C_HILITE
 SL4:    txa
         jmp     VENDR
-SS5:    sbc     #9              ; (carry set) the help's two rows: the
+SS5:    sbc     #8              ; (carry clear: less 9) the help's two rows: the
         sta     CK              ;   host's are the second pair
         clc
         adc     #SETHR
@@ -535,7 +532,7 @@ KS8:    lda     #PB_TALK
 DSTART:
 ; what restarts a screen's list (RFLAGS), and how many steps it has
 CTRIG:  DB      RF_SEATS,RF_SET|RF_SEATS,RF_STATE|RF_PHASE|RF_SEATS
-CSTEPS: DB      9,11,4
+CSTEPS: DB      15,16,4
 T36L:   DB      0,36,72,108,144,180,216,252,288&$FF,324&$FF,360&$FF,396&$FF,432&$FF,468&$FF
 T36H:   DB      0,0,0,0,0,0,0,0,1,1,1,1,1,1
 P10L:   DB      10,100,1000&$FF,10000&$FF
