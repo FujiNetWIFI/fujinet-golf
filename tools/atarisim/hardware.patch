@@ -1,0 +1,135 @@
+The hardware's ways a plain atari800 leaves out: a stream's byte that comes before the last was
+read is lost (an overrun), and an NMI is lost when an IRQ's entry starts 4 cycles before it. It
+prints each (HW ...). To use: cp -a _cache/atari800-ce elsewhere, patch -p1 < this there, make
+with CEFLAGS (Makefile), then `make asim A800=elsewhere`. A8HW_HOLD=1, A8HW_NMI=1: either left out.
+
+--- a/src/pokey.c
++++ b/src/pokey.c
+@@ -1,3 +1,6 @@
++#include "memory.h"
++#include <stdlib.h>
++#include <stdio.h>
+ /*
+  * pokey.c - POKEY sound chip emulation
+  *
+@@ -68,6 +71,7 @@
+ 
+ UBYTE POKEY_KBCODE;
+ UBYTE POKEY_SERIN;
++static void a8hw_read(void);
+ UBYTE POKEY_IRQST;
+ UBYTE POKEY_IRQEN;
+ UBYTE POKEY_SKSTAT;
+@@ -147,7 +151,7 @@
+ 		}
+ 		break;
+ 	case POKEY_OFFSET_SERIN:
+-		byte = POKEY_SERIN;
++		byte = POKEY_SERIN; a8hw_read();
+ #ifdef DEBUG3
+ 		printf("SERIO: SERIN read, bytevalue %02x\n", POKEY_SERIN);
+ #endif
+@@ -170,6 +174,26 @@
+ 
+ static void Update_Counter(int chan_mask);
+ 
++#ifdef NETSIO
++/* a8hw: a stream's bytes come whether the last was read or not */
++int a8hw_overruns, a8hw_bytes;
++static int a8hw_since = -1, a8hw_hist[16];
++static void a8hw_read(void)
++{
++	int w;
++	if (a8hw_since < 0) return;
++	w = ANTIC_CPU_CLOCK - a8hw_since; a8hw_since = -1;
++	if (w < 0) return;
++	++a8hw_hist[w / 100 > 15 ? 15 : w / 100];
++	if (w >= 600) fprintf(stderr, "HW late %d line %d mode %02x\n", w, ANTIC_ypos, MEMORY_mem[0x230]);
++	if ((a8hw_bytes & 1023) == 0) {
++		int i; fprintf(stderr, "HW hist");
++		for (i = 0; i < 16; ++i) fprintf(stderr, " %d", a8hw_hist[i]);
++		fprintf(stderr, "\n");
++	}
++}
++static int a8hw_stream(void) { return netsio_enabled && netsio_netstream_active() && !getenv("A8HW_HOLD"); }
++#endif
+ static int POKEY_siocheck(void)
+ {
+ 	int intelligent_peripheral_speed =
+@@ -575,7 +599,7 @@
+ 		if (--POKEY_DELAYED_SERIN_IRQ == 0) {
+ #ifdef NETSIO
+ 			/* Preserve FIFO ordering: don't overwrite SERIN while the previous byte is still pending. */
+-			if (netsio_enabled && !(POKEY_IRQST & 0x20) && netsio_available() > 0) {
++			if (netsio_enabled && !a8hw_stream() && !(POKEY_IRQST & 0x20) && netsio_available() > 0) {
+ 				POKEY_DELAYED_SERIN_IRQ = 1;
+ 			}
+ 			else
+@@ -583,6 +607,13 @@
+ 			{
+ 				/* Load a byte to SERIN - even when the IRQ is disabled. */
+ 				POKEY_SERIN = SIO_GetByte();
++				if (a8hw_stream()) {
++										++a8hw_bytes; if (a8hw_since < 0) a8hw_since = ANTIC_CPU_CLOCK;
++					if ((POKEY_IRQEN & 0x20) && !(POKEY_IRQST & 0x20)) {
++						++a8hw_overruns;
++						fprintf(stderr, "HW overrun %d of %d bytes, line %d pc %04x\n", a8hw_overruns, a8hw_bytes, ANTIC_ypos, CPU_regPC);
++					}
++				}
+ 				if (POKEY_IRQEN & 0x20) {
+ 					if (POKEY_IRQST & 0x20) {
+ 						POKEY_IRQST &= 0xdf;
+@@ -608,10 +639,11 @@
+ 	}
+ #ifdef NETSIO
+ 	/* Check NetSIO for pending Rx bytes */
+-	if (netsio_enabled && POKEY_DELAYED_SERIN_IRQ == 0 && (POKEY_IRQST & 0x20)) {
++	if (netsio_enabled && POKEY_DELAYED_SERIN_IRQ == 0 && (a8hw_stream() || (POKEY_IRQST & 0x20))) {
+ 		int avail = netsio_available();
+ 		if (avail > 0) {
+ 			POKEY_DELAYED_SERIN_IRQ = POKEY_serial_byte_delay();
++			if (!a8hw_stream() && POKEY_SERIN == 'A') POKEY_DELAYED_SERIN_IRQ += 20; /* a8hw: a command's answers keep their gaps */
+ 		}
+ 	}
+ #endif /* NETSIO */
+--- a/src/cpu.c
++++ b/src/cpu.c
+@@ -1,3 +1,5 @@
++#include <stdio.h>
++#include <stdlib.h>
+ /*
+  * cpu.c - 6502 CPU emulation
+  *
+@@ -371,9 +373,11 @@
+ #endif /* FALCON_CPUASM */
+ 
+ /* Triggers a Non-Maskable Interrupt */
++static int a8hw_irq_x = -1, a8hw_irq_y = -1;
+ void CPU_NMI(void)
+ {
+ 	UBYTE S;
++	static int lost_blanks, lost_dlis;
+ #ifndef FALCON_CPUASM
+ 	UBYTE data;
+ #endif
+@@ -381,6 +385,12 @@
+ 	if(CPU_delayed_nmi > 0)
+ 		CPU_GO(ANTIC_xpos_limit + CPU_delayed_nmi);
+ 
++	/* a8hw: an IRQ's entry begun 4 cycles before the NMI hides it (Altirra HRM, Missed NMIs) */
++	if (!getenv("A8HW_NMI") && a8hw_irq_y == ANTIC_ypos && a8hw_irq_x == ANTIC_xpos_limit - 4) {
++		if (ANTIC_NMIST & 0x40) ++lost_blanks; else ++lost_dlis;
++		fprintf(stderr, "HW lost nmi: blanks %d dlis %d line %d\n", lost_blanks, lost_dlis, ANTIC_ypos);
++		return;
++	}
+ 	S = CPU_regS;
+ 	PHW(CPU_regPC);
+ 	PHPB0;
+@@ -403,6 +413,7 @@
+ /* Check pending IRQ, helps in (not only) Lucasfilm games */
+ #define CPUCHECKIRQ \
+ 	if (CPU_IRQ && !(CPU_regP & CPU_I_FLAG) && ANTIC_xpos < ANTIC_xpos_limit) { \
++		a8hw_irq_x = ANTIC_xpos; a8hw_irq_y = ANTIC_ypos; \
+ 		CPUCHECKIRQ_SAVE_S; \
+ 		PHPC; \
+ 		PHPB0; \
