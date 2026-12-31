@@ -14,9 +14,15 @@
 #include "plat.h"
 
 #define PING_EVERY 300          /* frames between keepalives (each is answered) */
+#ifdef __ATARI__
+#define DEAD_AFTER 540          /* (FujiNet redials a lost connection by itself, and the server
+                                 * does not know the new one: a PING gone unanswered is enough) */
+#else
 #define DEAD_AFTER 900          /* frames without a frame: the link is gone */
+#endif
 #define ASK_AGAIN  60           /* HELLO unanswered: again */
 #define RESYNC_GAP 30           /* frames between RESYNCs */
+#define ANSWER     150          /* frames a RESYNC's STATE, or a scene's next piece, may take */
 #define QUIET_SAY  60           /* frames of silence before a quiet credit (and every 256 after) */
 
 uint8_t st[STATE_LEN];
@@ -32,7 +38,7 @@ uint8_t script[SCRIPT_BUF];
 #endif
 uint16_t course_first, course_total;
 uint8_t course_n;
-uint8_t net_err, net_heard, net_acked;
+uint8_t net_err, net_heard, net_wait;
 uint8_t net_resyncs;                    /* (for the rigs: how often a frame was lost) */
 #ifdef NET_DEBUG
 uint8_t net_bad[3][136];
@@ -69,6 +75,8 @@ static uint8_t link, joined, seq, credited, resync_hold, resync_owed, d_owed, d_
 static uint8_t room_n, room_have;
 static uint16_t quiet, q_ping, scene_off;
 static uint8_t q_ask, q_d;
+static uint8_t q_sync, q_view, q_act;   /* frames since a RESYNC (0: answered), a scene's piece, an action */
+static uint8_t last_act[10], last_n;    /* the action, till it is answered */
 
 static void send_d(void);
 static uint8_t raw[40];
@@ -127,6 +135,7 @@ static void resync(void)
     ++net_resyncs;
     seg_len = 0;
     resync_hold = RESYNC_GAP;
+    q_sync = 1;
     resync_owed = 0;
 }
 
@@ -190,7 +199,7 @@ void net_hello(void)
     net_heard = 0;
     net_err = 0;
     quiet = q_ping = q_ask = 0;
-    resync_owed = 0;
+    resync_owed = q_sync = q_view = net_wait = 0;
     cat_len = 0;
     cat_ok = 0;
     seg_len = seg_ready = 0;
@@ -219,6 +228,8 @@ static uint8_t frame(uint8_t n)
     char *t;
     switch (nst_buf[0]) {
     case CS_PATCH:
+        if (n > 122 && !(p[0] | p[1]) && p[2] >= 122)
+            q_sync = 0;                 /* the STATE from its start: our RESYNC was heard */
         for (i = 1; i + 3 <= n; i += len) {
             off = nst_buf[i] | W16(nst_buf[i + 1]) << 8;
             len = nst_buf[i + 2];
@@ -232,8 +243,8 @@ static uint8_t frame(uint8_t n)
         if (joined) {
             memcpy(st, stage, STATE_LEN);
             net_heard = 1;
-            if (p[0])
-                net_acked = p[0];
+            if (p[0] == seq)
+                net_wait = 0;
             return NET_STATE;
         }
         break;
@@ -281,6 +292,7 @@ static uint8_t frame(uint8_t n)
     case CS_SCENE:
         if (n < 6)
             break;
+        q_view = 0;
         off = LE16(p + 2);
         if (off == 0) {
             view_begin(p[0]);
@@ -383,6 +395,25 @@ uint8_t net_poll(void)
         if (joined && !net_heard)
             hello_frame();
     }
+    if (net_wait && ++q_act == ASK_AGAIN) {     /* our action was lost, or its answer */
+        q_act = 0;                      /* (the server knows it by its seq) */
+        send(SC_ACT, last_act, last_n);
+    }
+    if (q_sync && ++q_sync == ANSWER)   /* our RESYNC was lost */
+        resync();
+#ifndef VIEW_AGAIN                      /* (those let a picture go under a text screen) */
+    /* The scene the STATE means is not here, or not all of it, and no more
+     * comes: a piece was lost whole, so nothing after it showed that. */
+    if (net_heard && st[O_PHASE] == PH_PLAY && st[O_SV] && (!view_whole || view_sv != st[O_SV])) {
+        if (++q_view == ANSWER) {
+            q_view = 0;
+            ++net_why[1];
+            resync();
+        }
+    } else {
+        q_view = 0;
+    }
+#endif
     if (d_owed && ++q_d == ASK_AGAIN) { /* our D may have been lost */
         q_d = 0;
         send_d();
@@ -457,15 +488,17 @@ void net_courses(uint16_t first)
 
 uint8_t net_act(uint8_t act, const uint8_t *args, uint8_t n)
 {
-    uint8_t a[10];
     if (++seq == 0)
         seq = 1;
-    a[0] = seq;
-    a[1] = act;
+    last_act[0] = seq;
+    last_act[1] = act;
     if (n > 8)
         n = 8;
-    memcpy(a + 2, args, n);
-    send(SC_ACT, a, 2 + n);
+    memcpy(last_act + 2, args, n);
+    last_n = 2 + n;
+    q_act = 0;
+    net_wait = 1;
+    send(SC_ACT, last_act, last_n);
     return seq;
 }
 

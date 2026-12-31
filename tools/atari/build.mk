@@ -3,6 +3,8 @@
 # GOLF.COM, on a disk picoboot starts; fujinet-lib is there for the appkeys.
 #
 #   ... TEST=1    with the offline test scenes (src/test.c, tools/atarisim)
+#   ... LINK_STATS=1  r2r/atari-stats: the game, with the link's errors on the
+#                 scorecard and signs of life at the screen's edge (dsp.s: marks)
 
 B      := build/atari
 R      := r2r/atari
@@ -16,6 +18,12 @@ ifeq ($(TEST),1)
   TMIX := src/atari/tmix.s
   B := build/atari-test
   R := r2r/atari-test
+endif
+ifeq ($(LINK_STATS),1)
+  CFLAGS += -DLINK_STATS
+  AFLAGS += --asm-define LINK_STATS
+  B := build/atari-stats
+  R := r2r/atari-stats
 endif
 CFLAGS += $(XFLAGS)
 

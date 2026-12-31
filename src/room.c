@@ -448,6 +448,10 @@ static char *to_par(char *p, int8_t d)
     return numstr(p, d < 0 ? -d : d);
 }
 
+#ifdef LINK_STATS
+extern uint8_t net_why[4], net_resyncs, ns_framing, ns_overs, blanks_lost;
+#endif
+
 #define AT(f) st[O_SEATS + (f) + rec]         /* (rec: a seat's place in the records) */
 
 void card_draw(void)
@@ -523,6 +527,18 @@ void card_draw(void)
     row(CARD_YOU, PAL_TEXT, you(TXT_YOU_CARD));
 #endif
     card_text();
+#ifdef LINK_STATS                       /* (make atari LINK_STATS=1: what the link has been through) */
+    p = addnum(line, " BAD ", net_why[0]);
+    p = addnum(p, " SCENE ", net_why[1]);
+    p = addnum(p, " SHOT ", net_why[2]);
+    addnum(p, " LINK ", net_why[3]);
+    row(19, PAL_DIM, line);
+    p = addnum(line, " AGAIN ", net_resyncs);
+    p = addnum(p, " LATE ", ns_overs);
+    p = addnum(p, " NOISE ", ns_framing);
+    addnum(p, " BLANKS ", blanks_lost);
+    row(20, PAL_DIM, line);
+#endif
 #if CARD_END == 21
     row(ROW_HELP + 1, PAL_HEAD, n > CARD_PER ? " O P: MORE HOLES" : "");
     if (st[O_PHASE] == PH_PLAY)

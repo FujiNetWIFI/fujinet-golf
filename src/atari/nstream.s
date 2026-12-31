@@ -58,6 +58,12 @@ _ns_on:   .res 1        ; 1 while the stream is on
 _ns_audf3: .res 1       ; the baud rate (AUDF3; AUDF4 is 0)
 _ns_skctl: .res 1       ; SKCTL's clock bits
 _ns_err:  .res 1        ; sticky: $40 a framing error or an overrun, $20 sending stalled, $10 ring full
+.ifdef LINK_STATS
+_ns_framing: .res 1
+_ns_overs: .res 1
+        .export _ns_framing, _ns_overs
+.endif
+        .import _vbi_owed, _vbi_rest
 _ns_taken: .res 1       ; bytes taken from the ring, mod 256 (SC_CREDIT)
 rxhead: .res 1          ; the IRQ writes here
 rxtail: .res 1          ; ns_frame reads here
@@ -320,6 +326,13 @@ serin:  lda     SKSTAT          ; a framing error (bit 7 clear) or the serial
         and     #$A0            ; keyboard's): a byte is damaged or gone
         beq     @ok
         sta     SKRES
+.ifdef LINK_STATS
+        bpl     @ov             ; (counted: overruns, framing errors)
+        inc     _ns_framing
+        jmp     @co
+@ov:    inc     _ns_overs
+@co:
+.endif
         lda     #$40
         ora     _ns_err
         sta     _ns_err
@@ -332,6 +345,8 @@ serin:  lda     SKSTAT          ; a framing error (bit 7 clear) or the serial
         cpx     rxtail
         beq     @full           ; ring full: the byte is lost
         stx     rxhead
+        bit     _vbi_owed
+        bmi     owes
         pla
         tax
         pla
@@ -356,13 +371,33 @@ serout: lda     txn
         txa
         and     #TXSIZE-1
         sta     txtail
+        bit     _vbi_owed
+        bmi     owes
         pla
         tax
         pla
         rti
 @idle:  lda     #$80
         sta     txidle
-sercomp: pla
+sercomp: bit    _vbi_owed
+        bmi     @owe
+        pla
+        rti
+@owe:   txa
+        pha
+; A VBI came while a handler ran, and left its longer half to it (dsp.s): the
+; byte is safe by now, so IRQs may come again. The stack: X A P PCL PCH.
+owes:   tya
+        pha
+        lda     #0
+        sta     _vbi_owed
+        cli
+        jsr     _vbi_rest
+        pla
+        tay
+        pla
+        tax
+        pla
         rti
 
 ; The Break key's IRQ is acknowledged here; the rest go on to the OS.

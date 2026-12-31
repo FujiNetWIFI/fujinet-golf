@@ -606,8 +606,12 @@ void play_state(void)
         mode = P_IDLE;                  /* no longer ours (the clock, or the hole ended) */
         pm_bar_off();
     }
-    if (mode == P_SENT && st[O_SUB] == SS_AIM && mine() && net_acked && !playing && !seg_ready && key != shot_key) {
+    /* the swing is answered and it is our shot: the next, or the same one
+     * again, the swing not played (the scene it was aimed in was sent again
+     * meanwhile, after a lost frame) */
+    if (mode == P_SENT && st[O_SUB] == SS_AIM && mine() && !net_wait && !playing && !seg_ready) {
         shot_key = key;
+        pose(0);
         begin_aim();
     }
 #ifdef PM_BAR_KEPT
@@ -1035,6 +1039,8 @@ void play_frame(void)
         tick_dir();
         return;
     }
+    if (!net_wait && view_sv == st[O_SV])
+        wait_sv = 0;                    /* answered, and there is no other view to come */
     if (mode != P_IDLE && (!ready() || (wait_sv && wait_sv == view_sv))) {
         tick_dir();                     /* our view is on its way */
         return;

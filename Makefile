@@ -5,6 +5,8 @@
 #   make proto                     src/proto.h (and the assembly's copy) from the server's constants
 #   make atari                     r2r/atari/golf.atr (48K Atari 400/800, XL/XE; cc65 in defoogi)
 #   make atari TEST=1              r2r/atari-test/golf.atr: with the offline test scenes (tools/atarisim)
+#   make atari LINK_STATS=1        r2r/atari-stats/golf.atr: the link's errors on the scorecard, and
+#                                  whether the program runs at the screen's edge
 #   make atari5200                 r2r/atari5200/golf.a52 (the FujiNet 5200 cartridge; flat 32K)
 #   make apple2                    r2r/apple2/golf.po (Apple II: hi-res on any with 64K, double
 #                                  hi-res on a 128K //e, //c or IIgs; cc65 in defoogi)
@@ -128,7 +130,7 @@ _cache/atari/picoboot.bin:
 # The Atari builds in the defoogi container (its cc65); the gen files are
 # made here first.
 atari: gen _cache/fujinet-lib/$(FUJINET_LIB)-atari/fujinet-atari-$(FUJINET_LIB).lib _cache/atari/picoboot.bin
-	defoogi make -f tools/atari/build.mk FUJINET_LIB=$(FUJINET_LIB) $(if $(TEST),TEST=$(TEST)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
+	defoogi make -f tools/atari/build.mk FUJINET_LIB=$(FUJINET_LIB) $(if $(TEST),TEST=$(TEST)) $(if $(LINK_STATS),LINK_STATS=$(LINK_STATS)) $(if $(XFLAGS),XFLAGS="$(XFLAGS)")
 
 # The Atari 5200: the Atari's client on the FujiNet 5200 cartridge. fujinet-lib
 # is fujinet-lib-experimental's add-atari5200 branch (FNLIB_5200), built on

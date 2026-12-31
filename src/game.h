@@ -48,7 +48,8 @@ extern uint8_t rooms[MAX_ROOMS][ROOM_REC];
 extern uint8_t courses[COURSE_PAGE][COURSE_REC];
 extern uint16_t course_first, course_total;     /* the page held; how many the server has */
 extern uint8_t course_n;                        /* records in the page (0xFF: asked, not here yet) */
-extern uint8_t net_err, net_heard, net_acked;
+extern uint8_t net_err, net_heard;
+extern uint8_t net_wait;            /* our last action is not answered yet */
 #define TEXT_W (HUD_COLS - 1)                   /* letters in a row of the server's words (after a space) */
 extern char net_text[N_TEXTS][TEXT_W + 2];      /* the commentary, who is watching: a space, then the words */
 extern uint8_t net_said;                        /* 1: one of them is new (whoever draws it clears this) */

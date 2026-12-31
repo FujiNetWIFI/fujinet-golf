@@ -33,8 +33,17 @@ void tap(void)
 }
 #endif
 
+#ifdef LINK_STATS
+void marks_main(void);
+uint8_t main_beat;                      /* (dsp.s shows it: the main loop runs) */
+#endif
+
 void tick(void)
 {
+#ifdef LINK_STATS
+    ++main_beat;
+    marks_main();
+#endif
     frame_wait();
     input_poll();
     input_take();

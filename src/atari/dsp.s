@@ -41,6 +41,13 @@
         .export _bd_bk, _bd_p0, _bd_p1, _bd_p2, _zone_col, _hud_bk, _hud_c1, _hud_c2
         .export _pm_x, _pm_col, _pm_size, _pm_sizem, _vbi_count
         .import _snd_vbi
+.ifndef __ATARI5200__
+        .export _vbi_owed, _vbi_rest
+.endif
+.ifdef LINK_STATS
+        .import _main_beat
+        .export _blanks_lost, _marks_main
+.endif
         .importzp ptr1
 .ifdef __ATARI5200__
         .import vbi_tail        ; (crt0.s: the clock, the pots, then out)
@@ -91,6 +98,18 @@ _pm_size:   .res 4      ; SIZEP0-3
 _pm_sizem:  .res 1
 _vbi_count: .res 1
 _zone_col:  .res 2      ; the swing bar's colour (player 2) from its second zone down, its third
+
+.ifndef __ATARI5200__
+masked:  .res 1         ; not 0: this VBI interrupted code with IRQs off
+twice:   .res 1
+_vbi_owed: .res 1       ; $80: the VBI's unhurried half is still to do
+.endif
+.ifdef LINK_STATS
+_blanks_lost: .res 1    ; frames whose chain was not rewound (255 at the most)
+ends:    .res 1         ; how often the chain's last stub ran since the VBI
+beat:    .res 1         ; the main loop's count when it was last seen to move
+still:   .res 1         ; VBIs since
+.endif
 
         .code
 
@@ -217,10 +236,24 @@ vnext:  lda     VDSLST
         clc
         adc     #STUB
         sta     VDSLST
-        bcc     @x
+        bcc     vlast
         inc     VDSLST+1
-@x:     pla
+vlast:  pla
         rti
+
+; The chain's end. LINK_STATS (a disk for finding out: make atari
+; LINK_STATS=1) counts it: more than once between two VBIs, and one was lost.
+vend:
+.ifdef LINK_STATS
+        inc     ends
+        lda     ends
+        cmp     #2
+        bne     vlast
+        inc     _blanks_lost
+        bne     vlast
+        dec     _blanks_lost
+.endif
+        jmp     vlast
 
 ; ptr1 = band A's stub
 sptr:   tax
@@ -270,18 +303,21 @@ tail:   ldy     #S_TAIL
         rts
 
 ; void __fastcall__ dsp_last(uint8_t band): the stub of the words under the
-; picture: its inks, and no COLPF0
+; picture: its inks, and no COLPF0. The chain ends here: it leaves VDSLST on
+; itself. Only the VBI rewinds the chain, and a frame whose VBI never came ran
+; it on past its end, into memory that held no code: the program stopped, the
+; keyboard with it (tools/atarisim/lostblank.py).
 _dsp_last:
         pha
         jsr     sptr
         ldy     #S_P0-1
-        lda     #$4C            ; jmp vnext
+        lda     #$4C            ; jmp vlast
         sta     (ptr1),y
         iny
-        lda     #<vnext
+        lda     #<vend
         sta     (ptr1),y
         iny
-        lda     #>vnext
+        lda     #>vend
         sta     (ptr1),y
         pla
         ; (and its inks: dsp_lit, whose COLPF0 falls in the jmp's place: not that one)
@@ -309,6 +345,63 @@ lit3:   ldy     #S_P2
         sta     (ptr1),y
         rts
 
+.ifdef LINK_STATS
+; Two figures at the right edge, under the picture and on the text screens'
+; last row: the left counts with the main loop, the right with the VBI. When
+; the main loop has stood still for two seconds, where it is comes before
+; them: the interrupted address, in hexadecimal.
+marks:  lda     #0
+        sta     ends
+        lda     _main_beat
+        cmp     beat
+        beq     @same
+        sta     beat
+        lda     #0
+        sta     still
+@same:  lda     still
+        cmp     #120
+        bcs     @stop
+        inc     still           ; (the main loop shows them: _marks_main)
+        rts
+@stop:  tsx                     ; the stack: our caller (2), Y X A P PCL PCH
+        lda     $0108,x
+        ldy     #0
+        jsr     hex
+        lda     $0107,x
+        jsr     hex
+_marks_main:
+@two:   lda     _main_beat
+        ldy     #5
+        jsr     fig
+        lda     _vbi_count
+        iny
+fig:    lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #7
+        jmp     digit
+hex:    pha
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        jsr     digit
+        iny
+        pla
+        and     #15
+        jsr     digit
+        iny
+        rts
+digit:  cmp     #10
+        bcc     @d
+        adc     #6              ; (carry set: 'A' is 17 past '0')
+@d:     adc     #$90            ; (inverse)
+        sta     HUD+73,y
+        sta     TEXT+23*40+33,y
+        rts
+.endif
+
 ; ---- the VBI ----------------------------------------------------------------
 vbi:
 .ifdef __ATARI5200__
@@ -321,7 +414,16 @@ vbi:
         tsx                     ; the stack: Y X A P PCL PCH
         lda     $0104,x
         and     #$04
+.ifdef __ATARI5200__
         bne     @irq
+.else
+        sta     masked
+        bne     @irq
+        lda     _vbi_owed       ; (the last one's, if no serial IRQ came to do it)
+        sta     twice
+        lda     #0
+        sta     _vbi_owed
+.endif
         cli
 @irq:   lda     #0
         sta     ATRACT
@@ -376,6 +478,41 @@ vbi:
 .endif
         lda     #3
         sta     GRACTL
+.ifdef __ATARI5200__
+        jsr     players
+@tail:  jsr     _snd_vbi
+.else
+; This VBI may have interrupted the serial port's IRQ handler: then no IRQ is
+; taken till it returns, and a serial byte lasts 920 cycles. All of it took up
+; to 850, and more on PAL: a byte was lost now and then, and with it a piece of
+; the course. So then only what the screen needs at once is done here, and
+; the rest by the handler as it leaves, IRQs on (nstream.s: owes).
+@tail:
+.ifdef LINK_STATS
+        jsr     marks
+.endif
+        lda     masked
+        beq     @now
+        lda     #$80
+        sta     _vbi_owed
+        bne     @keys
+@now:   lda     twice
+        beq     @once
+        jsr     _snd_vbi
+@once:  jsr     _vbi_rest
+@keys:
+.endif
+        jmp     vbi_leave
+
+.ifndef __ATARI5200__
+_vbi_rest:
+        lda     _dsp_mode
+        beq     @snd
+        jsr     players
+@snd:   jmp     _snd_vbi
+.endif
+
+players:
         ldx     #7
 @hp:    lda     _pm_x,x
         sta     HPOSP0,x
@@ -390,7 +527,9 @@ vbi:
         bpl     @pc
         lda     _pm_sizem
         sta     SIZEM
-@tail:  jsr     _snd_vbi
+        rts
+
+vbi_leave:
 .ifdef __ATARI5200__
         lda     #1              ; the crt0's shadows not copied (see above)
         sta     CRITIC
