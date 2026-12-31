@@ -189,8 +189,10 @@ func (c *conn) queue(kind byte, typ byte, payload []byte) {
 	c.q = append(c.q, queued{kind, proto.Frame(typ, payload)})
 }
 
-// drop takes a kind of frame out of the queue (they are stale).
-func (c *conn) drop(kind byte) {
+// drop takes a kind of frame out of the queue (they are stale). True if
+// there were any.
+func (c *conn) drop(kind byte) bool {
+	had := len(c.q)
 	keep := c.q[:0]
 	for _, f := range c.q {
 		if f.kind != kind {
@@ -198,6 +200,7 @@ func (c *conn) drop(kind byte) {
 		}
 	}
 	c.q = keep
+	return len(keep) < had
 }
 
 // frame handles one frame; false hangs up.
@@ -497,11 +500,7 @@ func (c *conn) push() error {
 		r.mu.Lock()
 		r.syncLocked()
 		c.mu.Lock()
-		// a view the client is still being sent, but need no longer see
-		if key, _, _ := c.wants(r); key != c.scKey {
-			c.drop('v')
-			c.drop('x')
-		}
+		c.stale(r)
 		behind := int(c.sent-c.taken) > proto.Window/2
 		if len(c.q) == 0 && (c.ack || !behind) {
 			c.build(r)
@@ -510,6 +509,21 @@ func (c *conn) push() error {
 		r.mu.Unlock()
 	}
 	return c.flush()
+}
+
+// stale throws away what is queued of a view the client need no longer see
+// (both locks held). None of it was sent: should the client want that view
+// again before another is built, it is made again, whole.
+func (c *conn) stale(r *Room) {
+	if key, _, _ := c.wants(r); key == c.scKey {
+		return
+	}
+	if c.drop('v') {
+		c.scKey, c.sc = "", nil
+	}
+	if c.drop('x') {
+		c.segSent = false
+	}
 }
 
 // wants is the scene the client should have now: its key ("" for none),
