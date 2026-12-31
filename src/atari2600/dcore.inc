@@ -43,9 +43,7 @@ DC1:    lda     DOWNER          ; the other bank's frame: over to it
         bne     DC2
         jmp     MGOTO
         ENDIF
-DC2:    bit     TIMINT          ; (the latch first: INTIM past zero clears it)
-        bmi     DC9
-        lda     INTIM
+DC2:    TLEFT   DC9
         cmp     DMIN
         bcc     DC9
         DPRE

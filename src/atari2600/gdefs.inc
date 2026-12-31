@@ -66,6 +66,23 @@ name    EQU     ZPC
 ZPC     SET     ZPC+size
         ENDM
 
+; TLEFT -- A = the timer's ticks left; to OUT if it has run out. INTIM read
+; after the underflow clears the latch the frame's end is waited for by, and
+; the timer can run out between the look at the latch and the read: the
+; latch is then put back (without it the frame ends a whole turn of the
+; timer later).
+TLEFT   MACRO   out
+        bit     TIMINT
+        bmi     out
+        lda     INTIM
+        cmp     #$F0            ; (no timer a hop looks at is set this high)
+        bcc     TLOK
+        lda     #1
+        sta     TIM1T
+        bne     out
+TLOK:
+        ENDM
+
 ; the system
         VAR     FNSEQ,1         ; the sequence a transaction waits for
         VAR     MTMP,1          ; scratch: any routine may clobber it

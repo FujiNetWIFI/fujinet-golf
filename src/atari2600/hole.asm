@@ -10,8 +10,8 @@
 ; gauge rises a row and a half a sixtieth, so its height is a count of
 ; sixtieths (HA): rows = HA + HA / 2.
 ;
-; While the gauge is up the link is held (LF_HOLD): every frame's cells of
-; the power's number are then sure to go.
+; While the gauge is up the link is held (LF_HOLD): the row of words with
+; the power's number is then sure to go.
         CPU     6502
         INCLUDE "vcs.inc"
         INCLUDE "fujinet.inc"
@@ -522,9 +522,10 @@ RS3:    dey
         lda     MFRAME          ; its number is written every fourth frame: a
         and     #3              ;   letter is drawn over two, and one that
         bne     RS4             ;   changed every frame could not be read
-        lda     HUDD
-        ora     #4
-        sta     HUDD
+        lda     HUDD            ; (a row in the making is not begun again: it
+        and     #$0F            ;   would never be done on a slow cartridge)
+        bne     RS4
+        jsr     DUE1
 RS4:    lda     PT
         and     #IN_FIRE
         beq     RS9
@@ -537,9 +538,7 @@ RS4:    lda     PT
         lda     LEVEL
         bne     RS5
         inc     LEVEL
-RS5:    lda     HUDD
-        ora     #4
-        sta     HUDD
+RS5:    jsr     DUE1            ; the number as it was taken
         lda     #SFX_SELECT
         sta     SNDE
 RS9:    rts

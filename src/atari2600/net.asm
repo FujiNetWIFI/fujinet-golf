@@ -40,9 +40,9 @@ DEADAT  EQU     225             ;   and the link is gone (15 seconds)
 
         ORG     $1000
 NENTRY: jsr     LINK
-        bit     TIMINT          ; on to the decode bank, which hands back;
-        bmi     NHOME           ;   with no time for a step of its, home
-        lda     INTIM           ;   from here (a row of words leaves little)
+        TLEFT   NHOME           ; on to the decode bank, which hands back;
+                                ;   with no time for a step of its, home
+                                ;   from here (a row of words leaves little)
         cmp     #NDMIN
         bcc     NHOME
         lda     #ENWORK
@@ -61,9 +61,7 @@ NHOME:  lda     MRET            ; MRET = bank << 4 | entry
 
 ; ---------------------------------------------------------------------------
 ; LINK -- one hop.
-LINK:   bit     TIMINT          ; (little left on the timer: next frame)
-        bmi     LKOUT
-        lda     INTIM
+LINK:   TLEFT   LKOUT           ; (little left on the timer: next frame)
         cmp     #LKMIN
         bcc     LKOUT
         lda     LREQ
@@ -204,9 +202,7 @@ LKPC:   lda     KT2             ; its cost: a tick a byte and WGATE (the
         lda     MTMP
         adc     #HELLOX         ; (carry clear: the sum above is small)
         sta     MTMP
-LKPC0:  bit     TIMINT          ; (the latch before INTIM)
-        bmi     LKPD
-        lda     INTIM
+LKPC0:  TLEFT   LKPD
         cmp     MTMP
         bcs     LKPW
         lda     #WM_C           ; too big for what is left: the credit waits

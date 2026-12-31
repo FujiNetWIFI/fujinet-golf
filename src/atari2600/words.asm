@@ -28,9 +28,9 @@
 ; link's hop and the trip home after it
 ROWT    EQU     21              ; a row of words (the second: its rest),
 PREPT   EQU     14              ;   the second row's blits and beginning,
-CELLT   EQU     13              ;   the power's three cells
+TALKT   EQU     13              ;   the commentary's blit
+BLMIN   EQU     9               ; a wait for a blit ends with this left (net.asm's NDMIN)
 ROW13   EQU     WORDROW+1       ; the second row of words
-PCELL   EQU     ROW13*36+16     ; the power's three cells
 COL     EQU     KT2             ; a row of words: the next column
 HV      EQU     KT3             ; scratch
 NUML    EQU     BPTR            ; a number being written
@@ -68,8 +68,8 @@ HWA:    lda     HUDD
         ldx     #4              ; X: what is due. The second row begun comes
         lda     HUDD            ;   first (4: the cartridge has one row in
         and     #$0A            ;   the making); then the first row (0), the
-        cmp     #$0A            ;   second's beginning (2), the power's
-        beq     HW0             ;   cells (6)
+        cmp     #$0A            ;   second's beginning (2), the
+        beq     HW0             ;   commentary (6)
         ldx     #0
         lda     HUDD
         lsr     a
@@ -81,9 +81,7 @@ HWA:    lda     HUDD
 HW0:    lda     HFLAGS
         and     #HF_LOAD
         bne     HW1             ; (a blank picture: the timer is the picture's)
-        bit     TIMINT
-        bmi     HW9
-        lda     INTIM
+        TLEFT   HW9
         cmp     HWT,x
         bcc     HW9
 HW1:    lda     HWJ+1,x
@@ -91,64 +89,61 @@ HW1:    lda     HWJ+1,x
         lda     HWJ,x
         pha
 HW9:    rts
-; the power's number alone, where the row has it: three cells
+; the commentary's letters, over the row that ROW1 left blank in its ink
 HW3:    lda     HUDD
         and     #$FB
         sta     HUDD
         jsr     R1VAR
-        cpy     #6              ; (the commentary's letters, not the power's)
-        bne     PC0
+        cpy     #6              ; (it may have gone meanwhile)
+        bne     HW9
         lda     #PB_TALK
         sta     FNRSEL+FH_PATHO
+        lda     #TEXTW
+        sta     CBC
+        lda     #0
+        tax
+        ldy     #FB_PATH
+        jsr     BLROW
+        jmp     BLWAIT
+
+; ---------------------------------------------------------------- blits
+; A blit lands when the cartridge has done what was asked before it: a row
+; of words changed is hundreds of cycles of its time. An overscan has none
+; to wait in, so a wait ends with BLMIN ticks left, which is too few for
+; the link and the decoder: neither can post another blit over it (the
+; cartridge has one slot), and it lands before the next frame's.
+;
+; BLROW -- the blit posted (FBLIT's registers) to the second row of words;
+; BLPOST -- to CBD.
+BLROW:  sta     MTMP2
         lda     #ROW13
         sta     CBD
         lda     #0
         sta     CBD+1
-        tax
-        ldy     #TEXTW
-        sty     CBC
-        ldy     #FB_PATH
-        jmp     FBLIT
-PC0:    ldx     #' '
-        lda     LEVEL
-        cmp     #100
-        bcc     PC1
-        sbc     #100
-        ldx     #'1'
-PC1:    sta     HV
-        lda     #PCELL&$FF
-        sta     CBD
-        lda     #PCELL>>8
-        sta     CBD+1
-        txa
-        jsr     CELL
-        ldy     #'0'
-        lda     HV
-PC2:    cmp     #10
-        bcc     PC3
-        sbc     #10
-        iny
-        bne     PC2
-PC3:    sta     HV
-        tya
-        cpy     #'0'            ; no leading zero under 100
-        bne     PC4
-        ldx     LEVEL
-        cpx     #100
-        bcs     PC4
-        lda     #' '
-PC4:    jsr     CELL
-        lda     HV
-        ora     #'0'
-; CELL -- character A into the cell CBD, and CBD on
-CELL:   ldx     #0
-        stx     CBC
-        ldy     #FB_TCELL
-        jsr     FBLIT
-        inc     CBD
-        bne     CE9
-        inc     CBD+1
-CE9:    rts
+        lda     MTMP2
+BLPOST: sta     FNRSEL+FH_BSL
+        stx     FNRSEL+FH_BSH
+        lda     CBD
+        sta     FNRSEL+FH_BDL
+        lda     CBD+1
+        sta     FNRSEL+FH_BDH
+        lda     CBC
+        sta     FNRSEL+FH_BCNT
+        lda     FNBGEN
+        sta     MTMP
+        sty     FNRSEL+FH_BGO
+        rts
+; BLWAIT -- until it has landed (carry clear) or the time is out (set)
+BLWAIT: lda     FNBGEN
+        cmp     MTMP
+        bne     BLW8
+        TLEFT   BLW9
+        cmp     #BLMIN
+        bcs     BLWAIT
+BLW9:   sec
+        rts
+BLW8:   clc
+        rts
 
 ; ---------------------------------------------------------------- composing
 ; PUTC -- a letter; PUTS -- WTXT's string at X (0 ends it); PADTO -- spaces
@@ -359,28 +354,11 @@ ROW1:   jsr     R1VAR
         jmp     R1D
 R1S:    lda     HUDD
         and     #$7F
-        ora     #8
         sta     HUDD
-        ldx     #C_BLACK        ; the colour behind: a seat's for a shot not
-        cpy     #4              ;   ours, and for a message
-        bcc     R1C
-        cpy     #6
-        bcs     R1C
-        ldx     BCNT
-        lda     SEATBK,x
-        tax
-R1C:    stx     CBC
-        lda     #ROW13
-        sta     CBD
-        lda     #0
-        sta     CBD+1
-        tax
-        ldy     #FB_K36BG
-        jsr     FBLIT
-        ldy     HV
         cpy     #4
-        bne     R1PRE
-; another's name: eight bytes of the names' store, read back
+        bne     R1C
+; another's name: eight bytes of the names' store, read back (the first
+; blit: nothing is before it but a row it may still be making)
         lda     #PB_STAGE
         sta     FNRSEL+FH_PATHO
         lda     BCNT
@@ -399,7 +377,7 @@ R1C:    stx     CBC
         lda     HUDD            ;   the row comes again when it is)
         ora     #$80
         sta     HUDD
-        bne     R1PRE
+        bne     R1C
 R1N:    lda     #(NWIN-OWNOFF)&$FF
         sta     CBD
         lda     #(NWIN-OWNOFF)>>8
@@ -409,7 +387,28 @@ R1N:    lda     #(NWIN-OWNOFF)&$FF
         pla
         ldx     #0
         ldy     #FB_PPOKE
-        jsr     FBLIT
+        jsr     BLPOST
+        jsr     BLWAIT
+        bcs     R1X             ; (not in time: from the beginning, next frame)
+R1C:    lda     HUDD
+        ora     #8
+        sta     HUDD
+        ldx     #C_BLACK        ; the colour behind: a seat's for a shot not
+        ldy     HV              ;   ours, and for a message
+        cpy     #4
+        bcc     R1C1
+        cpy     #6
+        bcs     R1C1
+        ldx     BCNT
+        lda     SEATBK,x
+        tax
+R1C1:   stx     CBC
+        lda     #0
+        tax
+        ldy     #FB_K36BG
+        jsr     BLROW
+        jsr     R1PRE           ; (the row's letters are no blit's business)
+        jmp     BLWAIT
 ; the row begun: its first ten columns
 R1PRE:  lda     #ROW13
         sta     FNRSEL+FH_TROW
@@ -527,16 +526,24 @@ R1E1:   dey
         jmp     R1WH
 R1F:    dey
         bne     R1G
-; the gauge is up: the club (written), the power
+; the gauge is up: the club (written), the power. The whole row again for
+; each number: the cartridge makes it when it can, and nothing waits
         ldx     #T_POWER-WTXT
         jsr     PUTS
-        lda     #C_WHITE
-        jsr     ENDROW
-        lda     HUDD            ; (its number: the cells', next)
-        and     #$75
-        ora     #4
-        sta     HUDD
-        rts
+        lda     #18
+        ldx     LEVEL
+        cpx     #10
+        bcc     R1P1
+        lda     #17
+        cpx     #100
+        bcc     R1P1
+        lda     #16
+R1P1:   jsr     PADTO
+        lda     LEVEL
+        jsr     DEC8
+        lda     #'%'
+        jsr     PUTC
+        jmp     R1WH
 R1G:    dey
         bne     R1K
 ; ours: the club (written); then the way to the pin and the lie, or with
@@ -710,11 +717,10 @@ LI1:    inx
         bne     LI1
 LI9:    rts
 
-        INCLUDE "blit.inc"
 
 DSTART:
 ; what is due (HWORDS's X): the ticks the timer must hold for it, and it
-HWT:    DB      ROWT,0,PREPT,0,ROWT,0,CELLT,0
+HWT:    DB      ROWT,0,PREPT,0,ROWT,0,TALKT,0
 HWJ:    DW      ROW0-1,ROW1-1,ROW1-1,HW3-1
 WTXT:
 T_HOLE: DB      "HOLE ",0
@@ -723,7 +729,7 @@ T_WIND: DB      "WIND",0
 T_CALM: DB      "CALM",0
 T_PIN:  DB      "PIN ",0
 T_CUP:  DB      "CUP ",0
-T_POWER: DB     "POWER    %",0
+T_POWER: DB     "POWER",0
 T_FALL: DB      "FALL",0
 T_MAP:  DB      "THE HOLE FROM ABOVE",0
 PW10L:  DB      10,100,1000&$FF

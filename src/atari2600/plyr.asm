@@ -112,9 +112,7 @@ FR2:    lda     PNWAIT
 OPS:    lda     HFLAGS
         and     #HF_LOAD
         bne     OP0             ; (a blank picture: the timer is the picture's)
-        bit     TIMINT
-        bmi     FR9
-        lda     INTIM
+        TLEFT   FR9
         cmp     #OPT
         bcc     FR9
 OP0:    lda     #PB_SCRIPT      ; eight bytes at the script's place
