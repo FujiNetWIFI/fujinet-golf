@@ -100,6 +100,7 @@
 #define PLAT_SMS           22
 #define PLAT_ATARI7800     23
 #define PLAT_APPLE2GS      24
+#define PLAT_PMD85         25
 
 /* classes */
 #define C_SKY              0

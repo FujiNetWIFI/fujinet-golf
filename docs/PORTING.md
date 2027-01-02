@@ -115,6 +115,7 @@ These are starting points, not promises: each port begins with step 1.
 | ColecoVision | cell 8x1 | done: `src/coleco`, all assembler, for the stock console's 1K; the same drivers |
 | MSX | cell 8x1 | the Adam's client on another machine layer: `src/tms9918` and the C as they are |
 | ZX Spectrum | cell 8x8 | done: `src/zxspectrum` (the shared C). 256 by 136, two colours a cell, for every model from the 48K up on one tape; what moves is composed with the picture, a cell at a time |
+| Tesla PMD 85 | cell 6x2 | done: `src/pmd85`, all assembler (8080). 288 by 192, one hue and black a cell, in one colour at two brightnesses, in RGBM's four and in a ColorACE's; no sprites and no interrupt |
 | Intellivision | card 8x8 | done: `src/intv`, IntyBASIC and assembler. Twenty cards by ten of picture from forty of GRAM's 64; eight MOBs for what moves |
 | NES | tile 16x16, 4 palettes | done: `src/nes` (the shared C). 256 by 144, a colour a pixel, each block of 16 by 16 one of four palettes; sprites for what moves. No cartridge board yet: emulation only |
 | Master System | tiles, 448 | done: `src/sms` (the shared C). 256 by 136, a color a pixel, as `FAM_FREE`; the picture is made of the tiles it needs, each once; sprites for what moves. No cartridge board yet: emulation only |
@@ -1259,6 +1260,51 @@ in it knows which, except the sound.
 - **zsdcc**: `-SO2`; `-SO3` drops stores. Even so it lost the count of a
   `0x80 >> (n & 7)` in a loop, with no warning: a mask that moves is used.
 - **Tested** on FujiNet Go Spectrum Desktop's core, as the README says.
+
+## The Tesla PMD 85: one hue and black a cell, and no interrupt
+
+`src/pmd85` is 8080 assembler, built by z88dk. The link, the keyboard and
+the clock are FujiBlast's PMD 85 client's, the game's flow the Astrocade
+client's. The program runs from 0000H and has to end under 7300H, so that
+it fits every model's RAM; the C was judged too big for that, without trying.
+
+- **A cell is a video byte by two lines.** A byte is six dots and two bits
+  of attribute, and a ColorACE makes one colour of two lines' attributes.
+  So a cell has one hue and black, and one shape (`FAM_CELL`, 6 by 2) does
+  for all three kinds of monitor: another colour mode is the same scene
+  drawn again, with nothing asked of the server. Over the built-in courses'
+  189 views the cells change 0.07% of the pixels.
+- **Patterns do what hues cannot**: each class is a hue and dots, which
+  differ even where the hues are the same. Where two hues meet in a cell,
+  the class with the more lit dots on a line gives it its hue, but the green
+  and the sand always win: they matter most to the shot. The model is
+  `server/internal/pmd85`, and `cmd/pmd85gen` writes the client's tables.
+- **What moves keeps the cells' hues**; only the flag brings its own. Each
+  thing is a layer that keeps the bytes under it, drawn by pairs of lines,
+  so a ColorACE never shows half a cell.
+- **The scene's bytes are kept** (3072 of them), so the picture comes back
+  after the scorecard or a change of colours without the
+  link. A longer one is drawn as it comes and asked for again with RESYNC.
+  A new picture takes 860 ms (the median; 1200 at most), from the top down.
+- **There is no interrupt**, so the clock is the 8253's counter, read by
+  `pmd_tick`. It wraps every 32 ms: whatever takes longer calls it on the
+  way, or the clock loses time. All that moves goes by the frames gone, not
+  by passes. It reads the keys too, every second frame: a screen of words
+  takes a quarter of a second to draw, and a short press meanwhile was lost.
+- **The link is quiet while the gauge moves**, and its clocks are told of
+  the time after.
+- **Sound** (`sound.inc`, `tools/pmd85/mksnd.py`): the beeper is toggled by
+  the CPU, which does nothing else meanwhile. So a cue is a burst a frame, 8
+  ms at the most, and the game goes on between. The gauge's own clicks
+  use the free 1 kHz tone the hardware can let through, which costs
+  nothing. A MIF 85's SAA1099 plays the same cues and the title's tune in
+  three voices. It cannot be read back, so it is looked for once, by its
+  timer's interrupt. What must end in time even while a picture is drawn
+  (the free tone, the MIF 85's notes) is stepped from `pmd_tick`.
+- **z80asm makes up what an 8080 has not**: its `SBC HL,DE` leaves a wrong Z
+  flag (`CMPHD` and `SUBHD` in `core.inc` are used).
+- **Tested** on FujiNet Go PMD 85 Desktop's core, as the README says, and
+  played on a real PMD 85-2A.
 
 ## The OSI Challenger 1P: a character ROM, two screens, and 1 MHz
 

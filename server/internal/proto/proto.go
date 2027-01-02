@@ -174,6 +174,7 @@ const (
 	PlatSms        = 22 // the Sega Master System
 	PlatAtari7800  = 23 // the Atari 7800
 	PlatApple2gs   = 24 // the Apple IIgs in Super Hi-Res (in hi-res it is PlatApple2)
+	PlatPmd85      = 25 // the Tesla PMD 85
 )
 
 // Classes: what a pixel of a picture is. A client owns a fill for each.

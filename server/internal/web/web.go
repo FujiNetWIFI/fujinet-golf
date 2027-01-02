@@ -284,6 +284,7 @@ var presetLabels = map[string]string{
 	"coco2": "Color Computer 1/2", "coco3": "Color Computer 3",
 	"tms": "Coleco Adam / ColecoVision", "astro": "Bally Astrocade", "studio2": "RCA Studio II", "h19": "Heathkit H89",
 	"osi24": "OSI Challenger 1P (24x24)", "osi48": "OSI Challenger 1P (48x12)",
+	"pmd85": "Tesla PMD 85 (one colour)", "pmd85rgbm": "Tesla PMD 85 (RGBM)", "pmd85ace": "Tesla PMD 85 (ColorACE)",
 	"vcspal": "Atari 2600 (playfield, PAL)",
 	"cga":    "IBM PC (CGA)", "pcjr": "IBM PCjr / Tandy 1000", "vga": "IBM PC (VGA / MCGA)",
 }
