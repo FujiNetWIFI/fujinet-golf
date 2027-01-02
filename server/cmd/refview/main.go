@@ -140,6 +140,12 @@ func main() {
 		save(*out, img)
 		return
 	}
+	if mode := look.Pmd85(*as); mode != nil && *words {
+		img, info := pmd85Shot(mode, *hole, h, cp, *kind, ball, *turn)
+		fmt.Println(info)
+		save(*out, img)
+		return
+	}
 	if look.ZX(*as) && *words {
 		img, info := zxShot(*hole, h, cp, *kind, ball, *turn)
 		fmt.Println(info)

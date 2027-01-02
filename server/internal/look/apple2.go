@@ -60,6 +60,10 @@ func Paint(as, screen string, s *view.Scene, cp project.Caps, tall int) *image.R
 	if Nes(as) {
 		return nesPicture(s, tall)
 	}
+	if mode := Pmd85(as); mode != nil {
+		// the PMD 85's own bytes in that colour mode, the pin and the ball
+		return pmd85Picture(mode, s, tall)
+	}
 	if ZX(as) {
 		// the Spectrum's own cells, the pin and the ball
 		return zxPicture(s, tall)

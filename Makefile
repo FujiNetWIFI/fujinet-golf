@@ -67,6 +67,10 @@
 #                                  ~/asl, on this machine)
 #   make o2-rig                    build/o2-rig: for the live rig (tools/o2rig: its server's address,
 #                                  the dev rooms listed)
+#   make pmd85                     r2r/pmd85/golf.rmm (Tesla PMD 85, a ROM module for FujiNet), .ptp and .bin
+#                                  (src/pmd85/build.sh: 8080 assembly, z88dk on the PATH)
+#   make pmd85 TEST=1              r2r/pmd85-test/golf.bin: the decoder with its rig's hook
+#                                  (tools/pmd85/refcheck.py holds its screen to the server's)
 #   make SERVER=host:9914 atari    the server used when the lobby gave none (remembered)
 #   make fixture                   src/test/fixture.h: the test scenes' picture and shot
 #   make editor-icons              the course editor's PNG icons from its icon.svg (rsvg-convert)
@@ -89,6 +93,7 @@ export FUJINET_LIB
 .PHONY: zxspectrum gen-zx fixture-zx
 .PHONY: nes gen-nes scenes-nes
 .PHONY: sms gen-sms scenes-sms
+.PHONY: pmd85 gen-pmd85 scenes-pmd85
 .PHONY: server test proto atari atari5200 apple2 adam coleco coco msdos intv atari2600 atari2600-rig gen gen-apple2 gen-coco gen-msdos fixture \
 	fixture-apple2 fixture-coco fixture-msdos fixture-intv editor-test touch-test editor-icons FORCE
 
@@ -336,6 +341,22 @@ scenes-sms:
 	cd server && go run ./cmd/smsgen -scenes ../build/sms-scenes -fixture ../build/sms-fix/fixture.h
 build/fnlib-sms/fujinet-sms.lib: tools/z80/fnlib_sms.sh
 	tools/z80/fnlib_sms.sh $(FNLIB_SMS) build/fnlib-sms
+
+# The Tesla PMD 85 (src/pmd85): 8080 assembly for z88dk. Its tables, and the
+# test scenes and what each should become, are from the server's model of its
+# screen (server/internal/pmd85).
+FNLIB_PMD85 = 5.1.1
+pmd85: gen-pmd85 $(if $(TEST),scenes-pmd85,_cache/fujinet-lib/$(FNLIB_PMD85)-pmd85/fujinet-pmd85-$(FNLIB_PMD85).lib)
+	$(if $(TEST),TEST=$(TEST)) $(if $(SERVER),SERVER=$(SERVER)) FNLIB_VER=$(FNLIB_PMD85) src/pmd85/build.sh
+_cache/fujinet-lib/$(FNLIB_PMD85)-pmd85/fujinet-pmd85-$(FNLIB_PMD85).lib:
+	@mkdir -p $(@D)
+	curl -L -o _cache/fujinet-lib/pmd85.zip https://github.com/FujiNetWIFI/fujinet-lib/releases/download/v$(FNLIB_PMD85)/fujinet-lib-pmd85-$(FNLIB_PMD85).zip
+	cd $(@D) && unzip -o ../pmd85.zip
+gen-pmd85:
+	cd server && go run ./cmd/pmd85gen -o ../gen/pmd85
+	python3 tools/pmd85/mksnd.py gen/pmd85/snd.inc
+scenes-pmd85:
+	cd server && go run ./cmd/pmd85gen -scenes ../build/pmd85-scenes
 
 # The stock ColecoVision on the FujiNet cartridge: all Z80 assembler
 # (tools/coleco/build.sh: z88dk's z80asm).

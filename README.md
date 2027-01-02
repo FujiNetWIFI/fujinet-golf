@@ -15,7 +15,8 @@ rows of cards all see the same shot land in the same place.
   VGA and MCGA), the Intellivision, the Heathkit H89, the Atari 2600, the
   Bally Astrocade, the Fairchild Channel F, the RCA Studio II, the ZX
   Spectrum, the Ohio Scientific Challenger 1P, the Emerson Arcadia 2001,
-  the NES, the Sega Master System, the Magnavox Odyssey 2 and the Atari 7800.
+  the NES, the Sega Master System, the Magnavox Odyssey 2, the Atari 7800
+  and the Tesla PMD 85.
   The rest are ports to come (docs/PORTING.md).
 
 The game is our own: the mechanics are the genre's (a view from behind the
@@ -371,6 +372,17 @@ course's number (RETURN takes it), and SPACE starts the round. Part of the
 program is read from the disk when a round starts and ends: leave it
 mounted.
 
+**On the Tesla PMD 85** (every model, with FujiNet on its ROM module
+connector; your own build is `r2r/pmd85/golf.rmm`, the module's image, and
+`golf.ptp`, a tape): a machine of one colour at two brightnesses, or with
+an RGBM or a ColorACE monitor; the game cannot tell which it has, so `C` at
+the title, in the waiting room or on the hole goes round the three, and the
+choice is kept. The picture is 288 dots by 192. The arrow keys aim and pick
+the club, and move in lists; SPACE or SHIFT is FIRE, EOL is RETURN, `K0` is
+ESC, `M` and `S` are as above, `,` and `.` turn the view. `S` at the title
+picks the sound: the machine's own beeper, a MIF 85 if one is fitted (it is
+found, and then it is what plays), or none; that is kept too.
+
 **The swing gauge.** FIRE starts it rising. FIRE again takes that much
 power: the ticks are 10% apart (the gauge's height is the square root of
 the power, so soft shots have as much room as hard ones); the zone at the
@@ -497,6 +509,9 @@ every server has are in `server/courses/` (drafts made by
     make atari7800               r2r/atari7800/golf.a78 (the FujiNet cartridge's image, a 128K SuperGame
                                  with RAM and a POKEY; cc65, in the defoogi container, and fujinet-lib
                                  from ~/Workspace/fnlib-7800)
+    make pmd85                   r2r/pmd85/golf.rmm (the PMD 85's ROM module image, for FujiNet), golf.ptp
+                                 (a tape) and golf.bin (for 0000H); z88dk on the PATH, and
+                                 fujinet-lib's release for it, which it fetches
     make SERVER=host:9914 atari  ...asking that server when the lobby named none
     make proto                   src/proto.h from the server's constants
 
@@ -831,6 +846,17 @@ defaults to `us`.
   pictures, a WAV). `PREFS` is the screen and the colour, `PROXY` a proxy
   of `tools/rigs`, `EXTRA` a rig player beside it. `tools/osirig/play.sh`
   opens it in the desktop's window to play by hand.
+- `make pmd85 TEST=1 && python3 tools/pmd85/refcheck.py`: the PMD 85's
+  picture on FujiNet Go PMD 85 Desktop's core: 249 scenes fed to the
+  client's decoder in pieces of any size, in each of the three colour
+  modes; with `--things`, what stands and moves on them, and whole shots to
+  where the ball ends. 0 different from the server's own
+  (`server/internal/pmd85`) is the gate.
+- `python3 tools/pmd85/live.py`: the PMD 85 live: the same core and its
+  FujiNet with a private `golfd`, in a network of its own, so several runs
+  go side by side. `--auto` has the shots played, `--garble`, `--lose` and
+  `--cut` spoil the line, `--every` takes pictures; keys, pictures and a WAV
+  are the emulator's own options after a `--`.
 - `server/refview -course FILE -sheet DIR`: every display family's picture
   of a few holes, for judging the look. `-as a2hgr -screen mono` and
   `-as a2dhgr -words` are the Apple II's screens; `-as coco2 -words` and
@@ -844,7 +870,8 @@ defaults to `us`.
   -words` and `-as osi48 -words` the Challenger 1P's; `-as arcadia -words`
   the Arcadia's, `-as o2 -words` the Odyssey 2's, `-as nes -words` the NES's,
   `-as sms -words` the Master System's and `-as atari7800 -words` the Atari
-  7800's (`-with` likewise); `-as h19 -words` the H19's,
+  7800's (`-with` likewise); `-as pmd85`, `pmd85rgbm` and `pmd85ace` the PMD
+  85's; `-as h19 -words` the H19's,
   through its character ROM, and `-as h19 -cost` the bytes and the seconds
   each of the course's views takes at 9600 and 19200 baud, on a screen
   just wiped and over the view before.
@@ -900,6 +927,8 @@ defaults to `us`.
 | `server/internal/studio2` | the Studio II's patterns, its things and screens dot for dot: the client's images, its test scenes and what each becomes are written from it (`cmd/s2gen`) |
 | `src/zxspectrum/` | the ZX Spectrum with the FujiNet card: the shared C under zsdcc; in Z80 assembler the scene's decoder, the maker of a cell with all that is on it, the words, the keys, the frame interrupt and the sounds (the AY's and the beeper's) |
 | `server/internal/zx` | the Spectrum's colours, cells, things, gauge, golfer and words, byte for byte: the client's tables, its test scenes and what each becomes are written from it (`cmd/zxgen`, `cmd/zxcheck`) |
+| `src/pmd85/` | the Tesla PMD 85: 8080 assembler (z88dk's) with a few calls of fujinet-lib: the scene's decoder, layers kept and put back for what moves, the shot's player, the link over DriveWire, the screens, the beeper's and the MIF 85's sounds |
+| `server/internal/pmd85` | the PMD 85's hues and dots for each colour mode, things, gauge, golfer and words, byte for byte: the client's tables, its test scenes and what each becomes are written from it (`cmd/pmd85gen`) |
 | `src/osic1p/` | the Ohio Scientific Challenger 1P: the shared C under cc65, a resident part and two overlays read from the disk (before a round, the round); the picture's decoder, the keyboard, the tone and the overlay loader in 6502 assembler |
 | `server/internal/osi` | the C1P's characters for each class, its two screens, the things on them, the gauge: the client's tables are written from it (`cmd/osigen`), and the screens the rig holds it to |
 | `docs/PROTOCOL.md`, `docs/PORTING.md` | the wire format; how a new machine is added |
