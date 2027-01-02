@@ -53,7 +53,7 @@ TOPL:   CALL    FRAME
         CALL    NSTEP
         LD      A,(NEVT)
         AND     EV_LOST
-        JP      NZ,TOPNA
+        JP      NZ,TOPLOST
         CALL    TLTICK
         OR      A
         JP      Z,TOPL
@@ -61,9 +61,13 @@ TOPL:   CALL    FRAME
         JP      Z,TOPR
         DEC     A
         JP      Z,TOPNA
-        CALL    SCLOSE
+TOPT:   CALL    SCLOSE
         CALL    TITLE
         JP      TOP
+TOPLOST: LD     A,(LUP)         ; the link went with the list up: the title, no
+        OR      A               ;  words about it (as src/menus.c)
+        JP      NZ,TOPT
+        JP      TOPNA
 TOPR:   CALL    SCLOSE
         JP      ROOM
 TOPNA:  CALL    SCLOSE

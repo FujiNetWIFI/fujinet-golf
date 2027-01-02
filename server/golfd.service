@@ -28,6 +28,7 @@ Environment=GOLF_STREAM_ADDR=:9914
 #Environment=GOLF_SERVER_URL=tcp://example.org:9914/
 #Environment=GOLF_CLIENT_ATARI=tnfs://example.org/fujinet-golf/atari/golf.atr
 #Environment=GOLF_CLIENT_ATARI5200=tnfs://example.org/fujinet-golf/atari5200/golf.a52
+#Environment=GOLF_CLIENT_PMD85=tnfs://ec.tnfs.io/pmd85/golf.rmm
 DynamicUser=yes
 Restart=on-failure
 RestartSec=5
